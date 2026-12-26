@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Icon } from "@/app/components/Icon";
+import { MyPasses } from "@/app/components/MyPasses";
 import { CatalogTabs } from "@/app/components/CatalogTabs";
 import { Avatar } from "@/app/components/Avatar";
 import { FriendButton } from "@/app/components/FriendButton";
@@ -11,7 +13,7 @@ import { getMyCatalogs } from "@/lib/catalogs";
 import { requireMember } from "@/lib/member";
 import { displayName, getFriendships } from "@/lib/people";
 import { hydratePosts, POST_COLUMNS, PROFILE_COLUMNS } from "@/lib/posts";
-import type { Catalog, PostRow, Profile } from "@/types/database";
+import type { Catalog, PostRow, Profile, Streak } from "@/types/database";
 
 export default function ProfilePage({ params }: PageProps<"/u/[username]">) {
   return (
@@ -35,7 +37,7 @@ async function ProfileView({ params }: { params: Promise<{ username: string }> }
   const isMe = person.id === userId;
   const name = displayName(person);
 
-  const [friendships, { data: block }, { data: catalogs }, { data: rows, error: postsError }] =
+  const [friendships, { data: block }, { data: catalogs }, { data: rows, error: postsError }, { data: streaks }] =
     await Promise.all([
       getFriendships(supabase, userId),
       supabase.from("blocks").select("blocked_id").eq("blocked_id", person.id).maybeSingle(),
@@ -43,6 +45,7 @@ async function ProfileView({ params }: { params: Promise<{ username: string }> }
         .from("catalogs")
         .select(CATALOG_COLUMNS)
         .eq("user_id", person.id)
+        .eq("kind", "catalog")
         .order("created_at", { ascending: false }),
       supabase
         .from("posts")
@@ -50,7 +53,9 @@ async function ProfileView({ params }: { params: Promise<{ username: string }> }
         .eq("user_id", person.id)
         .order("created_at", { ascending: false })
         .limit(60),
+      supabase.rpc("get_streak", { person: person.id }),
     ]);
+  const streak = (streaks as Streak[] | null)?.[0];
   if (postsError) throw new Error(postsError.message);
   const friendship = block ? "blocked" : (friendships.get(person.id) ?? "none");
   const { joined, invited } = isMe
@@ -66,6 +71,12 @@ async function ProfileView({ params }: { params: Promise<{ username: string }> }
           <div className="min-w-0">
             <h1 className="break-words text-2xl font-extrabold leading-tight md:text-3xl">{name}</h1>
             <p className="truncate text-muted">@{person.username}</p>
+            {streak?.days ? (
+              <p className="mt-1 flex items-center gap-1 font-bold">
+                <Icon name="flame" filled className="size-5 text-tab-deep" />
+                {streak.days}-day streak
+              </p>
+            ) : null}
           </div>
         </div>
         {person.bio ? <p className="mt-4 whitespace-pre-line break-words">{person.bio}</p> : null}
@@ -109,6 +120,8 @@ async function ProfileView({ params }: { params: Promise<{ username: string }> }
           ) : null}
         </section>
       ) : null}
+
+      {isMe ? <MyPasses /> : null}
 
       <section className="mt-8">
         <h2 className="mb-3 px-4 text-lg font-bold md:px-0">Posts</h2>

@@ -8,6 +8,8 @@ export type Settings = {
   notify_posts: boolean;
   notify_likes: boolean;
   notify_comments: boolean;
+  streak_target: number;
+  time_zone: string;
 };
 
 /** The signed-in member, or a redirect to whatever step they still need. */
@@ -20,7 +22,7 @@ export async function requireMember({ allowNew = false } = {}) {
 
   const { data: settings, error } = await supabase
     .from("account_settings")
-    .select("birth_date, discoverable, notify_posts, notify_likes, notify_comments")
+    .select("birth_date, discoverable, notify_posts, notify_likes, notify_comments, streak_target, time_zone")
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw new Error(error.message);

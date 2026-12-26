@@ -43,6 +43,9 @@ const sentences: Record<NotificationKind, (who: string, catalog: string) => stri
   invite: (who, catalog) => `${who} invited you to ${catalog}`,
   joined: (who, catalog) => `${who} joined ${catalog}`,
   catalog_post: (who, catalog) => `${who} added to ${catalog}`,
+  turn: (who, catalog) => `${who} passed you the camera for ${catalog}. You have 24 hours`,
+  turn_missed: (who, catalog) => `${who} missed their turn in ${catalog}. Pass it to someone else?`,
+  turn_declined: (who, catalog) => `${who} can't take the camera for ${catalog}. Pass it to someone else?`,
   opened: (_, catalog) => `${catalog} is open. Go look!`,
 };
 

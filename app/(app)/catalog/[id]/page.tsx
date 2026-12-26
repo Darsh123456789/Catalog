@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/app/components/Avatar";
 import { ConfirmButton, Invitation } from "@/app/components/CatalogForms";
@@ -39,6 +39,7 @@ async function CatalogView({
   if (error) throw new Error(error.message);
   if (!data) notFound();
   const catalog = data as Catalog;
+  if (catalog.kind === "pass") redirect(`/pass/${id}`);
   const sealed = isSealed(catalog);
 
   const [members, postRows, waiting] = await Promise.all([

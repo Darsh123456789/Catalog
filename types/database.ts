@@ -13,7 +13,18 @@ export type Catalog = {
   description: string | null;
   is_private: boolean;
   opens_at: string | null;
+  kind: "catalog" | "pass";
 };
+
+export type Pass = {
+  catalog_id: string;
+  holder_id: string | null;
+  last_id: string | null;
+  due_at: string;
+  finished: boolean;
+};
+
+export type Streak = { days: number; today: number; target: number };
 
 export type NotificationKind =
   | "request"
@@ -24,7 +35,10 @@ export type NotificationKind =
   | "invite"
   | "joined"
   | "catalog_post"
-  | "opened";
+  | "opened"
+  | "turn"
+  | "turn_missed"
+  | "turn_declined";
 
 export type PostRow = {
   id: string;

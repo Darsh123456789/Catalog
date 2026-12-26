@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useActionState, useOptimistic, useState, useTransition } from "react";
-import { saveProfile, setSwitch, type SwitchName } from "@/app/actions/account";
+import { saveProfile, setStreakTarget, setSwitch, type SwitchName } from "@/app/actions/account";
 import { keepValues } from "@/lib/forms";
 import { Avatar } from "@/app/components/Avatar";
 import { errorText, preparePhoto } from "@/lib/photos";
@@ -87,6 +87,47 @@ export function AvatarPicker({ person }: { person: Profile }) {
         {message ? <p className="mt-1 text-sm text-alert">{message}</p> : null}
       </div>
     </div>
+  );
+}
+
+const tiers = [
+  { target: 1, name: "Easy" },
+  { target: 3, name: "Standard" },
+  { target: 5, name: "All in" },
+];
+
+export function StreakPicker({ target }: { target: number }) {
+  const [chosen, setChosen] = useOptimistic(target);
+  const [error, setError] = useState<string>();
+  const [, start] = useTransition();
+  return (
+    <fieldset>
+      <legend className="mb-3">How many posts a day keep your streak going? Changes count from today.</legend>
+      <div className="grid grid-cols-3 gap-2">
+        {tiers.map((tier) => (
+          <label
+            key={tier.target}
+            className="cursor-pointer rounded-lg border border-line p-3 text-center leading-tight hover:border-ink has-checked:border-ink has-checked:bg-tab has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+          >
+            <input
+              type="radio"
+              name="streak"
+              className="sr-only"
+              checked={chosen === tier.target}
+              onChange={() =>
+                start(async () => {
+                  setChosen(tier.target);
+                  setError((await setStreakTarget(tier.target)).error);
+                })
+              }
+            />
+            <span className="block text-3xl font-extrabold">{tier.target}</span>
+            <span className="text-sm">{tier.name}</span>
+          </label>
+        ))}
+      </div>
+      {error ? <p className="mt-2 text-alert">{error}</p> : null}
+    </fieldset>
   );
 }
 
