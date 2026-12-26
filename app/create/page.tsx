@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CreatePostForm } from "@/app/components/CreatePostForm";
+import { ErrorCard } from "@/app/components/Feed";
+import type { Catalog } from "@/types/database";
 import { createClient } from "@/utils/supabase/server";
 
 export default function CreatePage() {
@@ -22,8 +24,21 @@ async function CreateGate() {
   await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims) {
+  const userId = data?.claims?.sub;
+  if (!userId) {
     redirect("/login");
   }
-  return <CreatePostForm />;
+
+  const { data: catalogs, error } = await supabase
+    .from("catalogs")
+    .select("id, user_id, title, description")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  // Without the list the form would default to making another catalog.
+  if (error) {
+    return <ErrorCard message={error.message} />;
+  }
+
+  return <CreatePostForm initialCatalogs={(catalogs ?? []) as Catalog[]} />;
 }

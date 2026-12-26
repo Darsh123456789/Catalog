@@ -9,6 +9,7 @@ export type Catalog = {
   id: string;
   user_id: string;
   title: string;
+  description: string | null;
 };
 
 export type Post = {

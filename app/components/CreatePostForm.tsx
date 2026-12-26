@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Catalog } from "@/types/database";
 import { createClient } from "@/utils/supabase/client";
 
@@ -18,48 +18,43 @@ function getErrorMessage(caught: unknown) {
   return "Could not create the post.";
 }
 
-export function CreatePostForm() {
+const NEW_CATALOG = "new";
+const fieldClass =
+  "rounded-lg border border-stone-300 bg-white px-3 py-2 text-stone-900 outline-none focus:border-stone-500";
+
+export function CreatePostForm({ initialCatalogs }: { initialCatalogs: Catalog[] }) {
   const router = useRouter();
-  const [catalogs, setCatalogs] = useState<Catalog[]>([]);
-  const [catalogId, setCatalogId] = useState("");
+  const [catalogs, setCatalogs] = useState(initialCatalogs);
+  const [catalogId, setCatalogId] = useState(initialCatalogs[0]?.id ?? NEW_CATALOG);
+  const [newTitle, setNewTitle] = useState(initialCatalogs.length ? "" : "My Catalog");
+  const [newDescription, setNewDescription] = useState("");
   const [caption, setCaption] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  useEffect(() => {
-    const supabase = createClient();
-    void supabase.auth.getUser().then(async ({ data: { user } }) => {
-      if (!user) {
-        router.replace("/login");
-        return;
-      }
-      const { data } = await supabase
-        .from("catalogs")
-        .select("id, user_id, title")
-        .eq("user_id", user.id)
-        .order("title", { ascending: true });
-      setCatalogs((data as Catalog[] | null) ?? []);
-    });
-  }, [router]);
-
-  useEffect(() => {
-    if (!file) {
-      setPreview(null);
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+  function onFileChange(next: File | null) {
+    // Revoked here, not in an effect: Next.js keeps this page mounted but hidden
+    // after navigating away, and effect cleanup would break a draft's preview.
+    if (preview) URL.revokeObjectURL(preview);
+    setFile(next);
+    setPreview(next ? URL.createObjectURL(next) : null);
+  }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
     setError(null);
 
     if (!file) {
       setError("Choose a photo to upload.");
+      return;
+    }
+
+    const title = newTitle.trim();
+    if (catalogId === NEW_CATALOG && !title) {
+      setError("Give your new catalog a title.");
       return;
     }
 
@@ -75,19 +70,6 @@ export function CreatePostForm() {
     }
 
     try {
-      let nextCatalogId = catalogId;
-      if (!nextCatalogId) {
-        const { data: created, error: catalogError } = await supabase
-          .from("catalogs")
-          .insert({ user_id: user.id, title: "My Catalog" })
-          .select("id")
-          .single();
-        if (catalogError || !created) {
-          throw catalogError ?? new Error("Could not create a catalog.");
-        }
-        nextCatalogId = created.id as string;
-      }
-
       const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
       const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
       const { error: uploadError } = await supabase.storage
@@ -102,6 +84,27 @@ export function CreatePostForm() {
         data: { publicUrl },
       } = supabase.storage.from("post-images").getPublicUrl(path);
 
+      let nextCatalogId = catalogId;
+      if (nextCatalogId === NEW_CATALOG) {
+        const { data: created, error: catalogError } = await supabase
+          .from("catalogs")
+          .insert({
+            user_id: user.id,
+            title,
+            description: newDescription.trim() || null,
+          })
+          .select("id, user_id, title, description")
+          .single();
+        if (catalogError || !created) {
+          throw catalogError ?? new Error("Could not create a catalog.");
+        }
+        // Select it now, so retrying after a failed post doesn't create it twice.
+        const catalog = created as Catalog;
+        nextCatalogId = catalog.id;
+        setCatalogs((current) => [catalog, ...current]);
+        setCatalogId(catalog.id);
+      }
+
       const { error: insertError } = await supabase.from("posts").insert({
         user_id: user.id,
         catalog_id: nextCatalogId,
@@ -112,6 +115,14 @@ export function CreatePostForm() {
       if (insertError) {
         throw insertError;
       }
+
+      // The page's state survives navigation, so clear it for the next post.
+      form.reset();
+      onFileChange(null);
+      setCaption("");
+      setNewTitle("");
+      setNewDescription("");
+      setPending(false);
 
       router.push("/");
       router.refresh();
@@ -136,7 +147,7 @@ export function CreatePostForm() {
           type="file"
           accept="image/*"
           className="sr-only"
-          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+          onChange={(event) => onFileChange(event.target.files?.[0] ?? null)}
         />
       </label>
 
@@ -145,16 +156,41 @@ export function CreatePostForm() {
         <select
           value={catalogId}
           onChange={(event) => setCatalogId(event.target.value)}
-          className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-stone-900 outline-none focus:border-stone-500"
+          className={fieldClass}
         >
-          <option value="">Create “My Catalog”</option>
           {catalogs.map((catalog) => (
             <option key={catalog.id} value={catalog.id}>
               {catalog.title}
             </option>
           ))}
+          <option value={NEW_CATALOG}>New catalog…</option>
         </select>
       </label>
+
+      {catalogId === NEW_CATALOG ? (
+        <>
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="text-stone-600">New catalog title</span>
+            <input
+              value={newTitle}
+              onChange={(event) => setNewTitle(event.target.value)}
+              required
+              maxLength={80}
+              className={fieldClass}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="text-stone-600">Description (optional)</span>
+            <textarea
+              value={newDescription}
+              onChange={(event) => setNewDescription(event.target.value)}
+              rows={2}
+              maxLength={500}
+              className={`resize-none ${fieldClass}`}
+            />
+          </label>
+        </>
+      ) : null}
 
       <label className="flex flex-col gap-1.5 text-sm">
         <span className="text-stone-600">Caption</span>
