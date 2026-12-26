@@ -1,17 +1,8 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { PostTimestamp } from "@/app/components/PostTimestamp";
 import type { Catalog, Post, Profile } from "@/types/database";
 import { createClient } from "@/utils/supabase/server";
-
-function formatWhen(iso: string) {
-  const date = new Date(iso);
-  return date.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
 
 export async function Feed() {
   await connection();
@@ -112,7 +103,7 @@ export async function Feed() {
                 <p className="text-sm font-medium text-stone-900">{name}</p>
                 <p className="text-xs text-stone-500">
                   {catalog?.title ? `${catalog.title} · ` : ""}
-                  {formatWhen(post.created_at)}
+                  <PostTimestamp iso={post.created_at} />
                 </p>
               </div>
             </div>
