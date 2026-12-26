@@ -5,13 +5,16 @@ import { useSyncExternalStore } from "react";
 const subscribe = () => () => {};
 
 function formatWhen(iso: string, timeZone?: string) {
+  const date = new Date(iso);
+  const sameYear = !timeZone && date.getFullYear() === new Date().getFullYear();
   return new Intl.DateTimeFormat(timeZone ? "en-US" : undefined, {
+    year: sameYear ? undefined : "numeric",
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
     timeZone,
-  }).format(new Date(iso));
+  }).format(date);
 }
 
 /**

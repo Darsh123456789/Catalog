@@ -1,0 +1,89 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { Avatar } from "@/app/components/Avatar";
+import { ConfirmButton, EditCatalogForm, MemberButton } from "@/app/components/CatalogForms";
+import { Loading, PageTitle } from "@/app/components/Page";
+import { CATALOG_COLUMNS } from "@/lib/catalog";
+import { isUuid } from "@/lib/ids";
+import { requireMember } from "@/lib/member";
+import { displayName, getFriends } from "@/lib/people";
+import { PROFILE_COLUMNS } from "@/lib/posts";
+import type { Catalog, Profile } from "@/types/database";
+
+export const metadata: Metadata = { title: "Edit catalog" };
+
+export default function ManagePage({ params }: PageProps<"/catalog/[id]/manage">) {
+  return (
+    <>
+      <PageTitle>Edit catalog</PageTitle>
+      <Suspense fallback={<Loading />}>
+        <Manage params={params} />
+      </Suspense>
+    </>
+  );
+}
+
+async function Manage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { supabase, userId } = await requireMember();
+  if (!isUuid(id)) notFound();
+  const [{ data: catalog }, { data: members }, friends] = await Promise.all([
+    supabase.from("catalogs").select(CATALOG_COLUMNS).eq("id", id).eq("user_id", userId).maybeSingle(),
+    supabase.from("catalog_members").select("user_id, status").eq("catalog_id", id).order("created_at"),
+    getFriends(supabase, userId),
+  ]);
+  if (!catalog) notFound();
+  const status = new Map((members ?? []).map((m) => [m.user_id as string, m.status as string]));
+  const { data } = await supabase.from("profiles").select(PROFILE_COLUMNS).in("id", [...status.keys()]);
+  const inside = (data ?? []) as Profile[];
+  const outside = friends.filter((friend) => !status.has(friend.id));
+
+  const row = (person: Profile, mode: "invite" | "remove") => (
+    <li key={person.id} className="flex items-center gap-3">
+      <Avatar person={person} />
+      <span className="min-w-0 flex-1 leading-snug">
+        <span className="block truncate font-bold">{displayName(person)}</span>
+        {status.get(person.id) === "invited" ? (
+          <span className="block text-sm text-muted">Hasn&apos;t answered yet</span>
+        ) : null}
+      </span>
+      <MemberButton catalogId={id} personId={person.id} name={displayName(person)} mode={mode} />
+    </li>
+  );
+
+  return (
+    <div className="flex flex-col gap-9 px-4 md:px-0">
+      <EditCatalogForm catalog={catalog as Catalog} />
+      {inside.length ? (
+        <section>
+          <h2 className="mb-3 text-lg font-bold">People in this catalog</h2>
+          <ul className="flex flex-col gap-3">{inside.map((person) => row(person, "remove"))}</ul>
+        </section>
+      ) : null}
+      <section>
+        <h2 className="mb-3 text-lg font-bold">Invite friends</h2>
+        {outside.length ? (
+          <ul className="flex flex-col gap-3">{outside.map((person) => row(person, "invite"))}</ul>
+        ) : (
+          <p className="text-muted">
+            {friends.length ? "All your friends are already here." : "Add some friends first."}
+          </p>
+        )}
+      </section>
+      <div className="flex flex-wrap items-start gap-2 border-t border-line pt-6">
+        <Link href={`/catalog/${id}`} className="btn btn-quiet">
+          Back to catalog
+        </Link>
+        <ConfirmButton
+          kind="delete"
+          label="Delete catalog"
+          question="Delete this catalog? The posts inside are kept, but won't be grouped any more."
+          catalogId={id}
+          userId={userId}
+        />
+      </div>
+    </div>
+  );
+}

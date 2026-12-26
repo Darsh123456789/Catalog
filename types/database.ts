@@ -1,8 +1,9 @@
 export type Profile = {
   id: string;
-  username: string | null;
+  username: string;
   full_name: string | null;
   avatar_url: string | null;
+  bio: string | null;
 };
 
 export type Catalog = {
@@ -10,9 +11,22 @@ export type Catalog = {
   user_id: string;
   title: string;
   description: string | null;
+  is_private: boolean;
+  opens_at: string | null;
 };
 
-export type Post = {
+export type NotificationKind =
+  | "request"
+  | "accepted"
+  | "post"
+  | "like"
+  | "comment"
+  | "invite"
+  | "joined"
+  | "catalog_post"
+  | "opened";
+
+export type PostRow = {
   id: string;
   user_id: string;
   catalog_id: string | null;
@@ -21,7 +35,39 @@ export type Post = {
   created_at: string;
 };
 
-export type Follow = {
-  follower_id: string;
-  following_id: string;
+export type Photo = { url: string; width: number | null; height: number | null };
+
+export type Poll = {
+  options: { id: string; label: string; votes: number }[];
+  myVote: string | null;
 };
+
+export type FeedPost = {
+  id: string;
+  author: Profile;
+  isMine: boolean;
+  caption: string | null;
+  createdAt: string;
+  catalog: { id: string; title: string } | null;
+  photos: Photo[];
+  poll: Poll | null;
+  likes: number;
+  liked: boolean;
+  comments: number;
+};
+
+export type ExplorePerson = {
+  post_id: string;
+  author_id: string;
+  username: string;
+  full_name: string | null;
+  avatar_url: string | null;
+  caption: string | null;
+  created_at: string;
+  photo_count: number;
+  preview: { path: string; width: number; height: number }[];
+  mutual_friends: number;
+};
+
+export type Friendship = "none" | "sent" | "received" | "friends" | "blocked";
+export type FormState = { error?: string; saved?: boolean };
