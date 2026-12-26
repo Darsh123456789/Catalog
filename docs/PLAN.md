@@ -9,7 +9,7 @@ profile and settings.
 1. **Foundation (built).** Mutual friends, posts with up to 10 photos, text and
    polls, likes, comments, catalogs, profiles, blocking and reporting, Explore New
    Friends, Instagram import, layouts for phone, iPad and laptop.
-2. **Catalogs.** Shared catalogs with contributors, sealed catalogs that open at a
+2. **Catalogs (built).** Shared catalogs with contributors, sealed catalogs that open at a
    set time, notifications.
 3. **Daily habits.** Streaks in three tiers: 1, 3 (default) or 5 posts a day. Pass
    the Camera: take a photo, hand the turn to a friend, who has 24 hours.
@@ -28,6 +28,9 @@ Later: video.
 - Explore is between adults only, in both directions, because ages are self-reported.
 - Explore shows 1 photo of every 5 from a person's latest photo post, never private
   catalogs, and people can turn it off.
+- An adult and someone under 18 can only be in the same shared catalog if they are friends.
+- While a catalog is sealed, each person sees only what they added, the owner included.
+  Who can see a catalog and when it opens can't be changed later.
 - Birth dates are visible only to their owner and can't be changed in the app.
 - Photos are stored privately and re-encoded on upload, which removes location data.
 

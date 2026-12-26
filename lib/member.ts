@@ -2,6 +2,14 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 
+export type Settings = {
+  birth_date: string;
+  discoverable: boolean;
+  notify_posts: boolean;
+  notify_likes: boolean;
+  notify_comments: boolean;
+};
+
 /** The signed-in member, or a redirect to whatever step they still need. */
 export async function requireMember({ allowNew = false } = {}) {
   await connection();
@@ -12,7 +20,7 @@ export async function requireMember({ allowNew = false } = {}) {
 
   const { data: settings, error } = await supabase
     .from("account_settings")
-    .select("birth_date, discoverable")
+    .select("birth_date, discoverable, notify_posts, notify_likes, notify_comments")
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -21,7 +29,7 @@ export async function requireMember({ allowNew = false } = {}) {
   return {
     supabase,
     userId,
-    settings: settings as { birth_date: string; discoverable: boolean } | null,
+    settings: settings as Settings | null,
   };
 }
 

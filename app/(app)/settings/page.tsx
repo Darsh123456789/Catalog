@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { signOut } from "@/app/actions/auth";
 import { Loading, PageTitle } from "@/app/components/Page";
 import { PersonRow } from "@/app/components/PersonRow";
-import { AvatarPicker, ExploreSwitch, ProfileForm } from "@/app/components/SettingsForms";
+import { AvatarPicker, ProfileForm, Switch } from "@/app/components/SettingsForms";
 import { isAdult, requireMember } from "@/lib/member";
 import { PROFILE_COLUMNS } from "@/lib/posts";
 import type { Profile } from "@/types/database";
@@ -45,13 +45,28 @@ async function SettingsView() {
       <section>
         <h2 className="mb-3 text-xl font-bold">Who can see you</h2>
         {isAdult(settings!.birth_date) ? (
-          <ExploreSwitch on={settings!.discoverable} />
+          <Switch name="discoverable" on={settings!.discoverable} label="Show me in Explore New Friends">
+            Adults you don&apos;t know can see the first photo of every five in your latest photo
+            post, plus its caption. Private, shared and sealed catalogs are never included. Turn this
+            off to keep everything between friends.
+          </Switch>
         ) : (
           <p>
             Only friends see your posts. Because you&apos;re under 18, adults can&apos;t find your
             profile or send you requests. You can still add adults you know, like a parent.
           </p>
         )}
+      </section>
+      <section>
+        <h2 className="mb-3 text-xl font-bold">Notifications</h2>
+        <div className="flex flex-col gap-4">
+          <Switch name="notify_posts" on={settings!.notify_posts} label="New posts from friends" />
+          <Switch name="notify_likes" on={settings!.notify_likes} label="Likes on your posts" />
+          <Switch name="notify_comments" on={settings!.notify_comments} label="Comments on your posts" />
+        </div>
+        <p className="mt-3 text-muted">
+          Friend requests, invitations and catalog openings always show up.
+        </p>
       </section>
       <section>
         <h2 className="mb-1 text-xl font-bold">Bring in Instagram photos</h2>

@@ -1,0 +1,122 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { Avatar } from "@/app/components/Avatar";
+import { Icon } from "@/app/components/Icon";
+import { MarkRead } from "@/app/components/MarkRead";
+import { Loading, PageTitle } from "@/app/components/Page";
+import { PostTimestamp } from "@/app/components/PostTimestamp";
+import { requireMember } from "@/lib/member";
+import { displayName } from "@/lib/people";
+import { PROFILE_COLUMNS } from "@/lib/posts";
+import type { NotificationKind, Profile } from "@/types/database";
+
+export const metadata: Metadata = { title: "Notifications" };
+
+export default function NotificationsPage() {
+  return (
+    <>
+      <PageTitle>Notifications</PageTitle>
+      <Suspense fallback={<Loading />}>
+        <Notifications />
+      </Suspense>
+    </>
+  );
+}
+
+type Row = {
+  id: string;
+  actor_id: string | null;
+  kind: NotificationKind;
+  post_id: string | null;
+  catalog_id: string | null;
+  created_at: string;
+  read_at: string | null;
+};
+
+const sentences: Record<NotificationKind, (who: string, catalog: string) => string> = {
+  request: (who) => `${who} wants to be friends`,
+  accepted: (who) => `${who} is now your friend`,
+  post: (who) => `${who} posted something new`,
+  like: (who) => `${who} liked your post`,
+  comment: (who) => `${who} commented on your post`,
+  invite: (who, catalog) => `${who} invited you to ${catalog}`,
+  joined: (who, catalog) => `${who} joined ${catalog}`,
+  catalog_post: (who, catalog) => `${who} added to ${catalog}`,
+  opened: (_, catalog) => `${catalog} is open. Go look!`,
+};
+
+async function Notifications() {
+  const { supabase } = await requireMember();
+  const { data, error } = await supabase
+    .from("notifications")
+    .select("id, actor_id, kind, post_id, catalog_id, created_at, read_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) throw new Error(error.message);
+  const rows = data as Row[];
+  if (!rows.length) {
+    return (
+      <p className="px-4 text-muted md:px-0">
+        Nothing yet. Friend requests, likes, comments and catalog news show up here.
+      </p>
+    );
+  }
+  const [{ data: profiles }, { data: catalogs }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select(PROFILE_COLUMNS)
+      .in("id", [...new Set(rows.flatMap((row) => row.actor_id ?? []))]),
+    supabase
+      .from("catalogs")
+      .select("id, title")
+      .in("id", [...new Set(rows.flatMap((row) => row.catalog_id ?? []))]),
+  ]);
+  const people = new Map(((profiles ?? []) as Profile[]).map((person) => [person.id, person]));
+  const titles = new Map((catalogs ?? []).map((c) => [c.id as string, c.title as string]));
+
+  return (
+    <>
+      {rows.some((row) => !row.read_at) ? <MarkRead /> : null}
+      <ul className="divide-y divide-line">
+        {rows.map((row) => {
+          const actor = row.actor_id ? people.get(row.actor_id) : undefined;
+          const href =
+            row.kind === "request"
+              ? "/friends"
+              : row.post_id
+                ? `/post/${row.post_id}`
+                : row.catalog_id
+                  ? `/catalog/${row.catalog_id}`
+                  : actor
+                    ? `/u/${actor.username}`
+                    : "/friends";
+          return (
+            <li key={row.id}>
+              <Link href={href} className="flex items-center gap-3 px-4 py-3 hover:bg-wash md:rounded-lg md:px-2">
+                {actor ? (
+                  <Avatar person={actor} />
+                ) : (
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-tab">
+                    <Icon name={row.kind === "opened" ? "lock" : "bell"} className="size-5" />
+                  </span>
+                )}
+                <span className="min-w-0 flex-1 leading-snug">
+                  <span className={`block break-words ${row.read_at ? "" : "font-bold"}`}>
+                    {sentences[row.kind](
+                      actor ? displayName(actor) : "Someone",
+                      (row.catalog_id && titles.get(row.catalog_id)) || "a catalog",
+                    )}
+                  </span>
+                  <span className="text-sm text-muted">
+                    <PostTimestamp iso={row.created_at} />
+                  </span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}

@@ -5,19 +5,28 @@ import { useRef, useState } from "react";
 import { Icon } from "@/app/components/Icon";
 import { errorText, MAX_PHOTOS, preparePhoto, publishPost, type ReadyPhoto } from "@/lib/photos";
 import type { Catalog } from "@/types/database";
+import { CATALOG_COLUMNS, isSealed } from "@/lib/catalog";
 import { createClient } from "@/utils/supabase/client";
 
 const NEW_CATALOG = "new";
 type Draft = ReadyPhoto & { id: string; preview: string };
 
-export function Composer({ userId, initialCatalogs }: { userId: string; initialCatalogs: Catalog[] }) {
+export function Composer({
+  userId,
+  initialCatalogs,
+  startIn = "",
+}: {
+  userId: string;
+  initialCatalogs: Catalog[];
+  startIn?: string;
+}) {
   const router = useRouter();
   const picker = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [photos, setPhotos] = useState<Draft[]>([]);
   const [options, setOptions] = useState<string[] | null>(null);
   const [catalogs, setCatalogs] = useState(initialCatalogs);
-  const [catalogId, setCatalogId] = useState("");
+  const [catalogId, setCatalogId] = useState(startIn);
   const [newTitle, setNewTitle] = useState("");
   const [status, setStatus] = useState<"idle" | "reading" | "posting">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +71,7 @@ export function Composer({ userId, initialCatalogs }: { userId: string; initialC
         const { data, error: failed } = await supabase
           .from("catalogs")
           .insert({ user_id: userId, title: newTitle.trim() })
-          .select("id, user_id, title, description")
+          .select(CATALOG_COLUMNS)
           .single();
         if (failed) throw failed;
         const created = data as Catalog;
@@ -79,7 +88,7 @@ export function Composer({ userId, initialCatalogs }: { userId: string; initialC
       setOptions(null);
       setCatalogId("");
       setNewTitle("");
-      router.push("/");
+      router.push(target && target === startIn ? `/catalog/${target}` : "/");
       router.refresh();
     } catch (caught) {
       setError(errorText(caught, "Your post didn't go through. Try again."));
@@ -192,6 +201,7 @@ export function Composer({ userId, initialCatalogs }: { userId: string; initialC
           {catalogs.map((catalog) => (
             <option key={catalog.id} value={catalog.id}>
               {catalog.title}
+              {isSealed(catalog) ? " (sealed)" : catalog.user_id !== userId ? " (shared)" : ""}
             </option>
           ))}
           <option value={NEW_CATALOG}>New catalog…</option>

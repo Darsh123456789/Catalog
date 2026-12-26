@@ -9,6 +9,8 @@ const paths = {
   comment: "M4 5h16v11h-9l-4.500 4v-4H4z",
   photo: "M4 5h16v14H4zM4 16l4.500-4.500L13 16l3-3 4 4M15.500 9.500h.01",
   poll: "M5 20v-7M12 20V4M19 20v-11",
+  bell: "M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4",
+  lock: "M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3",
   left: "M15 5l-7 7 7 7",
   right: "M9 5l7 7-7 7",
   close: "M6 6l12 12M18 6 6 18",

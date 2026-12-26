@@ -1,5 +1,5 @@
 import type { Supabase } from "@/lib/member";
-import type { Friendship } from "@/types/database";
+import type { Friendship, Profile } from "@/types/database";
 
 /** How you stand with everyone you have a connection with, keyed by their id. */
 export async function getFriendships(supabase: Supabase, userId: string) {
@@ -21,3 +21,15 @@ export async function getFriendships(supabase: Supabase, userId: string) {
 
 export const displayName = (p: { full_name: string | null; username: string }) =>
   p.full_name || p.username;
+
+export async function getFriends(supabase: Supabase, userId: string) {
+  const friendships = await getFriendships(supabase, userId);
+  const ids = [...friendships].filter(([, kind]) => kind === "friends").map(([id]) => id);
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, username, full_name, avatar_url, bio")
+    .in("id", ids)
+    .order("full_name");
+  if (error) throw new Error(error.message);
+  return data as Profile[];
+}

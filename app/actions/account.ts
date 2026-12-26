@@ -45,11 +45,15 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
   return { saved: true };
 }
 
-export async function setDiscoverable(discoverable: boolean): Promise<FormState> {
+const SWITCHES = ["discoverable", "notify_posts", "notify_likes", "notify_comments"] as const;
+export type SwitchName = (typeof SWITCHES)[number];
+
+export async function setSwitch(name: SwitchName, on: boolean): Promise<FormState> {
   const { supabase, userId } = await requireMember();
+  if (!SWITCHES.includes(name)) return { error: "That didn't save. Try again." };
   const { error } = await supabase
     .from("account_settings")
-    .update({ discoverable })
+    .update({ [name]: on })
     .eq("user_id", userId);
   if (error) return { error: "That didn't save. Try again." };
   revalidatePath("/", "layout");

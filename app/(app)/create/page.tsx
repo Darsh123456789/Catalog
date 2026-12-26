@@ -2,29 +2,31 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Composer } from "@/app/components/Composer";
 import { Loading, PageTitle } from "@/app/components/Page";
+import { getMyCatalogs } from "@/lib/catalogs";
 import { requireMember } from "@/lib/member";
-import type { Catalog } from "@/types/database";
 
 export const metadata: Metadata = { title: "New post" };
 
-export default function CreatePage() {
+export default function CreatePage({ searchParams }: PageProps<"/create">) {
   return (
     <>
       <PageTitle>New post</PageTitle>
       <Suspense fallback={<Loading />}>
-        <ComposerLoader />
+        <ComposerLoader searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function ComposerLoader() {
+async function ComposerLoader({
+  searchParams,
+}: {
+  searchParams: PageProps<"/create">["searchParams"];
+}) {
+  const { catalog } = await searchParams;
   const { supabase, userId } = await requireMember();
-  const { data, error } = await supabase
-    .from("catalogs")
-    .select("id, user_id, title, description")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false });
-  if (error) throw new Error(error.message);
-  return <Composer userId={userId} initialCatalogs={data as Catalog[]} />;
+  const { mine, joined } = await getMyCatalogs(supabase, userId);
+  const catalogs = [...mine, ...joined];
+  const startIn = catalogs.find((item) => item.id === catalog)?.id ?? "";
+  return <Composer key={startIn} userId={userId} initialCatalogs={catalogs} startIn={startIn} />;
 }

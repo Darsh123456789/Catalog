@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useActionState, useOptimistic, useState, useTransition } from "react";
-import { saveProfile, setDiscoverable } from "@/app/actions/account";
+import { saveProfile, setSwitch, type SwitchName } from "@/app/actions/account";
 import { keepValues } from "@/lib/forms";
 import { Avatar } from "@/app/components/Avatar";
 import { errorText, preparePhoto } from "@/lib/photos";
@@ -90,7 +90,17 @@ export function AvatarPicker({ person }: { person: Profile }) {
   );
 }
 
-export function ExploreSwitch({ on }: { on: boolean }) {
+export function Switch({
+  name,
+  on,
+  label,
+  children,
+}: {
+  name: SwitchName;
+  on: boolean;
+  label: string;
+  children?: React.ReactNode;
+}) {
   const [checked, setChecked] = useOptimistic(on);
   const [error, setError] = useState<string>();
   const [, start] = useTransition();
@@ -98,11 +108,8 @@ export function ExploreSwitch({ on }: { on: boolean }) {
     <>
       <label className="flex cursor-pointer items-start justify-between gap-4">
         <span>
-          <span className="block font-bold">Show me in Explore New Friends</span>
-          <span className="block text-muted">
-            Adults you don&apos;t know can see the first photo of every five in your latest photo
-            post, plus its caption. Turn this off to keep everything between friends.
-          </span>
+          <span className="block font-bold">{label}</span>
+          {children ? <span className="block text-muted">{children}</span> : null}
         </span>
         <input
           type="checkbox"
@@ -112,7 +119,7 @@ export function ExploreSwitch({ on }: { on: boolean }) {
             const next = event.target.checked;
             start(async () => {
               setChecked(next);
-              setError((await setDiscoverable(next)).error);
+              setError((await setSwitch(name, next)).error);
             });
           }}
           className="relative mt-1 h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-muted transition-colors before:absolute before:left-1 before:top-1 before:size-5 before:rounded-full before:bg-white before:transition-transform checked:bg-ink checked:before:translate-x-5 checked:before:bg-tab"

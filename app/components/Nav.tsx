@@ -9,21 +9,24 @@ const items = [
   { href: "/", label: "Home", icon: "home" },
   { href: "/create", label: "Post", icon: "post" },
   { href: "/friends", label: "Friends", icon: "friends" },
+  { href: "/notifications", label: "Notifications", icon: "bell" },
   { href: "/me", label: "You", icon: "you" },
 ] as const;
 
-export function NavLinks({ requests }: { requests: ReactNode }) {
-  return <Links pathname={usePathname()} requests={requests} />;
+type Badges = { requests?: ReactNode; unread?: ReactNode };
+
+export function NavLinks(badges: Badges) {
+  return <Links pathname={usePathname()} {...badges} />;
 }
 
-export function Links({ pathname, requests }: { pathname?: string; requests?: ReactNode }) {
+export function Links({ pathname, requests, unread }: { pathname?: string } & Badges) {
   return (
     <ul className="flex md:flex-col md:gap-1">
       {items.map(({ href, label, icon }) => {
         const current = pathname === href;
         const isPost = icon === "post";
         return (
-          <li key={href} className="flex-1 md:flex-none">
+          <li key={href} className={`flex-1 md:block md:flex-none ${icon === "bell" ? "hidden" : ""}`}>
             <Link
               href={href}
               aria-current={current ? "page" : undefined}
@@ -35,7 +38,7 @@ export function Links({ pathname, requests }: { pathname?: string; requests?: Re
                 className={`relative ${isPost ? "rounded-lg bg-tab px-3 py-0.5 md:bg-transparent md:p-0" : ""}`}
               >
                 <Icon name={icon} filled={current && !isPost} />
-                {icon === "friends" ? requests : null}
+                {icon === "friends" ? requests : icon === "bell" ? unread : null}
               </span>
               {label}
             </Link>

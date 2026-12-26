@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Icon } from "@/app/components/Icon";
 import { Links, NavLinks } from "@/app/components/Nav";
 import { Wordmark } from "@/app/components/Wordmark";
 import { createClient } from "@/utils/supabase/server";
@@ -18,6 +19,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Link href="/" className="-mb-px leading-none md:mb-0 md:self-center lg:self-start">
           <Wordmark className="md:px-1.5 md:text-base lg:px-3 lg:text-2xl" />
         </Link>
+        <Link
+          href="/notifications"
+          className="relative ml-auto grid size-11 place-items-center self-center rounded-lg md:hidden"
+        >
+          <span className="relative">
+            <Icon name="bell" />
+            <Suspense>
+              <UnreadCount />
+            </Suspense>
+          </span>
+          <span className="sr-only">Notifications</span>
+        </Link>
         <nav
           aria-label="Main"
           className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] md:static md:border-0 md:pb-0"
@@ -27,6 +40,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               requests={
                 <Suspense>
                   <RequestCount />
+                </Suspense>
+              }
+              unread={
+                <Suspense>
+                  <UnreadCount />
                 </Suspense>
               }
             />
@@ -50,11 +68,27 @@ async function RequestCount() {
     .select("requester_id", { count: "exact", head: true })
     .eq("addressee_id", data.claims.sub)
     .eq("status", "pending");
+  return <Badge count={count} label="friend requests" />;
+}
+
+async function UnreadCount() {
+  await connection();
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims?.sub) return null;
+  const { count } = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .is("read_at", null);
+  return <Badge count={count} label="unread" />;
+}
+
+function Badge({ count, label }: { count: number | null; label: string }) {
   if (!count) return null;
   return (
     <span className="absolute -right-2.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-alert px-1 text-xs font-bold text-white">
-      {count}
-      <span className="sr-only"> friend requests</span>
+      {count > 99 ? "99+" : count}
+      <span className="sr-only"> {label}</span>
     </span>
   );
 }

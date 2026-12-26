@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { EditPostForm } from "@/app/components/EditPostForm";
 import { Loading, PageTitle } from "@/app/components/Page";
 import { isUuid } from "@/lib/ids";
+import { getMyCatalogs } from "@/lib/catalogs";
 import { requireMember } from "@/lib/member";
 
 export const metadata: Metadata = { title: "Edit post" };
@@ -23,14 +24,14 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, userId } = await requireMember();
   if (!isUuid(id)) notFound();
-  const [{ data: post }, { data: catalogs }] = await Promise.all([
+  const [{ data: post }, { mine, joined }] = await Promise.all([
     supabase
       .from("posts")
       .select("id, caption, catalog_id")
       .eq("id", id)
       .eq("user_id", userId)
       .maybeSingle(),
-    supabase.from("catalogs").select("id, title").eq("user_id", userId).order("title"),
+    getMyCatalogs(supabase, userId),
   ]);
   if (!post) notFound();
   return (
@@ -38,7 +39,7 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
       id={post.id}
       caption={post.caption ?? ""}
       catalogId={post.catalog_id ?? ""}
-      catalogs={(catalogs ?? []) as { id: string; title: string }[]}
+      catalogs={[...mine, ...joined]}
     />
   );
 }

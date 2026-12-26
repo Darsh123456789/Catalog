@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { CatalogTabs } from "@/app/components/CatalogTabs";
 import { Avatar } from "@/app/components/Avatar";
 import { FriendButton } from "@/app/components/FriendButton";
 import { Loading } from "@/app/components/Page";
 import { PostGrid } from "@/app/components/PostGrid";
+import { CATALOG_COLUMNS } from "@/lib/catalog";
+import { getMyCatalogs } from "@/lib/catalogs";
 import { requireMember } from "@/lib/member";
 import { displayName, getFriendships } from "@/lib/people";
 import { hydratePosts, POST_COLUMNS, PROFILE_COLUMNS } from "@/lib/posts";
@@ -38,7 +41,7 @@ async function ProfileView({ params }: { params: Promise<{ username: string }> }
       supabase.from("blocks").select("blocked_id").eq("blocked_id", person.id).maybeSingle(),
       supabase
         .from("catalogs")
-        .select("id, user_id, title, description")
+        .select(CATALOG_COLUMNS)
         .eq("user_id", person.id)
         .order("created_at", { ascending: false }),
       supabase
@@ -50,6 +53,9 @@ async function ProfileView({ params }: { params: Promise<{ username: string }> }
     ]);
   if (postsError) throw new Error(postsError.message);
   const friendship = block ? "blocked" : (friendships.get(person.id) ?? "none");
+  const { joined, invited } = isMe
+    ? await getMyCatalogs(supabase, userId)
+    : { joined: [], invited: [] };
   const posts = await hydratePosts(supabase, userId, rows as PostRow[]);
 
   return (
@@ -74,18 +80,33 @@ async function ProfileView({ params }: { params: Promise<{ username: string }> }
         </div>
       </header>
 
-      {catalogs?.length ? (
+      {isMe || catalogs?.length ? (
         <section className="mt-8 px-4 md:px-0">
-          <h2 className="mb-3 text-lg font-bold">Catalogs</h2>
-          <ul className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-            {(catalogs as Catalog[]).map((catalog) => (
-              <li key={catalog.id}>
-                <Link href={`/catalog/${catalog.id}`} className="group flex border-b-2 border-tab">
-                  <span className="divider-tab text-base group-hover:bg-tab-deep">{catalog.title}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-lg font-bold">Catalogs</h2>
+            {isMe ? (
+              <Link href="/catalog/new" className="link">
+                New catalog
+              </Link>
+            ) : null}
+          </div>
+          {catalogs?.length ? (
+            <CatalogTabs catalogs={catalogs as Catalog[]} />
+          ) : (
+            <p className="text-muted">Group posts into an album, or start one with friends.</p>
+          )}
+          {invited.length ? (
+            <>
+              <h3 className="mb-3 mt-6 font-bold">You&apos;re invited to</h3>
+              <CatalogTabs catalogs={invited} />
+            </>
+          ) : null}
+          {joined.length ? (
+            <>
+              <h3 className="mb-3 mt-6 font-bold">Shared with you</h3>
+              <CatalogTabs catalogs={joined} />
+            </>
+          ) : null}
         </section>
       ) : null}
 

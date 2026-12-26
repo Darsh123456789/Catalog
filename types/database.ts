@@ -11,7 +11,20 @@ export type Catalog = {
   user_id: string;
   title: string;
   description: string | null;
+  is_private: boolean;
+  opens_at: string | null;
 };
+
+export type NotificationKind =
+  | "request"
+  | "accepted"
+  | "post"
+  | "like"
+  | "comment"
+  | "invite"
+  | "joined"
+  | "catalog_post"
+  | "opened";
 
 export type PostRow = {
   id: string;
