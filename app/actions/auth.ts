@@ -35,11 +35,18 @@ export async function signup(
 ): Promise<AuthState> {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  const username = String(formData.get("username") ?? "").trim();
+  const username = String(formData.get("username") ?? "").trim().toLowerCase();
 
   if (!email || !password || !username) {
     return {
       error: "Username, email, and password are required.",
+      message: null,
+    };
+  }
+
+  if (!/^[a-z0-9._]{3,30}$/.test(username)) {
+    return {
+      error: "Usernames are 3 to 30 letters, numbers, dots or underscores.",
       message: null,
     };
   }

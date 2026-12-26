@@ -1,20 +1,70 @@
 @import "tailwindcss";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
 
-:root {
-  --background: #f6f1ea;
-  --foreground: #1c1917;
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --color-paper: #ffffff;
+  --color-wash: #eff2f5;
+  --color-line: #d5dbe2;
+  --color-muted: #566174;
+  --color-ink: #1b2336;
+  --color-tab: #ffcf24;
+  --color-tab-deep: #f2bd00;
+  --color-alert: #b42318;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-serif: var(--font-instrument-serif);
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  /* 16px stops iPhones zooming in when a field is tapped. */
+  input,
+  textarea,
+  select {
+    font-size: 1rem;
+  }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold disabled:opacity-50;
+  }
+  .btn-main {
+    @apply bg-tab text-ink hover:bg-tab-deep;
+  }
+  .btn-quiet {
+    @apply bg-wash text-ink hover:bg-line;
+  }
+  .field {
+    @apply w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-ink placeholder:text-muted focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink;
+  }
+  .link {
+    @apply font-semibold underline decoration-tab-deep decoration-2 underline-offset-4 hover:decoration-ink;
+  }
+  /* The divider tab from a card catalog: marks which catalog something is in. */
+  .divider-tab {
+    @apply inline-block max-w-full truncate rounded-t-lg bg-tab px-3.5 py-1 text-sm font-semibold text-ink;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
 }

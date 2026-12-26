@@ -1,0 +1,57 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireMember } from "@/lib/member";
+import type { FormState } from "@/types/database";
+
+export async function finishSetup(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, userId, settings } = await requireMember({ allowNew: true });
+  if (settings) redirect("/");
+  const name = String(form.get("name") ?? "").trim();
+  const birthDate = String(form.get("birthDate") ?? "");
+  if (!name || name.length > 60) return { error: "Enter your name, up to 60 characters." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return { error: "Enter your birthday." };
+
+  const { error } = await supabase
+    .from("account_settings")
+    .insert({ user_id: userId, birth_date: birthDate });
+  if (error?.code === "42501") return { error: "You need to be 13 or older to use Catalog." };
+  if (error && error.code !== "23505") return { error: "That didn't save. Try again." };
+
+  await supabase.from("profiles").update({ full_name: name }).eq("id", userId);
+  revalidatePath("/", "layout");
+  redirect("/import?new=1");
+}
+
+export async function saveProfile(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, userId } = await requireMember();
+  const name = String(form.get("name") ?? "").trim();
+  const username = String(form.get("username") ?? "").trim().toLowerCase();
+  const bio = String(form.get("bio") ?? "").trim();
+  if (!name || name.length > 60) return { error: "Enter your name, up to 60 characters." };
+  if (!/^[a-z0-9._]{3,30}$/.test(username)) {
+    return { error: "Usernames are 3 to 30 letters, numbers, dots or underscores." };
+  }
+  if (bio.length > 200) return { error: "Keep your bio under 200 characters." };
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({ full_name: name, username, bio: bio || null })
+    .eq("id", userId);
+  if (error?.code === "23505") return { error: "That username is taken." };
+  if (error) return { error: "Your changes didn't save. Try again." };
+  revalidatePath("/", "layout");
+  return { saved: true };
+}
+
+export async function setDiscoverable(discoverable: boolean): Promise<FormState> {
+  const { supabase, userId } = await requireMember();
+  const { error } = await supabase
+    .from("account_settings")
+    .update({ discoverable })
+    .eq("user_id", userId);
+  if (error) return { error: "That didn't save. Try again." };
+  revalidatePath("/", "layout");
+  return {};
+}

@@ -1,0 +1,23 @@
+import type { Supabase } from "@/lib/member";
+import type { Friendship } from "@/types/database";
+
+/** How you stand with everyone you have a connection with, keyed by their id. */
+export async function getFriendships(supabase: Supabase, userId: string) {
+  const { data, error } = await supabase
+    .from("connections")
+    .select("requester_id, addressee_id, status")
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return new Map<string, Friendship>(
+    data.map((row) => {
+      const sentByMe = row.requester_id === userId;
+      return [
+        sentByMe ? row.addressee_id : row.requester_id,
+        row.status === "accepted" ? "friends" : sentByMe ? "sent" : "received",
+      ];
+    }),
+  );
+}
+
+export const displayName = (p: { full_name: string | null; username: string }) =>
+  p.full_name || p.username;
