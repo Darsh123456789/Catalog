@@ -57,13 +57,7 @@ export async function signup(
     return { error: error.message, message: null };
   }
 
-  if (data.user) {
-    await supabase.from("profiles").upsert({
-      id: data.user.id,
-      username,
-      display_name: username,
-    });
-  }
+  // The profile row is created by the on_auth_user_created database trigger.
 
   if (!data.session) {
     return {
