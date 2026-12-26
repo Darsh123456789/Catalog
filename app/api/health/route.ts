@@ -1,0 +1,22 @@
+import { connection } from "next/server";
+import { createClient } from "@/utils/supabase/server";
+
+// One table or column from each file in supabase/migrations.
+const CHECKS = [
+  { migration: "001", table: "account_settings", column: "birth_date" },
+  { migration: "002", table: "notifications", column: "kind" },
+];
+
+/** Says which database migrations are in place. Shows no data. */
+export async function GET() {
+  await connection();
+  const supabase = await createClient();
+  const results = await Promise.all(
+    CHECKS.map(async ({ migration, table, column }) => {
+      const { error } = await supabase.from(table).select(column).limit(1);
+      // 42501, permission denied, still means that it exists.
+      return [migration, !error || error.code === "42501" ? "ok" : (error.code ?? "unreachable")];
+    }),
+  );
+  return Response.json(Object.fromEntries(results));
+}
