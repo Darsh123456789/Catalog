@@ -34,12 +34,16 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
     getMyCatalogs(supabase, userId),
   ]);
   if (!post) notFound();
+  const options = [...mine, ...joined];
+  // Photos in a pass can't move, and posts can stay in a catalog you've left.
+  const fixed = post.catalog_id !== null && !options.some((item) => item.id === post.catalog_id);
   return (
     <EditPostForm
       id={post.id}
       caption={post.caption ?? ""}
       catalogId={post.catalog_id ?? ""}
-      catalogs={[...mine, ...joined]}
+      catalogs={options}
+      fixed={fixed}
     />
   );
 }

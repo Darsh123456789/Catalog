@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Explore } from "@/app/components/Explore";
+import { Today } from "@/app/components/Today";
 import { Loading } from "@/app/components/Page";
 import { PostList } from "@/app/components/PostCard";
 import { requireMember } from "@/lib/member";
@@ -13,6 +14,9 @@ export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
       <h1 className="sr-only">Home</h1>
+      <Suspense>
+        <Today />
+      </Suspense>
       <Suspense fallback={<Loading />}>
         <Feed searchParams={searchParams} />
       </Suspense>

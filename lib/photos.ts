@@ -38,32 +38,46 @@ type NewPost = {
   createdAt?: string;
 };
 
-/** Uploads the photos, then saves the post. Cleans up the uploads if saving fails. */
-export async function publishPost(supabase: SupabaseClient, post: NewPost) {
-  const uploads = post.photos.map((photo) => ({
-    ...photo,
-    path: `${post.userId}/${crypto.randomUUID()}.jpg`,
+type SavedPhoto = { path: string; width: number; height: number };
+
+/** Uploads photos, then runs `save`. Removes the uploads again if saving fails. */
+export async function uploadPhotos<T>(
+  supabase: SupabaseClient,
+  userId: string,
+  photos: ReadyPhoto[],
+  save: (saved: SavedPhoto[]) => Promise<T>,
+): Promise<T> {
+  const saved = photos.map(({ width, height }) => ({
+    path: `${userId}/${crypto.randomUUID()}.jpg`,
+    width,
+    height,
   }));
   const bucket = supabase.storage.from("post-media");
   try {
     const results = await Promise.all(
-      uploads.map(({ path, blob }) => bucket.upload(path, blob, { contentType: "image/jpeg" })),
+      saved.map(({ path }, i) => bucket.upload(path, photos[i].blob, { contentType: "image/jpeg" })),
     );
     const failed = results.find((result) => result.error);
     if (failed) throw failed.error;
+    return await save(saved);
+  } catch (caught) {
+    if (saved.length) await bucket.remove(saved.map((photo) => photo.path));
+    throw caught;
+  }
+}
+
+export async function publishPost(supabase: SupabaseClient, post: NewPost) {
+  return uploadPhotos(supabase, post.userId, post.photos, async (saved) => {
     const { data, error } = await supabase.rpc("create_post", {
       p_caption: post.caption,
       p_catalog_id: post.catalogId,
-      p_media: uploads.map(({ path, width, height }) => ({ path, width, height })),
+      p_media: saved,
       p_options: post.options ?? [],
       p_created_at: post.createdAt ?? null,
     });
     if (error) throw error;
     return data as string;
-  } catch (caught) {
-    if (uploads.length) await bucket.remove(uploads.map((upload) => upload.path));
-    throw caught;
-  }
+  });
 }
 
 export function errorText(caught: unknown, fallback: string) {

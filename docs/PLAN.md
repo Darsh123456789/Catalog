@@ -11,7 +11,7 @@ profile and settings.
    Friends, Instagram import, layouts for phone, iPad and laptop.
 2. **Catalogs (built).** Shared catalogs with contributors, sealed catalogs that open at a
    set time, notifications.
-3. **Daily habits.** Streaks in three tiers: 1, 3 (default) or 5 posts a day. Pass
+3. **Daily habits (built).** Streaks in three tiers: 1, 3 (default) or 5 posts a day. Pass
    the Camera: take a photo, hand the turn to a friend, who has 24 hours.
 4. **Signature.** Missing Pages: friends fill 12 pages in a monthly catalog about
    you, with no prompts; a page opens when you fill one for a friend. The monthly
@@ -36,5 +36,6 @@ Later: video.
 
 ## Database changes
 
-SQL files are in `supabase/migrations`, in order. Run each one in the Supabase SQL
+SQL files are in `supabase/migrations`, in order. `/api/health` on the live site shows which
+ones have been run. Run each one in the Supabase SQL
 Editor before deploying the code that needs it.

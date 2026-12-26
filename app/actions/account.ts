@@ -45,6 +45,30 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
   return { saved: true };
 }
 
+export async function setStreakTarget(target: number): Promise<FormState> {
+  const { supabase, userId } = await requireMember();
+  if (![1, 3, 5].includes(target)) return { error: "That didn't save. Try again." };
+  const { error } = await supabase
+    .from("account_settings")
+    .update({ streak_target: target })
+    .eq("user_id", userId);
+  if (error) return { error: "That didn't save. Try again." };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Keeps "today" right for streaks. The browser reports its own time zone. */
+export async function setTimeZone(timeZone: string): Promise<void> {
+  const { supabase, userId } = await requireMember();
+  try {
+    new Intl.DateTimeFormat("en", { timeZone });
+  } catch {
+    return;
+  }
+  await supabase.from("account_settings").update({ time_zone: timeZone }).eq("user_id", userId);
+  revalidatePath("/", "layout");
+}
+
 const SWITCHES = ["discoverable", "notify_posts", "notify_likes", "notify_comments"] as const;
 export type SwitchName = (typeof SWITCHES)[number];
 

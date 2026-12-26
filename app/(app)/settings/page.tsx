@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { signOut } from "@/app/actions/auth";
 import { Loading, PageTitle } from "@/app/components/Page";
 import { PersonRow } from "@/app/components/PersonRow";
-import { AvatarPicker, ProfileForm, Switch } from "@/app/components/SettingsForms";
+import { AvatarPicker, ProfileForm, StreakPicker, Switch } from "@/app/components/SettingsForms";
 import { isAdult, requireMember } from "@/lib/member";
 import { PROFILE_COLUMNS } from "@/lib/posts";
 import type { Profile } from "@/types/database";
@@ -56,6 +56,10 @@ async function SettingsView() {
             profile or send you requests. You can still add adults you know, like a parent.
           </p>
         )}
+      </section>
+      <section>
+        <h2 className="mb-1 text-xl font-bold">Daily streak</h2>
+        <StreakPicker target={settings!.streak_target} />
       </section>
       <section>
         <h2 className="mb-3 text-xl font-bold">Notifications</h2>

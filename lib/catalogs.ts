@@ -2,7 +2,7 @@ import { CATALOG_COLUMNS } from "@/lib/catalog";
 import type { Supabase } from "@/lib/member";
 import type { Catalog } from "@/types/database";
 
-/** Catalogs you own, ones you've joined, and ones you've been invited to. */
+/** Ordinary catalogs (not passes) you own, ones you've joined, and ones you've been invited to. */
 export async function getMyCatalogs(supabase: Supabase, userId: string) {
   const { data: memberships, error } = await supabase
     .from("catalog_members")
@@ -14,11 +14,13 @@ export async function getMyCatalogs(supabase: Supabase, userId: string) {
       .from("catalogs")
       .select(CATALOG_COLUMNS)
       .eq("user_id", userId)
+      .eq("kind", "catalog")
       .order("created_at", { ascending: false }),
     supabase
       .from("catalogs")
       .select(CATALOG_COLUMNS)
       .in("id", memberships.map((row) => row.catalog_id))
+      .eq("kind", "catalog")
       .order("created_at", { ascending: false }),
   ]);
   if (own.error || shared.error) throw new Error((own.error ?? shared.error)!.message);

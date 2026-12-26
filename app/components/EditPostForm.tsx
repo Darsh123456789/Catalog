@@ -10,11 +10,13 @@ export function EditPostForm({
   caption,
   catalogId,
   catalogs,
+  fixed,
 }: {
   id: string;
   caption: string;
   catalogId: string;
   catalogs: { id: string; title: string }[];
+  fixed: boolean;
 }) {
   const [state, action, pending] = useActionState(editPost, {});
   return (
@@ -24,17 +26,21 @@ export function EditPostForm({
         <span className="font-bold">Caption</span>
         <textarea name="caption" defaultValue={caption} rows={5} maxLength={2200} className="field" />
       </label>
-      <label className="flex flex-col gap-1.5">
-        <span className="font-bold">Catalog</span>
-        <select name="catalogId" defaultValue={catalogId} className="field">
-          <option value="">None</option>
-          {catalogs.map((catalog) => (
-            <option key={catalog.id} value={catalog.id}>
-              {catalog.title}
-            </option>
-          ))}
-        </select>
-      </label>
+      {fixed ? (
+        <input type="hidden" name="catalogId" value={catalogId} />
+      ) : (
+        <label className="flex flex-col gap-1.5">
+          <span className="font-bold">Catalog</span>
+          <select name="catalogId" defaultValue={catalogId} className="field">
+            <option value="">None</option>
+            {catalogs.map((catalog) => (
+              <option key={catalog.id} value={catalog.id}>
+                {catalog.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {state.error ? (
         <p role="alert" className="text-alert">
           {state.error}
