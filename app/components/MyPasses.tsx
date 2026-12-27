@@ -7,9 +7,9 @@ export async function MyPasses() {
   const { supabase, userId } = await requireMember();
   const passes = await getMyPasses(supabase);
   return (
-    <section className="mt-8 px-4 md:px-0">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">Pass the Camera</h2>
+    <section className="mt-6 px-3">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="subtitle">Pass the Camera</h2>
         <Link href="/pass/new" className="link">
           Start one
         </Link>
@@ -20,8 +20,8 @@ export async function MyPasses() {
             <li key={pass.catalog_id}>
               <Link href={`/pass/${pass.catalog_id}`} className="flex min-h-12 items-center gap-3 py-2 hover:bg-wash">
                 <Icon name="camera" />
-                <span className="min-w-0 flex-1 truncate font-semibold">{pass.title}</span>
-                <span className="text-sm text-muted">
+                <span className="min-w-0 flex-1 truncate font-medium">{pass.title}</span>
+                <span className="text-muted">
                   {pass.finished
                     ? "Finished"
                     : yourMove(pass, userId) === "photo"

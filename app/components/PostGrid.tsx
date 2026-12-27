@@ -3,30 +3,30 @@ import type { FeedPost } from "@/types/database";
 
 export function PostGrid({ posts }: { posts: FeedPost[] }) {
   return (
-    <ul className="grid grid-cols-3 gap-0.5 md:gap-2">
+    <ul className="grid grid-cols-3 gap-0.5 lg:grid-cols-4">
       {posts.map((post) => {
         const photo = post.photos[0];
         return (
           <li key={post.id}>
             <Link
               href={`/post/${post.id}`}
-              className="relative block aspect-square overflow-hidden bg-wash hover:opacity-85 md:rounded"
+              className="relative block aspect-[4/5] overflow-hidden bg-wash hover:opacity-85"
             >
               {photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={photo.url}
-                  alt={post.caption?.slice(0, 120) || "Photo post"}
+                  alt={post.caption?.slice(0, 120) || "Photo card"}
                   loading="lazy"
                   className="size-full object-cover"
                 />
               ) : (
-                <span className="line-clamp-4 break-words p-2 text-sm font-semibold leading-snug md:p-3 md:text-base">
+                <span className="line-clamp-6 break-words p-2.5 text-base font-light leading-snug tracking-[-0.01em] md:text-xl">
                   {post.caption}
                 </span>
               )}
               {post.photos.length > 1 ? (
-                <span className="absolute right-1.5 top-1.5 rounded bg-ink/85 px-1.5 text-xs font-bold tabular-nums text-white">
+                <span className="absolute right-0 top-0 grid size-6 place-items-center bg-paper text-[13px] tabular-nums">
                   {post.photos.length}
                   <span className="sr-only"> photos</span>
                 </span>

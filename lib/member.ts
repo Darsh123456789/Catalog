@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
@@ -12,28 +13,34 @@ export type Settings = {
   time_zone: string;
 };
 
-/** The signed-in member, or a redirect to whatever step they still need. */
-export async function requireMember({ allowNew = false } = {}) {
+// Cached per request, because the page and several of its parts all ask.
+const load = cache(async () => {
   await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
-  if (!userId) redirect("/login");
-
+  if (!userId) return null;
   const { data: settings, error } = await supabase
     .from("account_settings")
-    .select("birth_date, discoverable, notify_posts, notify_likes, notify_comments, streak_target, time_zone")
+    .select(
+      "birth_date, discoverable, notify_posts, notify_likes, notify_comments, streak_target, time_zone",
+    )
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  if (!settings && !allowNew) redirect("/welcome");
+  return { supabase, userId, settings: settings as Settings | null };
+});
 
-  return {
-    supabase,
-    userId,
-    settings: settings as Settings | null,
-  };
+/** The signed-in member, or a redirect to whatever step they still need. */
+export async function requireMember({ allowNew = false } = {}) {
+  const member = await load();
+  if (!member) redirect("/login");
+  if (!member.settings && !allowNew) redirect("/welcome");
+  return member;
 }
+
+/** The same, without redirecting. For parts of the frame around a page. */
+export const getMember = load;
 
 export type Supabase = Awaited<ReturnType<typeof createClient>>;
 

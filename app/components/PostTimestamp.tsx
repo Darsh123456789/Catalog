@@ -2,38 +2,44 @@
 
 import { useSyncExternalStore } from "react";
 
-const subscribe = () => () => {};
+// Re-reads the clock every minute, so "2 min" doesn't go stale on an open page.
+function subscribe(update: () => void) {
+  const timer = setInterval(update, 60_000);
+  return () => clearInterval(timer);
+}
+const minuteNow = () => Math.floor(Date.now() / 60_000);
 
-function formatWhen(iso: string, timeZone?: string) {
+type Style = "ago" | "full" | "day";
+
+function format(iso: string, style: Style, minute?: number) {
   const date = new Date(iso);
-  const sameYear = !timeZone && date.getFullYear() === new Date().getFullYear();
-  return new Intl.DateTimeFormat(timeZone ? "en-US" : undefined, {
+  if (style === "ago" && minute) {
+    const minutes = minute - Math.floor(date.getTime() / 60_000);
+    if (minutes < 1) return "now";
+    if (minutes < 60) return `${minutes} min`;
+    if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} hr`;
+  }
+  const sameYear = minute !== undefined && date.getFullYear() === new Date(minute * 60_000).getFullYear();
+  return new Intl.DateTimeFormat(minute === undefined ? "en-US" : undefined, {
     year: sameYear ? undefined : "numeric",
-    month: "short",
+    month: style === "day" ? "long" : "short",
     day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone,
+    ...(style === "full" ? { hour: "numeric", minute: "2-digit" } : null),
+    timeZone: minute === undefined ? "UTC" : undefined,
   }).format(date);
 }
 
 /**
- * Shows a post's time in the viewer's locale and time zone.
+ * Shows a time in the viewer's own locale and time zone.
  *
- * The server can't know the viewer's time zone, so the server render and
- * hydration use a fixed UTC string (no mismatch), kept invisible so it only
- * reserves space. React then re-renders with the local time.
+ * The server can't know either, so it renders a fixed UTC string (no hydration
+ * mismatch), kept invisible so it only reserves space until React takes over.
  */
-export function PostTimestamp({ iso }: { iso: string }) {
-  const isClient = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
-
+export function PostTimestamp({ iso, style = "ago" }: { iso: string; style?: Style }) {
+  const minute = useSyncExternalStore(subscribe, minuteNow, () => undefined);
   return (
-    <time dateTime={iso} className={isClient ? undefined : "invisible"}>
-      {isClient ? formatWhen(iso) : formatWhen(iso, "UTC")}
+    <time dateTime={iso} className={minute === undefined ? "invisible" : undefined}>
+      {format(iso, style, minute)}
     </time>
   );
 }

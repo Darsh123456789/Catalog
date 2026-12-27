@@ -62,7 +62,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       <button
         type="submit"
         disabled={pending}
-        className="btn btn-main mt-1 min-h-12 text-lg"
+        className="btn btn-main mt-1 min-h-12"
       >
         {pending ? "Please wait…" : isSignup ? "Create account" : "Log in"}
       </button>

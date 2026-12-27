@@ -30,7 +30,7 @@ export function WelcomeForm({ name }: { name: string }) {
           {state.error}
         </p>
       ) : null}
-      <button type="submit" disabled={pending} className="btn btn-main min-h-12 text-lg">
+      <button type="submit" disabled={pending} className="btn btn-main min-h-12">
         Continue
       </button>
     </form>

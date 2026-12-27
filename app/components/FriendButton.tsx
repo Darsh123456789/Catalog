@@ -45,7 +45,7 @@ export function FriendButton({
             {button("Decline", run(() => endConnection(personId)))}
           </>
         ) : null}
-        {friendship === "friends" && !confirming ? button("Friends", () => setConfirming(true)) : null}
+        {friendship === "friends" && !confirming ? button("Regular", () => setConfirming(true)) : null}
         {friendship === "friends" && confirming ? (
           <>
             {button("Remove friend", run(() => endConnection(personId)))}
@@ -54,7 +54,7 @@ export function FriendButton({
         ) : null}
         {friendship === "blocked" ? button("Unblock", run(() => setBlocked(personId, false))) : null}
       </div>
-      {error ? <p className="mt-1 text-sm text-alert">{error}</p> : null}
+      {error ? <p className="mt-1 text-alert">{error}</p> : null}
     </div>
   );
 }

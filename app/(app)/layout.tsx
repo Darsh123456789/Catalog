@@ -1,94 +1,100 @@
 import Link from "next/link";
-import { connection } from "next/server";
 import { Suspense } from "react";
 import { Icon } from "@/app/components/Icon";
 import { Links, NavLinks } from "@/app/components/Nav";
+import { StreakTabs } from "@/app/components/StreakTabs";
 import { Wordmark } from "@/app/components/Wordmark";
-import { createClient } from "@/utils/supabase/server";
+import { getMember } from "@/lib/member";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const requests = (
+    <Suspense>
+      <RequestDot />
+    </Suspense>
+  );
+  const unread = (
+    <Suspense>
+      <UnreadDot />
+    </Suspense>
+  );
   return (
-    <div className="md:grid md:grid-cols-[5.5rem_minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className="md:grid md:grid-cols-[88px_minmax(0,1fr)] lg:grid-cols-[200px_minmax(0,1fr)]">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:bg-paper focus:p-3"
       >
         Skip to content
       </a>
-      <header className="flex h-14 items-end border-b border-line px-4 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:gap-6 md:border-b-0 md:border-r md:px-2 md:pt-6 lg:px-5">
-        <Link href="/" className="-mb-px leading-none md:mb-0 md:self-center lg:self-start">
-          <Wordmark className="md:px-1.5 md:text-base lg:px-3 lg:text-2xl" />
+      <header className="flex h-[46px] items-end border-b border-line pl-2.5 pr-1.5 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:border-b-0 md:border-r md:px-0 md:pt-[18px] lg:border-r-0 lg:pl-5">
+        <Link href="/" aria-label="Catalog, go to the Drawer" className="-mb-px flex md:mb-0 md:self-center lg:self-start">
+          <Wordmark />
         </Link>
-        <Link
-          href="/notifications"
-          className="relative ml-auto grid size-11 place-items-center self-center rounded-lg md:hidden"
-        >
-          <span className="relative">
-            <Icon name="bell" />
-            <Suspense>
-              <UnreadCount />
-            </Suspense>
-          </span>
-          <span className="sr-only">Notifications</span>
-        </Link>
+        <div className="ml-auto flex items-center self-center md:hidden">
+          <Suspense>
+            <StreakTabs />
+          </Suspense>
+          <Link href="/notifications" className="grid size-11 place-items-center">
+            <span className="relative">
+              <Icon name="bell" />
+              {unread}
+            </span>
+            <span className="sr-only">Notifications</span>
+          </Link>
+        </div>
         <nav
           aria-label="Main"
-          className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] md:static md:border-0 md:pb-0"
+          className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] md:static md:mt-6 md:border-0 md:pb-0"
         >
           <Suspense fallback={<Links />}>
-            <NavLinks
-              requests={
-                <Suspense>
-                  <RequestCount />
-                </Suspense>
-              }
-              unread={
-                <Suspense>
-                  <UnreadCount />
-                </Suspense>
-              }
-            />
+            <NavLinks requests={requests} unread={unread} />
           </Suspense>
         </nav>
+        <div className="mt-4 hidden justify-center md:flex lg:justify-start">
+          <Suspense>
+            <span className="lg:hidden">
+              <StreakTabs />
+            </span>
+            <span className="hidden lg:block">
+              <StreakTabs words />
+            </span>
+          </Suspense>
+        </div>
       </header>
-      <main id="main" className="mx-auto w-full max-w-2xl pb-28 pt-5 md:px-8 md:pb-16 md:pt-8">
+      <main id="main" className="min-w-0 pb-24 md:pb-16">
         {children}
       </main>
     </div>
   );
 }
 
-async function RequestCount() {
-  await connection();
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  if (!data?.claims?.sub) return null;
-  const { count } = await supabase
+async function RequestDot() {
+  const member = await getMember();
+  if (!member) return null;
+  const { count } = await member.supabase
     .from("connections")
     .select("requester_id", { count: "exact", head: true })
-    .eq("addressee_id", data.claims.sub)
+    .eq("addressee_id", member.userId)
     .eq("status", "pending");
-  return <Badge count={count} label="friend requests" />;
+  return <Dot count={count} label={count === 1 ? "friend request" : "friend requests"} />;
 }
 
-async function UnreadCount() {
-  await connection();
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  if (!data?.claims?.sub) return null;
-  const { count } = await supabase
+async function UnreadDot() {
+  const member = await getMember();
+  if (!member) return null;
+  const { count } = await member.supabase
     .from("notifications")
     .select("id", { count: "exact", head: true })
     .is("read_at", null);
-  return <Badge count={count} label="unread" />;
+  return <Dot count={count} label="new" />;
 }
 
-function Badge({ count, label }: { count: number | null; label: string }) {
+function Dot({ count, label }: { count: number | null; label: string }) {
   if (!count) return null;
   return (
-    <span className="absolute -right-2.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-alert px-1 text-xs font-bold text-white">
-      {count > 99 ? "99+" : count}
-      <span className="sr-only"> {label}</span>
+    <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border border-ink bg-tab">
+      <span className="sr-only">
+        , {count} {label}
+      </span>
     </span>
   );
 }

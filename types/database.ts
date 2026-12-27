@@ -67,8 +67,22 @@ export type FeedPost = {
   poll: Poll | null;
   likes: number;
   liked: boolean;
-  comments: number;
+  notes: Note[];
+  /** Set on your own posts when only some people can see them. */
+  audience: "only" | "except" | null;
+  /** Shared by you a moment ago, so it opens with a small animation. */
+  fresh: boolean;
 };
+
+export type Note = {
+  id: string;
+  author: Profile | null;
+  body: string;
+  createdAt: string;
+  canDelete: boolean;
+};
+
+export type Audience = "everyone" | "only" | "except";
 
 export type ExplorePerson = {
   post_id: string;

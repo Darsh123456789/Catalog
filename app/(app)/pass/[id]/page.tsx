@@ -57,16 +57,16 @@ async function PassView({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <header className="mb-6 px-4 md:px-0">
-        <h1 className="flex items-start gap-3 break-words text-3xl font-extrabold tracking-tight">
-          <Icon name="camera" className="mt-1 size-8" />
+      <header className="mx-auto max-w-2xl px-3 pb-4 pt-4 lg:max-w-[1280px]">
+        <h1 className="title flex items-start gap-3 break-words">
+          <Icon name="camera" className="mt-0.5 size-7 lg:size-9" />
           {catalog.title}
         </h1>
       </header>
 
       {move === "photo" ? (
-        <section className="mb-10 px-4 md:px-0">
-          <h2 className="text-xl font-bold">It&apos;s your turn</h2>
+        <section className="mx-auto mb-8 max-w-2xl px-3">
+          <h2 className="subtitle">It&apos;s your turn</h2>
           <p className="mb-4">
             {from ? displayName(from) : "A friend"} passed you the camera.{" "}
             <TimeLeft until={pass.due_at} />
@@ -76,15 +76,15 @@ async function PassView({ params }: { params: Promise<{ id: string }> }) {
           <DeclineButton passId={id} />
         </section>
       ) : move === "repass" ? (
-        <section className="mb-10 px-4 md:px-0">
-          <h2 className="text-xl font-bold">
+        <section className="mx-auto mb-8 max-w-2xl px-3">
+          <h2 className="subtitle">
             {pass.holder_id ? `${holderName} ran out of time` : "The camera came back to you"}
           </h2>
           <p className="mb-4">Pass it to someone else, or call it finished.</p>
           <RepassForm passId={id} friends={friends} />
         </section>
       ) : (
-        <div className="mb-8 flex items-center gap-3 border-y border-line px-4 py-3 md:px-0">
+        <div className="mx-auto mb-3 flex max-w-2xl items-center gap-3 border-y border-line px-3 py-3 lg:max-w-[1280px]">
           {holder && !pass.finished && !late ? <Avatar person={holder} /> : null}
           <p>
             {pass.finished ? (

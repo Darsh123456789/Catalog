@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Audience } from "@/types/database";
 
 export const MAX_PHOTOS = 10;
 export type ReadyPhoto = { blob: Blob; width: number; height: number };
@@ -36,6 +37,8 @@ type NewPost = {
   photos: ReadyPhoto[];
   options?: string[];
   createdAt?: string;
+  audience?: Audience;
+  people?: string[];
 };
 
 type SavedPhoto = { path: string; width: number; height: number };
@@ -74,6 +77,8 @@ export async function publishPost(supabase: SupabaseClient, post: NewPost) {
       p_media: saved,
       p_options: post.options ?? [],
       p_created_at: post.createdAt ?? null,
+      p_audience: post.audience ?? "everyone",
+      p_people: post.people ?? [],
     });
     if (error) throw error;
     return data as string;
