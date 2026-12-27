@@ -5,7 +5,7 @@ import { Today } from "@/app/components/Today";
 import { Loading } from "@/app/components/Page";
 import { PostList } from "@/app/components/PostCard";
 import { requireMember } from "@/lib/member";
-import { hydratePosts, POST_COLUMNS } from "@/lib/posts";
+import { hydratePosts } from "@/lib/posts";
 import type { PostRow } from "@/types/database";
 
 const PAGE_SIZE = 20;
@@ -29,21 +29,11 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
   const { supabase, userId } = await requireMember();
   const cursor = typeof before === "string" && !isNaN(Date.parse(before)) ? before : null;
 
-  const [{ data: hidden }, { data: quieted }] = await Promise.all([
-    supabase.from("hidden_posts").select("post_id").order("created_at", { ascending: false }).limit(150),
-    supabase.from("quieted").select("person_id").limit(150),
-  ]);
-
-  // The database only returns your own posts and your friends'.
-  let query = supabase
-    .from("posts")
-    .select(POST_COLUMNS)
-    .order("created_at", { ascending: false })
-    .limit(PAGE_SIZE + 1);
-  if (cursor) query = query.lt("created_at", cursor);
-  if (hidden?.length) query = query.not("id", "in", `(${hidden.map((row) => row.post_id)})`);
-  if (quieted?.length) query = query.not("user_id", "in", `(${quieted.map((row) => row.person_id)})`);
-  const { data, error } = await query;
+  // The database decides what belongs here: your cards, your friends', and shared catalogs'.
+  const { data, error } = await supabase.rpc("drawer", {
+    p_before: cursor,
+    p_limit: PAGE_SIZE + 1,
+  });
   if (error) throw new Error(error.message);
 
   const rows = data as PostRow[];

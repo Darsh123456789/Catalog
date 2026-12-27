@@ -283,88 +283,23 @@
   }
 }
 
-/*
- * After logging in, "Catalog" arrives.
- *   Pistachio: letters rise from behind the edge of the tab.
- *   Yellow:    letters are dealt from above, like cards, and settle straight.
- *   Light:     the tab grows up out of its line.
- *   Dark:      the tab is already there, unlit, and its color comes on.
- */
+/* The end of the login animation, held over the first page and then let go. */
 .splash {
   display: none;
 }
-.splash[data-play] {
+:root[data-arriving] .splash {
   position: fixed;
   inset: 0;
   z-index: 50;
-  display: grid;
-  align-content: center;
-  justify-items: center;
+  display: block;
   background: var(--paper);
   pointer-events: none;
-  animation: fade-out 0.35s 1.5s ease-in forwards;
-}
-.splash-logo {
-  margin-bottom: 1.25rem;
-  animation: fade-in 0.25s ease-out backwards;
-}
-.splash-logo .logo-c {
-  stroke-dasharray: 1;
-  animation: draw-c 0.6s 0.15s var(--ease-drawer) backwards;
-}
-@keyframes draw-c {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-.splash-line {
-  width: min(24rem, 80vw);
-  border-top: 2px solid var(--tab);
-  animation: line-in 0.5s var(--ease-drawer) backwards;
-}
-.splash-tab {
-  transform-origin: bottom;
-  animation: tab-up 0.45s 0.1s var(--ease-drawer) backwards;
-}
-.splash-letter {
-  display: inline-block;
-  animation: letter-rise 0.5s calc(0.35s + var(--i) * 45ms) var(--ease-drawer) backwards;
-}
-:root[data-accent="yellow"] .splash-letter {
-  animation-name: letter-deal;
-}
-:root[data-theme="dark"] .splash-tab {
-  animation: tab-lit 0.7s 0.1s ease-out backwards;
-}
-@keyframes line-in {
-  from {
-    transform: scaleX(0);
-  }
-}
-@keyframes tab-up {
-  from {
-    transform: scaleY(0);
-  }
-}
-@keyframes tab-lit {
-  from {
-    filter: grayscale(1) brightness(0.28);
-  }
-}
-@keyframes letter-rise {
-  from {
-    transform: translateY(105%);
-  }
-}
-@keyframes letter-deal {
-  from {
-    opacity: 0;
-    transform: translate(-0.12em, -45%) rotate(-9deg);
-  }
+  animation: fade-out 0.45s 0.35s ease-in forwards;
 }
 @keyframes fade-out {
   to {
     opacity: 0;
+    visibility: hidden;
   }
 }
 

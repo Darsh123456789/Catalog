@@ -5,7 +5,6 @@ import { Icon } from "@/app/components/Icon";
 import { Logo } from "@/app/components/Logo";
 import { Links, NavLinks } from "@/app/components/Nav";
 import { Phone } from "@/app/components/Phone";
-import { Splash } from "@/app/components/Splash";
 import { StreakTabs } from "@/app/components/StreakTabs";
 import { Wordmark } from "@/app/components/Wordmark";
 import { getMember } from "@/lib/member";
@@ -23,7 +22,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   );
   return (
     <div className="md:grid md:grid-cols-[88px_minmax(0,1fr)] lg:grid-cols-[200px_minmax(0,1fr)]">
-      <Splash />
       <Suspense>
         <OnThePhone />
       </Suspense>

@@ -22,5 +22,7 @@ export async function GET() {
       return [migration, !error || error.code === "42501" ? "ok" : (error.code ?? "unreachable")];
     }),
   );
+  const { error } = await supabase.rpc("drawer", { p_limit: 1 });
+  results.push(["007", !error || error.code === "42501" ? "ok" : (error.code ?? "unreachable")]);
   return Response.json(Object.fromEntries(results));
 }

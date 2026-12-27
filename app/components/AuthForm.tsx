@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect } from "react";
-import { choosePassword, login, sendReset, signup, type AuthState } from "@/app/actions/auth";
+import { useActionState } from "react";
 import { PasswordField } from "@/app/components/PasswordField";
+import { choosePassword, login, sendReset, signup, type AuthState } from "@/lib/auth";
 import { keepValues } from "@/lib/forms";
-import { cancelArrival, markArrival } from "@/lib/arrival";
 
 const forms = {
   login: { action: login, button: "Log in" },
@@ -19,10 +18,6 @@ export function AuthForm({ mode }: { mode: keyof typeof forms }) {
     error: null,
     message: null,
   });
-  useEffect(() => {
-    // Only a successful log in gets the welcome animation.
-    if (state.error || state.message) cancelArrival();
-  }, [state]);
 
   if (state.message) {
     return (
@@ -34,10 +29,7 @@ export function AuthForm({ mode }: { mode: keyof typeof forms }) {
   return (
     <form
       action={action}
-      onSubmit={(event) => {
-        if (mode !== "forgot") markArrival();
-        keepValues(action)(event);
-      }}
+      onSubmit={keepValues(action)}
       className="flex flex-col gap-5"
     >
       {mode === "signup" ? (

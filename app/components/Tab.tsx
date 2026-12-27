@@ -19,20 +19,30 @@ export function Tab({
   children,
   size = "sm",
   tone = "tab",
+  loose = false,
 }: {
   children: ReactNode;
   size?: keyof typeof sizes;
   tone?: keyof typeof tones;
+  /** Lets the words leave the tab, which then sits behind them as its own layer. */
+  loose?: boolean;
 }) {
   const [edge, body] = tones[tone];
   const shape = `shrink-0 ${sizes[size].edge} ${edge}`;
   return (
     <span className="flex min-w-0 max-w-full">
-      <svg viewBox="0 0 10 25" preserveAspectRatio="none" aria-hidden="true" className={`-mr-px ${shape}`}>
+      <svg data-shape="" viewBox="0 0 10 25" preserveAspectRatio="none" aria-hidden="true" className={`-mr-px origin-bottom ${shape}`}>
         <path d="M10.500 0C7 0 6 2 5 5.500L2 21C1.500 23.500 1 25 0 25H10.500Z" fill="currentColor" />
       </svg>
-      <span className={`min-w-0 truncate font-medium ${sizes[size].body} ${body}`}>{children}</span>
-      <svg viewBox="0 0 10 25" preserveAspectRatio="none" aria-hidden="true" className={`-ml-px ${shape}`}>
+      {loose ? (
+        <span className={`relative font-medium ${sizes[size].body} text-on-tab`}>
+          <span data-shape="" className={`absolute inset-0 origin-bottom ${body}`} />
+          <span className="relative">{children}</span>
+        </span>
+      ) : (
+        <span className={`min-w-0 truncate font-medium ${sizes[size].body} ${body}`}>{children}</span>
+      )}
+      <svg data-shape="" viewBox="0 0 10 25" preserveAspectRatio="none" aria-hidden="true" className={`-ml-px origin-bottom ${shape}`}>
         <path d="M-.5 0C3 0 4 2 5 5.500L8 21C8.500 23.500 9 25 10 25H-.5Z" fill="currentColor" />
       </svg>
     </span>

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Splash } from "@/app/components/Splash";
 import { lookScript } from "@/lib/look";
 import "./globals.css";
 
@@ -16,7 +17,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: lookScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Splash />
+      </body>
     </html>
   );
 }

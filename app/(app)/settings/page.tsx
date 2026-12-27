@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { DeleteAccount, PasswordForm, SignOutOthers } from "@/app/components/AccountForms";
 import { signOut } from "@/app/actions/auth";
 import { Loading, Narrow, PageTitle } from "@/app/components/Page";
 import { LookPicker } from "@/app/components/LookPicker";
@@ -119,9 +120,15 @@ async function SettingsView() {
           </ul>
         </section>
       ) : null}
-      <div>
-        <SignOutButton action={signOut} />
-      </div>
+      <section>
+        <h2 className="subtitle mb-3">Account</h2>
+        <div className="flex flex-col items-start gap-3 [&>form]:w-full">
+          <PasswordForm />
+          <SignOutOthers />
+          <SignOutButton action={signOut} />
+          <DeleteAccount />
+        </div>
+      </section>
     </div>
   );
 }
