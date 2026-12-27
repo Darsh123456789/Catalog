@@ -6,39 +6,37 @@ import type { ReactNode } from "react";
 import { Icon } from "@/app/components/Icon";
 
 const items = [
-  { href: "/", label: "Home", icon: "home" },
-  { href: "/create", label: "Post", icon: "post" },
-  { href: "/friends", label: "Friends", icon: "friends" },
+  { href: "/", label: "Drawer", icon: "drawer" },
+  { href: "/create", label: "Add", icon: "add" },
+  { href: "/friends", label: "Regulars", icon: "regulars" },
   { href: "/notifications", label: "Notifications", icon: "bell" },
   { href: "/me", label: "You", icon: "you" },
 ] as const;
 
-type Badges = { requests?: ReactNode; unread?: ReactNode };
+type Dots = { requests?: ReactNode; unread?: ReactNode };
 
-export function NavLinks(badges: Badges) {
-  return <Links pathname={usePathname()} {...badges} />;
+export function NavLinks(dots: Dots) {
+  return <Links pathname={usePathname()} {...dots} />;
 }
 
-export function Links({ pathname, requests, unread }: { pathname?: string } & Badges) {
+export function Links({ pathname, requests, unread }: { pathname?: string } & Dots) {
   return (
-    <ul className="flex md:flex-col md:gap-1">
+    <ul className="flex md:flex-col">
       {items.map(({ href, label, icon }) => {
-        const current = pathname === href;
-        const isPost = icon === "post";
+        const current = pathname === href || (href === "/me" && pathname === "/settings");
         return (
+          // The bell sits in the top bar on phones.
           <li key={href} className={`flex-1 md:block md:flex-none ${icon === "bell" ? "hidden" : ""}`}>
             <Link
               href={href}
               aria-current={current ? "page" : undefined}
-              className={`flex h-16 flex-col items-center justify-center gap-0.5 text-xs md:rounded-lg lg:h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-base ${
-                current ? "font-bold" : "font-medium"
-              } ${isPost ? "md:bg-tab md:font-semibold md:hover:bg-tab-deep" : "md:hover:bg-wash"}`}
+              className={`flex h-[61px] flex-col items-center justify-center gap-px text-[11.5px] hover:bg-wash lg:h-[46px] lg:flex-row lg:justify-start lg:gap-3 lg:text-[15px] ${
+                current ? "font-medium" : ""
+              }`}
             >
-              <span
-                className={`relative ${isPost ? "rounded-lg bg-tab px-3 py-0.5 md:bg-transparent md:p-0" : ""}`}
-              >
-                <Icon name={icon} filled={current && !isPost} />
-                {icon === "friends" ? requests : icon === "bell" ? unread : null}
+              <span className="relative">
+                <Icon name={icon} filled={current && icon !== "add"} className="size-[25px]" />
+                {icon === "regulars" ? requests : icon === "bell" ? unread : null}
               </span>
               {label}
             </Link>

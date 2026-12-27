@@ -15,7 +15,7 @@ import { displayName } from "@/lib/people";
 import type { Catalog, FormState, Profile } from "@/types/database";
 
 const checkRow =
-  "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-wash";
+  "flex min-h-12 cursor-pointer items-center gap-3 px-2 hover:bg-wash";
 const checkBox = "size-5 shrink-0 accent-ink";
 
 export function NewCatalogForm({ friends }: { friends: Profile[] }) {
@@ -26,7 +26,7 @@ export function NewCatalogForm({ friends }: { friends: Profile[] }) {
   const opensAt = local && !isNaN(Date.parse(local)) ? new Date(local).toISOString() : "";
 
   return (
-    <form action={action} onSubmit={keepValues(action)} className="flex flex-col gap-6 px-4 md:px-0">
+    <form action={action} onSubmit={keepValues(action)} className="flex flex-col gap-6 px-3 md:px-0">
       <label className="flex flex-col gap-1.5">
         <span className="font-bold">Name</span>
         <input name="title" required maxLength={80} placeholder="Spring break" className="field" />
@@ -75,7 +75,7 @@ export function NewCatalogForm({ friends }: { friends: Profile[] }) {
       </fieldset>
 
       <div>
-        <label className="-mx-2 flex cursor-pointer items-start gap-3 rounded-lg p-2 hover:bg-wash">
+        <label className="-mx-2 flex cursor-pointer items-start gap-3 p-2 hover:bg-wash">
           <input
             type="checkbox"
             name="sealed"
@@ -111,7 +111,7 @@ export function NewCatalogForm({ friends }: { friends: Profile[] }) {
           {state.error}
         </p>
       ) : null}
-      <button type="submit" disabled={pending} className="btn btn-main min-h-12 text-lg">
+      <button type="submit" disabled={pending} className="btn btn-main min-h-12">
         Create catalog
       </button>
     </form>
@@ -154,13 +154,13 @@ function useAction() {
 export function Invitation({ catalogId, userId, from }: { catalogId: string; userId: string; from: string }) {
   const { pending, error, run } = useAction();
   return (
-    <div className="mt-4 rounded-lg bg-wash p-4">
+    <div className="mt-4 bg-wash p-4">
       <p className="mb-3 font-bold">{from} invited you to add to this catalog.</p>
       <div className="flex gap-2">
         <button type="button" disabled={pending} className="btn btn-main" onClick={() => run(() => joinCatalog(catalogId))}>
           Join
         </button>
-        <button type="button" disabled={pending} className="btn bg-paper hover:bg-line" onClick={() => run(() => removeMember(catalogId, userId))}>
+        <button type="button" disabled={pending} className="btn bg-paper text-ink hover:bg-line" onClick={() => run(() => removeMember(catalogId, userId))}>
           No thanks
         </button>
       </div>
@@ -228,7 +228,7 @@ export function ConfirmButton({
         <button
           type="button"
           disabled={pending}
-          className="btn bg-alert text-white"
+          className="btn bg-alert text-paper"
           onClick={() =>
             run(() => (kind === "delete" ? deleteCatalog(catalogId) : removeMember(catalogId, userId)))
           }

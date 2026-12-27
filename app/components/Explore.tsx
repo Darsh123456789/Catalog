@@ -18,8 +18,8 @@ export async function Explore() {
   );
 
   return (
-    <section className="mt-10">
-      <h2 className="mb-6 flex items-center gap-3 px-4 text-sm font-semibold text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line md:px-0">
+    <section className="mx-auto max-w-2xl pb-8">
+      <h2 className="mb-4 flex items-center gap-3 px-3 text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
         Explore New Friends
       </h2>
       <ul className="flex flex-col gap-10">
@@ -31,7 +31,7 @@ export async function Explore() {
           const hidden = person.photo_count - photos.length;
           return (
             <li key={person.post_id}>
-              <div className="mb-3 px-4 md:px-0">
+              <div className="mb-2 px-3">
                 <PersonRow
                   person={{ ...person, id: person.author_id }}
                   friendship="none"
@@ -44,10 +44,10 @@ export async function Explore() {
               </div>
               {photos.length ? <Photos photos={photos} alt={`Photo by ${displayName(person)}`} /> : null}
               {person.caption ? (
-                <p className="line-clamp-2 break-words px-4 pt-3 md:px-0">{person.caption}</p>
+                <p className="line-clamp-2 break-words px-3 pt-3">{person.caption}</p>
               ) : null}
               {hidden > 0 ? (
-                <p className="px-4 pt-1 text-sm text-muted md:px-0">
+                <p className="px-3 pt-1 text-muted">
                   {hidden} more {hidden === 1 ? "photo" : "photos"} for friends
                 </p>
               ) : null}

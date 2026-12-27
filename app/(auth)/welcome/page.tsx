@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Welcome" };
 export default function WelcomePage() {
   return (
     <>
-      <h1 className="mb-5 text-2xl font-bold">About you</h1>
+      <h1 className="subtitle mb-5">About you</h1>
       <Suspense>
         <Welcome />
       </Suspense>

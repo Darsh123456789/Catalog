@@ -23,11 +23,9 @@ export async function hydratePosts(
 ): Promise<FeedPost[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
-  const authorIds = [...new Set(rows.map((row) => row.user_id))];
   const catalogIds = [...new Set(rows.flatMap((row) => row.catalog_id ?? []))];
 
-  const [profiles, catalogs, media, options, votes, likes, comments] = await Promise.all([
-    supabase.from("profiles").select(PROFILE_COLUMNS).in("id", authorIds),
+  const [catalogs, media, options, votes, likes, comments, rules] = await Promise.all([
     supabase.from("catalogs").select("id, title").in("id", catalogIds),
     supabase
       .from("post_media")
@@ -41,13 +39,28 @@ export async function hydratePosts(
       .order("position"),
     supabase.from("poll_votes").select("post_id, option_id, user_id").in("post_id", ids),
     supabase.from("likes").select("post_id, user_id").in("post_id", ids),
-    supabase.from("comments").select("post_id").in("post_id", ids),
+    supabase
+      .from("comments")
+      .select("id, post_id, user_id, body, created_at")
+      .in("post_id", ids)
+      .order("created_at"),
+    supabase.from("post_rules").select("post_id, mode").in("post_id", ids),
   ]);
-  for (const result of [profiles, catalogs, media, options, votes, likes, comments]) {
+  for (const result of [catalogs, media, options, votes, likes, comments, rules]) {
     if (result.error) throw new Error(result.error.message);
   }
 
-  const urls = await signPhotos(supabase, media.data!.map((item) => item.path as string));
+  const personIds = [
+    ...new Set([
+      ...rows.map((row) => row.user_id),
+      ...comments.data!.map((comment) => comment.user_id as string),
+    ]),
+  ];
+  const [urls, profiles] = await Promise.all([
+    signPhotos(supabase, media.data!.map((item) => item.path as string)),
+    supabase.from("profiles").select(PROFILE_COLUMNS).in("id", personIds),
+  ]);
+  if (profiles.error) throw new Error(profiles.error.message);
   const authors = new Map((profiles.data as Profile[]).map((p) => [p.id, p]));
   const titles = new Map(catalogs.data!.map((c) => [c.id as string, c.title as string]));
 
@@ -95,7 +108,18 @@ export async function hydratePosts(
           : null,
         likes: postLikes.length,
         liked: postLikes.some((like) => like.user_id === userId),
-        comments: comments.data!.filter((comment) => comment.post_id === row.id).length,
+        // A note can be from a friend of the author whom you aren't allowed to find.
+        notes: comments
+          .data!.filter((comment) => comment.post_id === row.id)
+          .map((comment) => ({
+            id: comment.id,
+            author: authors.get(comment.user_id) ?? null,
+            body: comment.body,
+            createdAt: comment.created_at,
+            canDelete: comment.user_id === userId || row.user_id === userId,
+          })),
+        audience: rules.data!.find((rule) => rule.post_id === row.id)?.mode ?? null,
+        fresh: row.user_id === userId && Date.now() - Date.parse(row.created_at) < 10_000,
       },
     ];
   });

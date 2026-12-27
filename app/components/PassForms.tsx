@@ -20,7 +20,7 @@ function FriendChoice({
   onChange: (id: string) => void;
   finish?: string;
 }) {
-  const row = "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-wash";
+  const row = "flex min-h-12 cursor-pointer items-center gap-3 px-2 hover:bg-wash";
   return (
     <fieldset>
       <legend className="mb-1 font-bold">Who&apos;s next?</legend>
@@ -128,7 +128,7 @@ export function TurnForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <label className="relative grid min-h-52 cursor-pointer place-items-center overflow-hidden rounded-lg bg-wash hover:bg-line focus-within:outline-3 focus-within:outline-ink">
+      <label className="relative grid min-h-52 cursor-pointer place-items-center overflow-hidden bg-wash hover:bg-line focus-within:outline-3 focus-within:outline-ink">
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={photo.preview} alt="Your photo" className="max-h-96 w-full object-contain" />
@@ -178,7 +178,7 @@ export function TurnForm({
           {error}
         </p>
       ) : null}
-      <button type="submit" disabled={pending} className="btn btn-main min-h-12 text-lg">
+      <button type="submit" disabled={pending} className="btn btn-main min-h-12">
         {pending ? "Sending…" : next === "finish" ? "Add photo and finish" : "Pass the camera"}
       </button>
     </form>

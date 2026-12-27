@@ -14,15 +14,15 @@ export function ProfileForm({ person }: { person: Profile }) {
   return (
     <form action={action} onSubmit={keepValues(action)} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1.5">
-        <span className="font-bold">Name</span>
+        <span className="font-medium">Name</span>
         <input name="name" key={person.full_name} defaultValue={person.full_name ?? ""} required maxLength={60} autoComplete="name" className="field" />
       </label>
       <label className="flex flex-col gap-1.5">
-        <span className="font-bold">Username</span>
+        <span className="font-medium">Username</span>
         <input name="username" key={person.username} defaultValue={person.username} required minLength={3} maxLength={30} autoCapitalize="none" autoComplete="off" className="field" />
       </label>
       <label className="flex flex-col gap-1.5">
-        <span className="font-bold">Bio</span>
+        <span className="font-medium">Bio</span>
         <textarea name="bio" key={person.bio} defaultValue={person.bio ?? ""} rows={3} maxLength={200} className="field" />
       </label>
       <div className="flex items-center gap-3">
@@ -84,7 +84,7 @@ export function AvatarPicker({ person }: { person: Profile }) {
             }}
           />
         </label>
-        {message ? <p className="mt-1 text-sm text-alert">{message}</p> : null}
+        {message ? <p className="mt-1 text-alert">{message}</p> : null}
       </div>
     </div>
   );
@@ -102,12 +102,12 @@ export function StreakPicker({ target }: { target: number }) {
   const [, start] = useTransition();
   return (
     <fieldset>
-      <legend className="mb-3">How many posts a day keep your streak going? Changes count from today.</legend>
+      <legend className="mb-3">How many cards a day keep your streak going? Changes count from today.</legend>
       <div className="grid grid-cols-3 gap-2">
         {tiers.map((tier) => (
           <label
             key={tier.target}
-            className="cursor-pointer rounded-lg border border-line p-3 text-center leading-tight hover:border-ink has-checked:border-ink has-checked:bg-tab has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+            className="cursor-pointer border border-line p-3 text-center leading-tight hover:border-ink has-checked:border-tab has-checked:bg-tab has-checked:text-on-tab has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
           >
             <input
               type="radio"
@@ -121,8 +121,8 @@ export function StreakPicker({ target }: { target: number }) {
                 })
               }
             />
-            <span className="block text-3xl font-extrabold">{tier.target}</span>
-            <span className="text-sm">{tier.name}</span>
+            <span className="block text-[31px] font-light">{tier.target}</span>
+            <span>{tier.name}</span>
           </label>
         ))}
       </div>
@@ -149,7 +149,7 @@ export function Switch({
     <>
       <label className="flex cursor-pointer items-start justify-between gap-4">
         <span>
-          <span className="block font-bold">{label}</span>
+          <span className="block font-medium">{label}</span>
           {children ? <span className="block text-muted">{children}</span> : null}
         </span>
         <input
@@ -163,7 +163,7 @@ export function Switch({
               setError((await setSwitch(name, next)).error);
             });
           }}
-          className="relative mt-1 h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-muted transition-colors before:absolute before:left-1 before:top-1 before:size-5 before:rounded-full before:bg-white before:transition-transform checked:bg-ink checked:before:translate-x-5 checked:before:bg-tab"
+          className="relative mt-1 h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-muted transition-colors before:absolute before:left-1 before:top-1 before:size-5 before:rounded-full before:bg-paper before:transition-transform checked:bg-ink checked:before:translate-x-5 checked:before:bg-tab"
         />
       </label>
       {error ? <p className="mt-2 text-alert">{error}</p> : null}

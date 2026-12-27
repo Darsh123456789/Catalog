@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Avatar } from "@/app/components/Avatar";
 import { Icon } from "@/app/components/Icon";
 import { MarkRead } from "@/app/components/MarkRead";
-import { Loading, PageTitle } from "@/app/components/Page";
+import { Loading, Narrow, PageTitle } from "@/app/components/Page";
 import { PostTimestamp } from "@/app/components/PostTimestamp";
 import { requireMember } from "@/lib/member";
 import { displayName } from "@/lib/people";
@@ -15,12 +15,12 @@ export const metadata: Metadata = { title: "Notifications" };
 
 export default function NotificationsPage() {
   return (
-    <>
+    <Narrow>
       <PageTitle>Notifications</PageTitle>
       <Suspense fallback={<Loading />}>
         <Notifications />
       </Suspense>
-    </>
+    </Narrow>
   );
 }
 
@@ -36,10 +36,10 @@ type Row = {
 
 const sentences: Record<NotificationKind, (who: string, catalog: string) => string> = {
   request: (who) => `${who} wants to be friends`,
-  accepted: (who) => `${who} is now your friend`,
-  post: (who) => `${who} posted something new`,
-  like: (who) => `${who} liked your post`,
-  comment: (who) => `${who} commented on your post`,
+  accepted: (who) => `${who} is one of your regulars now`,
+  post: (who) => `${who} shared a new card`,
+  like: (who) => `${who} nodded at your card`,
+  comment: (who) => `${who} left a note on your card`,
   invite: (who, catalog) => `${who} invited you to ${catalog}`,
   joined: (who, catalog) => `${who} joined ${catalog}`,
   catalog_post: (who, catalog) => `${who} added to ${catalog}`,
@@ -60,8 +60,8 @@ async function Notifications() {
   const rows = data as Row[];
   if (!rows.length) {
     return (
-      <p className="px-4 text-muted md:px-0">
-        Nothing yet. Friend requests, likes, comments and catalog news show up here.
+      <p className="px-3 text-muted md:px-0">
+        Nothing yet. Friend requests, nods, notes and catalog news show up here.
       </p>
     );
   }
@@ -96,22 +96,22 @@ async function Notifications() {
                     : "/friends";
           return (
             <li key={row.id}>
-              <Link href={href} className="flex items-center gap-3 px-4 py-3 hover:bg-wash md:rounded-lg md:px-2">
+              <Link href={href} className="flex items-center gap-3 px-3 py-3 hover:bg-wash md:px-0">
                 {actor ? (
                   <Avatar person={actor} />
                 ) : (
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-tab">
-                    <Icon name={row.kind === "opened" ? "lock" : "bell"} className="size-5" />
+                  <span className="grid size-[30px] shrink-0 place-items-center rounded-full bg-tab text-on-tab lg:size-8">
+                    <Icon name={row.kind === "opened" ? "lock" : "bell"} className="size-4" />
                   </span>
                 )}
                 <span className="min-w-0 flex-1 leading-snug">
-                  <span className={`block break-words ${row.read_at ? "" : "font-bold"}`}>
+                  <span className={`block break-words ${row.read_at ? "" : "font-medium"}`}>
                     {sentences[row.kind](
                       actor ? displayName(actor) : "Someone",
                       (row.catalog_id && titles.get(row.catalog_id)) || "a catalog",
                     )}
                   </span>
-                  <span className="text-sm text-muted">
+                  <span className="text-muted">
                     <PostTimestamp iso={row.created_at} />
                   </span>
                 </span>

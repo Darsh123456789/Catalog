@@ -13,7 +13,7 @@ const PAGE_SIZE = 20;
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
-      <h1 className="sr-only">Home</h1>
+      <h1 className="sr-only">Drawer</h1>
       <Suspense>
         <Today />
       </Suspense>
@@ -50,28 +50,33 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
       {posts.length ? (
         <PostList posts={posts} />
       ) : (
-        <div className="px-4 pb-8 md:px-0">
-          <h2 className="text-2xl font-bold">{cursor ? "That's everything" : "It's quiet in here"}</h2>
-          <p className="mb-5 mt-1 text-muted">
-            {cursor ? "There are no older posts." : "Add a few friends and their posts will show up here."}
+        <div className="mx-auto max-w-2xl px-3 py-8 lg:max-w-[1280px]">
+          <h2 className="title">{cursor ? "Nothing older than this." : "Your drawer is empty."}</h2>
+          <p className="mb-4 mt-1 text-muted">
+            {cursor
+              ? "You've reached the first card."
+              : "This is where new cards from your friends arrive. Add a few people to start."}
           </p>
           <Link href={cursor ? "/" : "/friends"} className="btn btn-main">
-            {cursor ? "Back to the latest" : "Find friends"}
+            {cursor ? "Back to the front" : "Find friends"}
           </Link>
         </div>
       )}
-      {older ? (
-        <p className="px-4 pb-6 md:px-0">
-          <Link href={older} className="link">
-            See older posts
-          </Link>
-        </p>
-      ) : null}
-      <section className="bg-tab px-4 py-6 md:rounded-lg md:px-6">
-        <h2 className="text-2xl font-extrabold">Share your story</h2>
-        <p className="mb-4 mt-0.5">Your friends would like to hear from you, too.</p>
-        <Link href="/create" className="btn bg-ink text-white hover:bg-ink/85">
-          Post something
+      <section className="mx-auto flex max-w-2xl items-center justify-between gap-4 border-t border-line px-3 pb-7 pt-5 lg:mt-6 lg:max-w-[1280px] lg:border-0">
+        <div>
+          <h2 className="subtitle">That&apos;s the back of the drawer.</h2>
+          <p className="mt-0.5 text-muted">
+            {older ? (
+              <Link href={older} className="hover:underline">
+                See older cards
+              </Link>
+            ) : (
+              "You've seen every card."
+            )}
+          </p>
+        </div>
+        <Link href="/create" className="btn btn-ink shrink-0">
+          Share your story
         </Link>
       </section>
       {cursor ? null : (

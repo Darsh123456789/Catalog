@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/app/components/Avatar";
 import { ConfirmButton, EditCatalogForm, MemberButton } from "@/app/components/CatalogForms";
-import { Loading, PageTitle } from "@/app/components/Page";
+import { Loading, Narrow, PageTitle } from "@/app/components/Page";
 import { CATALOG_COLUMNS } from "@/lib/catalog";
 import { isUuid } from "@/lib/ids";
 import { requireMember } from "@/lib/member";
@@ -16,12 +16,12 @@ export const metadata: Metadata = { title: "Edit catalog" };
 
 export default function ManagePage({ params }: PageProps<"/catalog/[id]/manage">) {
   return (
-    <>
+    <Narrow>
       <PageTitle>Edit catalog</PageTitle>
       <Suspense fallback={<Loading />}>
         <Manage params={params} />
       </Suspense>
-    </>
+    </Narrow>
   );
 }
 
@@ -54,16 +54,16 @@ async function Manage({ params }: { params: Promise<{ id: string }> }) {
   );
 
   return (
-    <div className="flex flex-col gap-9 px-4 md:px-0">
+    <div className="flex flex-col gap-9 px-3 md:px-0">
       <EditCatalogForm catalog={catalog as Catalog} />
       {inside.length ? (
         <section>
-          <h2 className="mb-3 text-lg font-bold">People in this catalog</h2>
+          <h2 className="subtitle mb-3">People in this catalog</h2>
           <ul className="flex flex-col gap-3">{inside.map((person) => row(person, "remove"))}</ul>
         </section>
       ) : null}
       <section>
-        <h2 className="mb-3 text-lg font-bold">Invite friends</h2>
+        <h2 className="subtitle mb-3">Invite friends</h2>
         {outside.length ? (
           <ul className="flex flex-col gap-3">{outside.map((person) => row(person, "invite"))}</ul>
         ) : (

@@ -32,12 +32,12 @@ export async function vote(postId: string, optionId: string): Promise<FormState>
 export async function addComment(_: FormState, form: FormData): Promise<FormState> {
   const { supabase, userId } = await requireMember();
   const body = String(form.get("body") ?? "").trim();
-  if (!body) return { error: "Write a comment first." };
-  if (body.length > 1000) return { error: "Comments can be up to 1,000 characters." };
+  if (!body) return { error: "Write a note first." };
+  if (body.length > 1000) return { error: "Notes can be up to 1,000 characters." };
   const { error } = await supabase
     .from("comments")
     .insert({ post_id: String(form.get("postId")), user_id: userId, body });
-  if (error) return { error: "Your comment didn't save. Try again." };
+  if (error) return { error: "Your note didn't save. Try again." };
   refreshAll();
   return { saved: true };
 }
@@ -54,6 +54,12 @@ export async function editPost(_: FormState, form: FormData): Promise<FormState>
   const caption = String(form.get("caption") ?? "").trim();
   if (caption.length > 2200) return { error: "Keep it under 2,200 characters." };
 
+  const audience = String(form.get("audience") ?? "");
+  const people = form.getAll("person").map(String);
+  if (audience && audience !== "everyone" && !people.length) {
+    return { error: "Pick at least one person." };
+  }
+
   const { count } = await supabase
     .from("post_media")
     .select("post_id", { count: "exact", head: true })
@@ -64,7 +70,7 @@ export async function editPost(_: FormState, form: FormData): Promise<FormState>
     .eq("id", id)
     .eq("user_id", userId)
     .maybeSingle();
-  if (!post) return { error: "That post is gone." };
+  if (!post) return { error: "That card is gone." };
   if (!caption && !count && !post.image_url) return { error: "Write something first." };
 
   const { error } = await supabase
@@ -73,6 +79,14 @@ export async function editPost(_: FormState, form: FormData): Promise<FormState>
     .eq("id", id)
     .eq("user_id", userId);
   if (error) return { error: "Your changes didn't save. Try again." };
+  if (audience) {
+    const { error: failed } = await supabase.rpc("set_audience", {
+      p_post: id,
+      p_audience: audience,
+      p_people: people,
+    });
+    if (failed) return { error: "Who can see it didn't change. Try again." };
+  }
   refreshAll();
   redirect(`/post/${id}`);
 }
@@ -85,11 +99,11 @@ export async function deletePost(id: string): Promise<FormState> {
     .eq("id", id)
     .eq("user_id", userId)
     .maybeSingle();
-  if (!post) return { error: "That post is already gone." };
+  if (!post) return { error: "That card is already gone." };
   const { data: media } = await supabase.from("post_media").select("path").eq("post_id", id);
 
   const { error } = await supabase.from("posts").delete().eq("id", id).eq("user_id", userId);
-  if (error) return { error: "The post wasn't deleted. Try again." };
+  if (error) return { error: "The card wasn't deleted. Try again." };
 
   if (media?.length) {
     await supabase.storage.from("post-media").remove(media.map((item) => item.path));

@@ -1,6 +1,10 @@
 import { displayName } from "@/lib/people";
 
-const sizes = { sm: "size-10 text-base", lg: "size-20 text-3xl md:size-24" };
+const sizes = {
+  sm: "size-[30px] text-[13px] lg:size-8",
+  md: "size-[42px] text-lg",
+  lg: "size-[60px] text-2xl font-light md:size-20 md:text-3xl",
+};
 
 export function Avatar({
   person,
@@ -16,7 +20,7 @@ export function Avatar({
   ) : (
     <span
       aria-hidden="true"
-      className={`${shape} grid place-items-center bg-ink font-bold uppercase text-white`}
+      className={`${shape} grid place-items-center bg-seal uppercase text-white`}
     >
       {displayName(person).slice(0, 1)}
     </span>

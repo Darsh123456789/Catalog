@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { editPost } from "@/app/actions/posts";
+import { AudiencePicker } from "@/app/components/AudiencePicker";
 import { keepValues } from "@/lib/forms";
+import type { Audience, Profile } from "@/types/database";
 
 export function EditPostForm({
   id,
@@ -11,16 +13,24 @@ export function EditPostForm({
   catalogId,
   catalogs,
   fixed,
+  inPass,
+  friends,
+  audience,
+  people,
 }: {
   id: string;
   caption: string;
   catalogId: string;
   catalogs: { id: string; title: string }[];
   fixed: boolean;
+  inPass: boolean;
+  friends: Profile[];
+  audience: Audience;
+  people: string[];
 }) {
   const [state, action, pending] = useActionState(editPost, {});
   return (
-    <form action={action} onSubmit={keepValues(action)} className="flex flex-col gap-4 px-4 md:px-0">
+    <form action={action} onSubmit={keepValues(action)} className="flex flex-col gap-5 px-3 md:px-0">
       <input type="hidden" name="postId" value={id} />
       <label className="flex flex-col gap-1.5">
         <span className="font-bold">Caption</span>
@@ -40,6 +50,11 @@ export function EditPostForm({
             ))}
           </select>
         </label>
+      )}
+      {inPass ? (
+        <p className="text-muted">Everyone in this pass can see its photos.</p>
+      ) : (
+        <AudiencePicker friends={friends} audience={audience} people={people} />
       )}
       {state.error ? (
         <p role="alert" className="text-alert">

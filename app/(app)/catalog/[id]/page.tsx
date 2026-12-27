@@ -8,6 +8,7 @@ import { Icon } from "@/app/components/Icon";
 import { Loading } from "@/app/components/Page";
 import { PostList } from "@/app/components/PostCard";
 import { PostTimestamp } from "@/app/components/PostTimestamp";
+import { Tab } from "@/app/components/Tab";
 import { CATALOG_COLUMNS, isSealed } from "@/lib/catalog";
 import { isUuid } from "@/lib/ids";
 import { requireMember } from "@/lib/member";
@@ -70,16 +71,13 @@ async function CatalogView({
 
   return (
     <>
-      <header className="mb-7 px-4 md:px-0">
-        <div className={`flex border-b-[3px] ${sealed ? "border-ink" : "border-tab"}`}>
-          <h1
-            className={`max-w-full break-words rounded-t-xl px-4 py-1.5 text-3xl font-extrabold tracking-tight ${
-              sealed ? "bg-ink text-white" : "bg-tab"
-            }`}
-          >
+      <header className="mx-auto mb-3 max-w-2xl md:pt-3 lg:max-w-[1280px]">
+        <h1 className={`flex border-b-2 pl-2.5 pt-3 ${sealed ? "border-seal" : "border-tab"}`}>
+          <Tab size="lg" tone={sealed ? "seal" : "tab"}>
             {catalog.title}
-          </h1>
-        </div>
+          </Tab>
+        </h1>
+        <div className="px-3">
         {catalog.description ? (
           <p className="mt-3 whitespace-pre-line break-words">{catalog.description}</p>
         ) : null}
@@ -110,7 +108,7 @@ async function CatalogView({
         {canAdd ? (
           <div className="mt-4 flex flex-wrap gap-2">
             <Link href={`/create?catalog=${id}`} className="btn btn-main">
-              Add to it
+              Add a card
             </Link>
             {isOwner ? (
               <Link href={`/catalog/${id}/manage`} className="btn btn-quiet">
@@ -125,22 +123,23 @@ async function CatalogView({
             unless they&apos;re friends with each other.
           </p>
         ) : null}
+        </div>
       </header>
 
       {sealed ? (
-        <section className="mb-8 flex flex-col items-center bg-ink px-6 py-12 text-center text-white md:rounded-lg">
+        <section className="mx-auto mb-6 flex max-w-2xl flex-col items-center bg-seal px-6 py-14 text-center text-white lg:max-w-[1280px]">
           <Icon name="lock" className="size-12 text-tab" />
-          <h2 className="mt-4 text-2xl font-extrabold">
+          <h2 className="title mt-4">
             <Countdown opensAt={catalog.opens_at!} />
           </h2>
           <p className="mt-1">
-            <PostTimestamp iso={catalog.opens_at!} />
+            <PostTimestamp iso={catalog.opens_at!} style="full" />
           </p>
           {canAdd ? (
             <p className="mt-4">
               {count === 0
                 ? "Nothing inside yet. Be the first."
-                : `${count} ${count === 1 ? "post" : "posts"} waiting inside.`}
+                : `${count} ${count === 1 ? "card" : "cards"} waiting inside.`}
             </p>
           ) : null}
         </section>
@@ -149,16 +148,16 @@ async function CatalogView({
       {posts.length ? (
         <>
           {sealed ? (
-            <h2 className="mb-5 px-4 text-lg font-bold md:px-0">What you&apos;ve added</h2>
+            <h2 className="subtitle mx-auto max-w-2xl px-3 lg:max-w-[1280px]">What you&apos;ve added</h2>
           ) : null}
           <PostList posts={posts} />
         </>
       ) : sealed ? null : (
-        <p className="px-4 text-muted md:px-0">Nothing here yet.</p>
+        <p className="mx-auto max-w-2xl px-3 text-muted lg:max-w-[1280px]">Nothing here yet.</p>
       )}
 
       {mine === "joined" ? (
-        <div className="mt-6 px-4 md:px-0">
+        <div className="mx-auto mt-6 max-w-2xl px-3 lg:max-w-[1280px]">
           <ConfirmButton
             kind="leave"
             label="Leave catalog"

@@ -19,12 +19,12 @@ export function PersonRow({
     <div className="flex items-center gap-3">
       <Link
         href={`/u/${person.username}`}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-1 hover:underline"
+        className="flex min-w-0 flex-1 items-center gap-3 min-h-[60px] hover:underline"
       >
-        <Avatar person={person} />
+        <Avatar person={person} size="md" />
         <span className="min-w-0 leading-snug">
-          <span className="block truncate font-bold">{name}</span>
-          <span className="block truncate text-sm text-muted">{note ?? `@${person.username}`}</span>
+          <span className="block truncate font-medium">{name}</span>
+          <span className="block truncate text-muted">{note ?? `@${person.username}`}</span>
         </span>
       </Link>
       <FriendButton personId={person.id} name={name} friendship={friendship} />

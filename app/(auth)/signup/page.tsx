@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Create your account" };
 export default function Page() {
   return (
     <>
-      <h1 className="mb-5 text-2xl font-bold">Create your account</h1>
+      <h1 className="subtitle mb-5">Create your account</h1>
       <AuthForm mode="signup" />
     </>
   );

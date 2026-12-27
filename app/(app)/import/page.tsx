@@ -2,19 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { InstagramImport } from "@/app/components/InstagramImport";
-import { Loading, PageTitle } from "@/app/components/Page";
+import { Loading, Narrow, PageTitle } from "@/app/components/Page";
 import { requireMember } from "@/lib/member";
 
 export const metadata: Metadata = { title: "Import from Instagram" };
 
 export default function ImportPage({ searchParams }: PageProps<"/import">) {
   return (
-    <>
+    <Narrow>
       <PageTitle>Bring your Instagram photos</PageTitle>
       <Suspense fallback={<Loading />}>
         <Importer searchParams={searchParams} />
       </Suspense>
-    </>
+    </Narrow>
   );
 }
 
@@ -22,9 +22,9 @@ async function Importer({ searchParams }: { searchParams: PageProps<"/import">["
   const { userId } = await requireMember();
   const isNew = (await searchParams).new === "1";
   return (
-    <div className="px-4 md:px-0">
+    <div className="px-3 md:px-0">
       <p>Your posts keep their dates and captions, and go into a catalog called Instagram.</p>
-      <h2 className="mb-2 mt-6 text-lg font-bold">First, get your file from Instagram</h2>
+      <h2 className="mb-2 mt-6 subtitle">First, get your file from Instagram</h2>
       <ol className="flex list-decimal flex-col gap-1.5 pl-5 marker:font-bold">
         <li>
           Open{" "}
@@ -36,7 +36,7 @@ async function Importer({ searchParams }: { searchParams: PageProps<"/import">["
         <li>Include Posts, set the date range to All time and the format to JSON.</li>
         <li>Instagram emails you when it&apos;s ready. Download the ZIP file and leave it zipped.</li>
       </ol>
-      <h2 className="mb-2 mt-6 text-lg font-bold">Then add it here</h2>
+      <h2 className="mb-2 mt-6 subtitle">Then add it here</h2>
       <InstagramImport userId={userId} />
       {isNew ? (
         <p className="mt-8">

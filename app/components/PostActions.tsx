@@ -2,84 +2,100 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useOptimistic, useRef, useState, useTransition } from "react";
 import { setBlocked } from "@/app/actions/people";
 import { deletePost, reportPost, setLike, vote } from "@/app/actions/posts";
 import { Icon } from "@/app/components/Icon";
-import type { Poll as PollData } from "@/types/database";
+import { Sheet } from "@/app/components/Sheet";
+import type { Poll } from "@/types/database";
 
-export function LikeButton({
+/** "I saw this and liked it." The tab dips forward and comes back up filled. */
+export function NodButton({
   postId,
   liked,
   likes,
+  words = false,
 }: {
   postId: string;
   liked: boolean;
   likes: number;
+  words?: boolean;
 }) {
   const [state, setState] = useOptimistic({ liked, likes });
+  const [dipped, setDipped] = useState(false);
   const [, start] = useTransition();
   return (
     <button
       type="button"
       aria-pressed={state.liked}
-      aria-label={`Like, ${state.likes} so far`}
-      onClick={() =>
+      aria-label={`Nod, ${state.likes} so far`}
+      onClick={() => {
+        setDipped(true);
+        setTimeout(() => setDipped(false), 190);
         start(async () => {
           const next = !state.liked;
           setState({ liked: next, likes: state.likes + (next ? 1 : -1) });
           await setLike(postId, next);
-        })
-      }
-      className="flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-semibold tabular-nums hover:bg-wash"
+        });
+      }}
+      className="flex h-11 shrink-0 items-center gap-[5px] px-[7px] tabular-nums hover:bg-wash"
     >
-      <Icon name="heart" filled={state.liked} className={`size-6 ${state.liked ? "text-alert" : ""}`} />
-      {state.likes || ""}
+      <span
+        className="origin-[50%_85%] transition-transform duration-[180ms] ease-out"
+        style={{ transform: `perspective(50px) rotateX(${dipped ? -58 : 0}deg)` }}
+      >
+        <Icon name="nod" filled={state.liked} />
+      </span>
+      {words ? `${state.likes} ${state.likes === 1 ? "nod" : "nods"}` : state.likes || ""}
     </button>
   );
 }
 
-export function Poll({ postId, poll }: { postId: string; poll: PollData }) {
-  const [pending, start] = useTransition();
+/** A question with choices. Each vote is a hand. */
+export function Hands({ postId, poll }: { postId: string; poll: Poll }) {
+  const [mine, setMine] = useOptimistic(poll.myVote);
+  const [, start] = useTransition();
   const [error, setError] = useState<string>();
-  const total = poll.options.reduce((sum, option) => sum + option.votes, 0);
+  const counts = poll.options.map(
+    (option) =>
+      option.votes - (option.id === poll.myVote ? 1 : 0) + (option.id === mine ? 1 : 0),
+  );
+  const total = counts.reduce((sum, count) => sum + count, 0);
   return (
-    <div className="px-4 pt-3 md:px-0">
-      <ul className="flex flex-col gap-2">
-        {poll.options.map((option) => {
-          const mine = option.id === poll.myVote;
-          const share = total ? Math.round((option.votes / total) * 100) : 0;
+    <div>
+      <ul>
+        {poll.options.map((option, i) => {
+          const on = option.id === mine;
           return (
             <li key={option.id}>
               <button
                 type="button"
-                disabled={pending || mine}
-                aria-pressed={mine}
-                onClick={() =>
-                  start(async () => setError((await vote(postId, option.id)).error))
-                }
-                className={`relative flex min-h-12 w-full items-center justify-between gap-3 overflow-hidden rounded-lg border px-3 text-left ${
-                  mine ? "border-ink font-bold" : "border-line hover:border-ink"
-                }`}
+                aria-pressed={on}
+                onClick={() => {
+                  if (on) return;
+                  start(async () => {
+                    setMine(option.id);
+                    setError((await vote(postId, option.id)).error);
+                  });
+                }}
+                className={`flex min-h-11 w-full flex-col justify-center gap-1.5 py-1.5 text-left lg:min-h-12 ${on ? "font-medium" : ""}`}
               >
-                {poll.myVote ? (
+                <span className="flex justify-between gap-3 leading-tight">
+                  <span className="min-w-0 break-words">{option.label}</span>
+                  <span className="tabular-nums">{counts[i]}</span>
+                </span>
+                <span className="h-[5px] bg-track">
                   <span
-                    className={`absolute inset-y-0 left-0 ${mine ? "bg-tab" : "bg-wash"}`}
-                    style={{ width: `${share}%` }}
+                    className={`block h-[5px] transition-all duration-[420ms] ease-drawer ${on ? "bg-tab" : "bg-bar"}`}
+                    style={{ width: `${total ? (counts[i] / total) * 100 : 0}%` }}
                   />
-                ) : null}
-                <span className="relative min-w-0 break-words py-2">{option.label}</span>
-                {poll.myVote ? <span className="relative tabular-nums">{share}%</span> : null}
+                </span>
               </button>
             </li>
           );
         })}
       </ul>
-      <p className="mt-2 text-sm text-muted">
-        {total === 1 ? "1 vote" : `${total} votes`}
-        {poll.myVote ? "" : ". Vote to see the results."}
-      </p>
-      {error ? <p className="text-sm text-alert">{error}</p> : null}
+      {error ? <p className="text-alert">{error}</p> : null}
     </div>
   );
 }
@@ -95,66 +111,56 @@ export function PostMenu({
   authorName: string;
   isMine: boolean;
 }) {
-  const menu = useRef<HTMLDetailsElement>(null);
+  const sheet = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [confirm, setConfirm] = useState<"delete" | "block" | null>(null);
   const [message, setMessage] = useState<string>();
   const [pending, start] = useTransition();
+  const row = "flex min-h-12 w-full items-center border-b border-line px-3 text-left last:border-0 hover:bg-wash";
 
-  useEffect(() => {
-    const close = (event: Event) => {
-      const el = menu.current;
-      if (!el?.open) return;
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !event.composedPath().includes(el))
-        el.open = false;
-    };
-    document.addEventListener("click", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("click", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, []);
-
-  const row = "flex min-h-11 w-full items-center px-4 text-left hover:bg-wash";
   return (
-    <details
-      ref={menu}
-      className="relative"
-      onToggle={() => {
-        setConfirm(null);
-        setMessage(undefined);
-      }}
-    >
-      <summary
-        aria-label="Post options"
-        className="grid size-11 list-none place-items-center rounded-lg hover:bg-wash [&::-webkit-details-marker]:hidden"
+    <>
+      <button
+        type="button"
+        aria-label="Card options"
+        onClick={() => sheet.current?.showModal()}
+        className="grid h-11 w-9 shrink-0 place-items-center hover:bg-wash"
       >
-        <Icon name="more" />
-      </summary>
-      <div className="absolute right-0 z-10 w-60 rounded-lg border border-ink bg-paper py-1">
+        <Icon name="more" className="size-5" />
+      </button>
+      <Sheet
+        label="This card"
+        sheet={sheet}
+        onClose={() => {
+          setConfirm(null);
+          setMessage(undefined);
+        }}
+      >
         {message ? (
-          <p className="px-4 py-2.5">{message}</p>
+          <p role="status" className="px-3 py-5">
+            {message}
+          </p>
         ) : confirm ? (
-          <div className="px-4 py-3">
-            <p className="mb-3">
+          <div className="px-3 py-5">
+            <p className="mb-4">
               {confirm === "delete"
-                ? "Delete this post for good? This can't be undone."
+                ? "Delete this card for good? This can't be undone."
                 : `Block ${authorName}? You'll stop being friends and won't see each other.`}
             </p>
             <div className="flex gap-2">
               <button
                 type="button"
                 disabled={pending}
-                className="btn bg-alert text-white"
+                className="btn bg-alert text-paper"
                 onClick={() =>
                   start(async () => {
                     const result =
-                      confirm === "delete"
-                        ? await deletePost(postId)
-                        : await setBlocked(authorId, true);
+                      confirm === "delete" ? await deletePost(postId) : await setBlocked(authorId, true);
                     if (result?.error) setMessage(result.error);
-                    else if (confirm === "block") router.push("/");
+                    else {
+                      sheet.current?.close();
+                      if (confirm === "block") router.push("/");
+                    }
                   })
                 }
               >
@@ -167,16 +173,11 @@ export function PostMenu({
           </div>
         ) : isMine ? (
           <>
-            <Link
-              href={`/post/${postId}/edit`}
-              className={row}
-              // Next.js keeps pages alive in the background, open menus included.
-              onNavigate={() => menu.current?.removeAttribute("open")}
-            >
-              Edit post
+            <Link href={`/post/${postId}/edit`} className={row}>
+              Edit card, or change who sees it
             </Link>
             <button type="button" className={`${row} text-alert`} onClick={() => setConfirm("delete")}>
-              Delete post
+              Delete card
             </button>
           </>
         ) : (
@@ -192,14 +193,14 @@ export function PostMenu({
                 })
               }
             >
-              Report post
+              Report card
             </button>
             <button type="button" className={`${row} text-alert`} onClick={() => setConfirm("block")}>
               Block {authorName}
             </button>
           </>
         )}
-      </div>
-    </details>
+      </Sheet>
+    </>
   );
 }
