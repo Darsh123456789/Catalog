@@ -25,7 +25,7 @@ export async function hydratePosts(
   const ids = rows.map((row) => row.id);
   const catalogIds = [...new Set(rows.flatMap((row) => row.catalog_id ?? []))];
 
-  const [catalogs, media, options, votes, likes, comments, rules] = await Promise.all([
+  const [catalogs, media, options, votes, likes, comments, rules, predictions] = await Promise.all([
     supabase.from("catalogs").select("id, title").in("id", catalogIds),
     supabase
       .from("post_media")
@@ -45,8 +45,9 @@ export async function hydratePosts(
       .in("post_id", ids)
       .order("created_at"),
     supabase.from("post_rules").select("post_id, mode").in("post_id", ids),
+    supabase.from("predictions").select("post_id, answer_id").in("post_id", ids),
   ]);
-  for (const result of [catalogs, media, options, votes, likes, comments, rules]) {
+  for (const result of [catalogs, media, options, votes, likes, comments, rules, predictions]) {
     if (result.error) throw new Error(result.error.message);
   }
 
@@ -85,6 +86,7 @@ export async function hydratePosts(
     const postVotes = votes.data!.filter((vote) => vote.post_id === row.id);
     const postOptions = options.data!.filter((option) => option.post_id === row.id);
     const postLikes = likes.data!.filter((like) => like.post_id === row.id);
+    const prediction = predictions.data!.find((item) => item.post_id === row.id);
     const title = row.catalog_id ? titles.get(row.catalog_id) : undefined;
 
     return [
@@ -104,6 +106,7 @@ export async function hydratePosts(
                 votes: postVotes.filter((vote) => vote.option_id === option.id).length,
               })),
               myVote: postVotes.find((vote) => vote.user_id === userId)?.option_id ?? null,
+              prediction: prediction ? { answer: prediction.answer_id } : null,
             }
           : null,
         likes: postLikes.length,

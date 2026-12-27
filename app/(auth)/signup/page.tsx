@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
+import { AuthCard } from "@/app/components/AuthCard";
 import { AuthForm } from "@/app/components/AuthForm";
 
-export const metadata: Metadata = { title: "Create your account" };
+export const metadata: Metadata = { title: "Sign up" };
 
 export default function Page() {
   return (
-    <>
-      <h1 className="subtitle mb-5">Create your account</h1>
+    <AuthCard title="Sign up" other={{ href: "/login", label: "Log in" }}>
       <AuthForm mode="signup" />
-    </>
+    </AuthCard>
   );
 }

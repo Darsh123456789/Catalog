@@ -7,6 +7,7 @@ const CHECKS = [
   { migration: "002", table: "notifications", column: "kind" },
   { migration: "003", table: "passes", column: "due_at" },
   { migration: "004", table: "post_rules", column: "mode" },
+  { migration: "005", table: "predictions", column: "answer_id" },
 ];
 
 /** Says which database migrations are in place. Shows no data. */

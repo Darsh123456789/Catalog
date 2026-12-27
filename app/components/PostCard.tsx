@@ -82,7 +82,7 @@ export function PostCard({ post, whole = false }: { post: FeedPost; whole?: bool
               {post.caption}
             </p>
           ) : null}
-          {post.poll ? <Hands postId={post.id} poll={post.poll} /> : null}
+          {post.poll ? <Hands postId={post.id} poll={post.poll} isMine={post.isMine} /> : null}
           <div className="-ml-1.5 mb-2.5 mt-1.5 flex items-center">
             <NodButton words postId={post.id} liked={post.liked} likes={post.likes} />
             <NotesButton words postId={post.id} notes={post.notes} />
@@ -99,7 +99,7 @@ export function PostCard({ post, whole = false }: { post: FeedPost; whole?: bool
         </div>
         {post.poll ? (
           <div className="px-3 pb-3 lg:hidden">
-            <Hands postId={post.id} poll={post.poll} />
+            <Hands postId={post.id} poll={post.poll} isMine={post.isMine} />
           </div>
         ) : null}
         {whole ? <OpenNotes post={post} className="lg:hidden" /> : null}
@@ -124,7 +124,7 @@ export function PostCard({ post, whole = false }: { post: FeedPost; whole?: bool
         </p>
         {post.poll ? (
           <div className="px-3">
-            <Hands postId={post.id} poll={post.poll} />
+            <Hands postId={post.id} poll={post.poll} isMine={post.isMine} />
           </div>
         ) : null}
       </div>

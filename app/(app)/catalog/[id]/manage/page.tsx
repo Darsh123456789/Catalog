@@ -30,15 +30,18 @@ async function Manage({ params }: { params: Promise<{ id: string }> }) {
   const { supabase, userId } = await requireMember();
   if (!isUuid(id)) notFound();
   const [{ data: catalog }, { data: members }, friends] = await Promise.all([
-    supabase.from("catalogs").select(CATALOG_COLUMNS).eq("id", id).eq("user_id", userId).maybeSingle(),
+    supabase.from("catalogs").select(CATALOG_COLUMNS).eq("id", id).maybeSingle(),
     supabase.from("catalog_members").select("user_id, status").eq("catalog_id", id).order("created_at"),
     getFriends(supabase, userId),
   ]);
-  if (!catalog) notFound();
+  if (!catalog || catalog.kind === "pass") notFound();
+  const isOwner = catalog.user_id === userId;
+  const joined = (members ?? []).some((m) => m.user_id === userId && m.status === "joined");
+  if (!isOwner && !(catalog.kind === "friendship" && joined)) notFound();
   const status = new Map((members ?? []).map((m) => [m.user_id as string, m.status as string]));
   const { data } = await supabase.from("profiles").select(PROFILE_COLUMNS).in("id", [...status.keys()]);
   const inside = (data ?? []) as Profile[];
-  const outside = friends.filter((friend) => !status.has(friend.id));
+  const outside = friends.filter((friend) => !status.has(friend.id) && friend.id !== catalog.user_id);
 
   const row = (person: Profile, mode: "invite" | "remove") => (
     <li key={person.id} className="flex items-center gap-3">
@@ -49,16 +52,18 @@ async function Manage({ params }: { params: Promise<{ id: string }> }) {
           <span className="block text-sm text-muted">Hasn&apos;t answered yet</span>
         ) : null}
       </span>
-      <MemberButton catalogId={id} personId={person.id} name={displayName(person)} mode={mode} />
+      {mode === "invite" || isOwner ? (
+        <MemberButton catalogId={id} personId={person.id} name={displayName(person)} mode={mode} />
+      ) : null}
     </li>
   );
 
   return (
     <div className="flex flex-col gap-9 px-3 md:px-0">
-      <EditCatalogForm catalog={catalog as Catalog} />
+      {isOwner ? <EditCatalogForm catalog={catalog as Catalog} /> : null}
       {inside.length ? (
         <section>
-          <h2 className="subtitle mb-3">People in this catalog</h2>
+          <h2 className="subtitle mb-3">People inside</h2>
           <ul className="flex flex-col gap-3">{inside.map((person) => row(person, "remove"))}</ul>
         </section>
       ) : null}
@@ -76,13 +81,13 @@ async function Manage({ params }: { params: Promise<{ id: string }> }) {
         <Link href={`/catalog/${id}`} className="btn btn-quiet">
           Back to catalog
         </Link>
-        <ConfirmButton
+        {isOwner ? (<ConfirmButton
           kind="delete"
           label="Delete catalog"
           question="Delete this catalog? The posts inside are kept, but won't be grouped any more."
           catalogId={id}
           userId={userId}
-        />
+        />) : null}
       </div>
     </div>
   );

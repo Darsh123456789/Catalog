@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useRef, useState, useTransition } from "react";
 import { setBlocked } from "@/app/actions/people";
-import { deletePost, reportPost, setLike, vote } from "@/app/actions/posts";
+import { deletePost, reportPost, setLike, settle, vote } from "@/app/actions/posts";
 import { Icon } from "@/app/components/Icon";
 import { Sheet } from "@/app/components/Sheet";
 import type { Poll } from "@/types/database";
@@ -51,26 +51,47 @@ export function NodButton({
   );
 }
 
-/** A question with choices. Each vote is a hand. */
-export function Hands({ postId, poll }: { postId: string; poll: Poll }) {
+/** A question with choices. Each vote is a hand. A prediction also gets settled. */
+export function Hands({
+  postId,
+  poll,
+  isMine,
+}: {
+  postId: string;
+  poll: Poll;
+  isMine: boolean;
+}) {
   const [mine, setMine] = useOptimistic(poll.myVote);
-  const [, start] = useTransition();
+  const [pending, start] = useTransition();
   const [error, setError] = useState<string>();
+  const sheet = useRef<HTMLDialogElement>(null);
+  const answer = poll.prediction?.answer ?? null;
   const counts = poll.options.map(
     (option) =>
       option.votes - (option.id === poll.myVote ? 1 : 0) + (option.id === mine ? 1 : 0),
   );
   const total = counts.reduce((sum, count) => sum + count, 0);
+  const verdict = !poll.prediction
+    ? null
+    : !answer
+      ? "A prediction. Not settled yet."
+      : !mine || isMine
+        ? "Settled."
+        : mine === answer
+          ? "Settled. You called it."
+          : "Settled. Not this time.";
   return (
     <div>
       <ul>
         {poll.options.map((option, i) => {
           const on = option.id === mine;
+          const right = option.id === answer;
           return (
             <li key={option.id}>
               <button
                 type="button"
                 aria-pressed={on}
+                disabled={answer !== null}
                 onClick={() => {
                   if (on) return;
                   start(async () => {
@@ -78,15 +99,27 @@ export function Hands({ postId, poll }: { postId: string; poll: Poll }) {
                     setError((await vote(postId, option.id)).error);
                   });
                 }}
-                className={`flex min-h-11 w-full flex-col justify-center gap-1.5 py-1.5 text-left lg:min-h-12 ${on ? "font-medium" : ""}`}
+                className={`flex min-h-11 w-full flex-col justify-center gap-1.5 py-1.5 text-left lg:min-h-12 ${
+                  on || right ? "font-medium" : ""
+                } ${answer && !right ? "text-muted" : ""}`}
               >
                 <span className="flex justify-between gap-3 leading-tight">
-                  <span className="min-w-0 break-words">{option.label}</span>
+                  <span className="flex min-w-0 items-center gap-1.5 break-words">
+                    {option.label}
+                    {right ? (
+                      <>
+                        <Icon name="check" className="size-4" />
+                        <span className="sr-only">Right answer</span>
+                      </>
+                    ) : null}
+                  </span>
                   <span className="tabular-nums">{counts[i]}</span>
                 </span>
                 <span className="h-[5px] bg-track">
                   <span
-                    className={`block h-[5px] transition-all duration-[420ms] ease-drawer ${on ? "bg-tab" : "bg-bar"}`}
+                    className={`block h-[5px] transition-all duration-[420ms] ease-drawer ${
+                      (answer ? right : on) ? "bg-tab" : "bg-bar"
+                    }`}
                     style={{ width: `${total ? (counts[i] / total) * 100 : 0}%` }}
                   />
                 </span>
@@ -95,7 +128,44 @@ export function Hands({ postId, poll }: { postId: string; poll: Poll }) {
           );
         })}
       </ul>
+      {verdict ? (
+        <p className="flex min-h-9 items-center justify-between gap-3 text-muted">
+          {verdict}
+          {isMine && !answer ? (
+            <button
+              type="button"
+              className="min-h-11 font-medium text-ink hover:underline"
+              onClick={() => sheet.current?.showModal()}
+            >
+              Settle it
+            </button>
+          ) : null}
+        </p>
+      ) : null}
       {error ? <p className="text-alert">{error}</p> : null}
+      {isMine && poll.prediction && !answer ? (
+        <Sheet label="What happened?" sheet={sheet}>
+          <p className="px-3 pb-1 pt-4 text-muted">
+            Everyone who voted finds out. This closes voting and can&apos;t be changed.
+          </p>
+          {poll.options.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              disabled={pending}
+              className="flex min-h-12 items-center border-b border-line px-3 text-left last:border-0 hover:bg-wash"
+              onClick={() =>
+                start(async () => {
+                  setError((await settle(postId, option.id)).error);
+                  sheet.current?.close();
+                })
+              }
+            >
+              {option.label}
+            </button>
+          ))}
+        </Sheet>
+      ) : null}
     </div>
   );
 }
