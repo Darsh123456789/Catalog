@@ -3,16 +3,26 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/member";
+import type { SavedPhoto } from "@/lib/photos";
+import type { ReactionKind } from "@/lib/reactions";
 import type { FormState } from "@/types/database";
 
 const refreshAll = () => revalidatePath("/", "layout");
 
-export async function setLike(postId: string, liked: boolean): Promise<FormState> {
+export async function react(postId: string, kind: ReactionKind | null): Promise<FormState> {
   const { supabase, userId } = await requireMember();
-  const { error } = liked
-    ? await supabase.from("likes").insert({ post_id: postId, user_id: userId })
-    : await supabase.from("likes").delete().eq("post_id", postId).eq("user_id", userId);
-  // 23505: already liked, for example from another tab.
+  const mine = { post_id: postId, user_id: userId };
+  let error;
+  if (kind === null) {
+    ({ error } = await supabase.from("likes").delete().match(mine));
+  } else {
+    const changed = await supabase.from("likes").update({ kind }).match(mine).select("kind");
+    error = changed.error;
+    if (!error && !changed.data?.length) {
+      ({ error } = await supabase.from("likes").insert({ ...mine, kind }));
+    }
+  }
+  // 23505: already there, for example from another tab.
   if (error && error.code !== "23505") return { error: "That didn't save. Try again." };
   refreshAll();
   return {};
@@ -36,22 +46,32 @@ export async function settle(postId: string, optionId: string): Promise<FormStat
   return error ? { error: "It wasn't settled. Try again." } : {};
 }
 
-export async function addComment(_: FormState, form: FormData): Promise<FormState> {
+export async function addNote(
+  postId: string,
+  text: string,
+  photo: SavedPhoto | null,
+): Promise<FormState> {
   const { supabase, userId } = await requireMember();
-  const body = String(form.get("body") ?? "").trim();
-  if (!body) return { error: "Write a note first." };
+  const body = text.trim();
+  if (!body && !photo) return { error: "Write a note or add a photo first." };
   if (body.length > 1000) return { error: "Notes can be up to 1,000 characters." };
-  const { error } = await supabase
-    .from("comments")
-    .insert({ post_id: String(form.get("postId")), user_id: userId, body });
+  const { error } = await supabase.from("comments").insert({
+    post_id: postId,
+    user_id: userId,
+    body,
+    ...(photo ? { photo_path: photo.path, photo_width: photo.width, photo_height: photo.height } : {}),
+  });
   if (error) return { error: "Your note didn't save. Try again." };
   refreshAll();
   return { saved: true };
 }
 
-export async function deleteComment(id: string): Promise<void> {
-  const { supabase } = await requireMember();
+export async function deleteNote(id: string): Promise<void> {
+  const { supabase, userId } = await requireMember();
+  const { data } = await supabase.from("comments").select("photo_path").eq("id", id).maybeSingle();
   await supabase.from("comments").delete().eq("id", id);
+  const path = data?.photo_path as string | null | undefined;
+  if (path?.startsWith(`${userId}/`)) await supabase.storage.from("post-media").remove([path]);
   refreshAll();
 }
 
@@ -121,12 +141,36 @@ export async function deletePost(id: string): Promise<FormState> {
   redirect("/me");
 }
 
-export async function reportPost(postId: string): Promise<FormState> {
+const FAILED = "That didn't save. Try again.";
+
+/** Notes off or on, pinned or not. Your own cards only. */
+export async function setCard(
+  id: string,
+  change: { notes_off: boolean } | { pinned: boolean },
+): Promise<FormState> {
   const { supabase, userId } = await requireMember();
-  const { error } = await supabase
-    .from("reports")
-    .insert({ post_id: postId, reporter_id: userId });
-  if (error && error.code !== "23505") return { error: "The report didn't send. Try again." };
+  const values =
+    "pinned" in change
+      ? { pinned_at: change.pinned ? new Date().toISOString() : null }
+      : { notes_off: change.notes_off };
+  const { error } = await supabase.from("posts").update(values).eq("id", id).eq("user_id", userId);
   refreshAll();
-  return { saved: true };
+  if (error) return { error: error.message.startsWith("You can pin") ? error.message : FAILED };
+  return {};
+}
+
+export async function keepCard(id: string, keep: boolean): Promise<FormState> {
+  const { supabase, userId } = await requireMember();
+  const { error } = keep
+    ? await supabase.from("keeps").insert({ post_id: id, user_id: userId })
+    : await supabase.from("keeps").delete().eq("post_id", id).eq("user_id", userId);
+  refreshAll();
+  return error && error.code !== "23505" ? { error: FAILED } : {};
+}
+
+export async function hideCard(id: string): Promise<FormState> {
+  const { supabase, userId } = await requireMember();
+  const { error } = await supabase.from("hidden_posts").insert({ post_id: id, user_id: userId });
+  refreshAll();
+  return error && error.code !== "23505" ? { error: FAILED } : {};
 }

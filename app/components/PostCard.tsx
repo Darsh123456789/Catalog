@@ -3,7 +3,8 @@ import { Avatar } from "@/app/components/Avatar";
 import { Icon } from "@/app/components/Icon";
 import { NoteForm, NoteList, NotesButton } from "@/app/components/Notes";
 import { Photos } from "@/app/components/Photos";
-import { Hands, NodButton, PostMenu } from "@/app/components/PostActions";
+import { Hands, React } from "@/app/components/PostActions";
+import { PostMenu } from "@/app/components/PostMenu";
 import { PostTimestamp } from "@/app/components/PostTimestamp";
 import { Tab } from "@/app/components/Tab";
 import { displayName } from "@/lib/people";
@@ -42,17 +43,6 @@ function Head({ post }: { post: FeedPost }) {
   );
 }
 
-function Menu({ post }: { post: FeedPost }) {
-  return (
-    <PostMenu
-      postId={post.id}
-      authorId={post.author.id}
-      authorName={displayName(post.author)}
-      isMine={post.isMine}
-    />
-  );
-}
-
 /** `whole` is for a card on its own page, where its notes are already open. */
 export function PostCard({ post, whole = false }: { post: FeedPost; whole?: boolean }) {
   const hands = post.poll?.options.reduce((sum, option) => sum + option.votes, 0) ?? 0;
@@ -71,9 +61,9 @@ export function PostCard({ post, whole = false }: { post: FeedPost; whole?: bool
           </div>
           <div className="flex items-start pb-3 pl-3 pr-1 lg:hidden">
             <p className="min-w-0 flex-1 whitespace-pre-line break-words pr-2 pt-3">{post.caption}</p>
-            <NodButton postId={post.id} liked={post.liked} likes={post.likes} />
-            <NotesButton postId={post.id} notes={post.notes} />
-            <Menu post={post} />
+            <React post={post} />
+            <NotesButton post={post} />
+            <PostMenu post={post} />
           </div>
         </div>
         <div className="hidden min-w-0 flex-col px-6 pb-3 pt-[58px] lg:flex">
@@ -84,9 +74,9 @@ export function PostCard({ post, whole = false }: { post: FeedPost; whole?: bool
           ) : null}
           {post.poll ? <Hands postId={post.id} poll={post.poll} isMine={post.isMine} /> : null}
           <div className="-ml-1.5 mb-2.5 mt-1.5 flex items-center">
-            <NodButton words postId={post.id} liked={post.liked} likes={post.likes} />
-            <NotesButton words postId={post.id} notes={post.notes} />
-            <Menu post={post} />
+            <React words post={post} />
+            <NotesButton words post={post} />
+            <PostMenu post={post} />
           </div>
           {recent.length ? (
             <div className="border-t border-line pb-4 pt-4">
@@ -94,7 +84,7 @@ export function PostCard({ post, whole = false }: { post: FeedPost; whole?: bool
             </div>
           ) : null}
           <div className="border-y border-line">
-            <NoteForm postId={post.id} />
+            <NoteForm post={post} />
           </div>
         </div>
         {post.poll ? (
@@ -132,9 +122,9 @@ export function PostCard({ post, whole = false }: { post: FeedPost; whole?: bool
         <p className="min-w-0 flex-1 pt-3 text-muted">
           {post.poll ? (hands ? `${hands} ${hands === 1 ? "hand" : "hands"} up.` : "No hands up yet.") : ""}
         </p>
-        <NodButton postId={post.id} liked={post.liked} likes={post.likes} />
-        <NotesButton postId={post.id} notes={post.notes} />
-        <Menu post={post} />
+        <React post={post} />
+        <NotesButton post={post} />
+        <PostMenu post={post} />
       </div>
       {whole ? <OpenNotes post={post} /> : null}
     </article>
@@ -147,7 +137,7 @@ function OpenNotes({ post, className = "" }: { post: FeedPost; className?: strin
       <h2 className="sr-only">Notes</h2>
       <NoteList notes={post.notes} />
       <div className="mt-4 border-y border-line">
-        <NoteForm postId={post.id} />
+        <NoteForm post={post} />
       </div>
     </section>
   );

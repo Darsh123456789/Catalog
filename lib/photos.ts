@@ -43,7 +43,7 @@ type NewPost = {
   people?: string[];
 };
 
-type SavedPhoto = { path: string; width: number; height: number };
+export type SavedPhoto = { path: string; width: number; height: number };
 
 /** Uploads photos, then runs `save`. Removes the uploads again if saving fails. */
 export async function uploadPhotos<T>(

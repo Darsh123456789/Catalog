@@ -1,0 +1,46 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { BoothList } from "@/app/components/BoothList";
+import { Icon } from "@/app/components/Icon";
+import { Loading, Narrow } from "@/app/components/Page";
+import { PushNudge } from "@/app/components/PushSwitch";
+import { getBooths } from "@/lib/booth";
+import { requireMember } from "@/lib/member";
+
+export const metadata: Metadata = { title: "The Booth" };
+
+export default function BoothPage() {
+  return (
+    <Narrow>
+      <header className="flex items-center justify-between gap-3 px-3 pb-2 pt-4 md:pt-0">
+        <h1 className="title">The Booth</h1>
+        <Link href="/booth/new" className="btn btn-main">
+          <Icon name="add" className="size-5" />
+          New
+        </Link>
+      </header>
+      <PushNudge />
+      <Suspense fallback={<Loading />}>
+        <Booths />
+      </Suspense>
+    </Narrow>
+  );
+}
+
+async function Booths() {
+  const { supabase, userId } = await requireMember();
+  const booths = await getBooths(supabase);
+  if (booths.length) return <BoothList booths={booths} me={userId} />;
+  return (
+    <div className="px-3 pt-2">
+      <p className="mb-4">
+        Where the regulars sit and talk. Slide in with one friend, or fill it with up to twelve. Pass
+        slips, photo strips and voice notes, or give someone a call.
+      </p>
+      <Link href="/booth/new" className="btn btn-ink">
+        Sit down with someone
+      </Link>
+    </div>
+  );
+}

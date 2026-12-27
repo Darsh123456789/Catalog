@@ -5,6 +5,7 @@ import { signOut } from "@/app/actions/auth";
 import { Loading, Narrow, PageTitle } from "@/app/components/Page";
 import { LookPicker } from "@/app/components/LookPicker";
 import { PersonRow } from "@/app/components/PersonRow";
+import { HapticsSwitch, PushSwitch, SignOutButton } from "@/app/components/PushSwitch";
 import { AvatarPicker, ProfileForm, StreakPicker, Switch } from "@/app/components/SettingsForms";
 import { isAdult, requireMember } from "@/lib/member";
 import { PROFILE_COLUMNS } from "@/lib/posts";
@@ -25,9 +26,10 @@ export default function SettingsPage() {
 
 async function SettingsView() {
   const { supabase, userId, settings } = await requireMember();
-  const [{ data: profile, error }, { data: blocks }] = await Promise.all([
+  const [{ data: profile, error }, { data: blocks }, { data: moderator }] = await Promise.all([
     supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", userId).single(),
     supabase.from("blocks").select("blocked_id"),
+    supabase.rpc("is_moderator"),
   ]);
   if (error) throw new Error(error.message);
   const { data: blocked } = await supabase
@@ -70,13 +72,34 @@ async function SettingsView() {
         <h2 className="subtitle mb-3">Notifications</h2>
         <div className="flex flex-col gap-4">
           <Switch name="notify_posts" on={settings!.notify_posts} label="New cards from friends" />
-          <Switch name="notify_likes" on={settings!.notify_likes} label="Nods at your cards" />
+          <Switch name="notify_likes" on={settings!.notify_likes} label="Reactions to your cards" />
           <Switch name="notify_comments" on={settings!.notify_comments} label="Notes on your cards" />
         </div>
         <p className="mt-3 text-muted">
           Friend requests, invitations and catalog openings always show up.
         </p>
       </section>
+      <section id="phone" className="scroll-mt-4">
+        <h2 className="subtitle mb-3">On your phone</h2>
+        <div className="flex flex-col gap-4">
+          <PushSwitch />
+          <Switch name="push_booth" on={settings!.push_booth} label="Slips in the Booth" />
+          <Switch name="push_calls" on={settings!.push_calls} label="Calls" />
+          <Switch name="push_news" on={settings!.push_news} label="Everything else">
+            Whatever shows up on your Notifications page.
+          </Switch>
+          <HapticsSwitch />
+        </div>
+      </section>
+      {moderator ? (
+        <section>
+          <h2 className="subtitle mb-1">Reports</h2>
+          <p className="mb-3">See what people have reported, and decide what happens.</p>
+          <Link href="/reports" className="btn btn-quiet">
+            Open reports
+          </Link>
+        </section>
+      ) : null}
       <section>
         <h2 className="subtitle mb-1">Bring in Instagram photos</h2>
         <p className="mb-3">Turn your old Instagram posts into a catalog.</p>
@@ -96,11 +119,9 @@ async function SettingsView() {
           </ul>
         </section>
       ) : null}
-      <form action={signOut}>
-        <button type="submit" className="btn btn-quiet">
-          Sign out
-        </button>
-      </form>
+      <div>
+        <SignOutButton action={signOut} />
+      </div>
     </div>
   );
 }

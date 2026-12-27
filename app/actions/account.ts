@@ -69,7 +69,7 @@ export async function setTimeZone(timeZone: string): Promise<void> {
   revalidatePath("/", "layout");
 }
 
-const SWITCHES = ["discoverable", "notify_posts", "notify_likes", "notify_comments"] as const;
+const SWITCHES = ["discoverable", "notify_posts", "notify_likes", "notify_comments", "push_booth", "push_calls", "push_news"] as const;
 export type SwitchName = (typeof SWITCHES)[number];
 
 export async function setSwitch(name: SwitchName, on: boolean): Promise<FormState> {

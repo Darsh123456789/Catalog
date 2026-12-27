@@ -163,7 +163,7 @@ export function Switch({
               setError((await setSwitch(name, next)).error);
             });
           }}
-          className="relative mt-1 h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-muted transition-colors before:absolute before:left-1 before:top-1 before:size-5 before:rounded-full before:bg-paper before:transition-transform checked:bg-ink checked:before:translate-x-5 checked:before:bg-tab"
+          className="switch"
         />
       </label>
       {error ? <p className="mt-2 text-alert">{error}</p> : null}

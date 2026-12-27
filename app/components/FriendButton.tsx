@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { acceptRequest, endConnection, sendRequest, setBlocked } from "@/app/actions/people";
+import { buzz } from "@/lib/haptics";
 import type { Friendship, FormState } from "@/types/database";
 
 export function FriendButton({
@@ -16,11 +17,13 @@ export function FriendButton({
   const [pending, start] = useTransition();
   const [error, setError] = useState<string>();
   const [confirming, setConfirming] = useState(false);
-  const run = (action: () => Promise<FormState>) => () =>
+  const run = (action: () => Promise<FormState>, feel?: "sent") => () => {
+    buzz(feel);
     start(async () => {
       setError((await action()).error);
       setConfirming(false);
     });
+  };
 
   const button = (label: string, action: () => void, main = false) => (
     <button
@@ -37,11 +40,11 @@ export function FriendButton({
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        {friendship === "none" ? button("Add friend", run(() => sendRequest(personId)), true) : null}
+        {friendship === "none" ? button("Add friend", run(() => sendRequest(personId), "sent"), true) : null}
         {friendship === "sent" ? button("Cancel request", run(() => endConnection(personId))) : null}
         {friendship === "received" ? (
           <>
-            {button("Accept", run(() => acceptRequest(personId)), true)}
+            {button("Accept", run(() => acceptRequest(personId), "sent"), true)}
             {button("Decline", run(() => endConnection(personId)))}
           </>
         ) : null}

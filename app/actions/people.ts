@@ -48,3 +48,13 @@ export async function setBlocked(personId: string, blocked: boolean): Promise<Fo
   refreshAll();
   return error && error.code !== "23505" ? { error: FAILED } : {};
 }
+
+/** Keeps someone's cards out of your Drawer without unfriending them. They aren't told. */
+export async function setQuiet(personId: string, quiet: boolean): Promise<FormState> {
+  const { supabase, userId } = await requireMember();
+  const { error } = quiet
+    ? await supabase.from("quieted").insert({ user_id: userId, person_id: personId })
+    : await supabase.from("quieted").delete().eq("user_id", userId).eq("person_id", personId);
+  refreshAll();
+  return error && error.code !== "23505" ? { error: FAILED } : {};
+}

@@ -4,10 +4,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Catalog", template: "%s | Catalog" },
+  appleWebApp: { capable: true, title: "Catalog", statusBarStyle: "default" },
   description: "Keep your friends in the loop with photos, words and albums.",
 };
 
-export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover", interactiveWidget: "resizes-content" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
