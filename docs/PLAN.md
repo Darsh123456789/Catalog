@@ -55,6 +55,11 @@ Later: video, group calls.
 - Birth dates are visible only to their owner and can't be changed in the app.
 - Photos are stored privately and re-encoded on upload, which removes location data.
 
+- Whatever the app checks, the database checks too. Someone can always skip the app.
+- Pages may only load from and talk to this site and our Supabase project (next.config.ts).
+- Logging in happens in the browser, so Supabase can limit guesses per address.
+- Nothing here is end-to-end encrypted except the sound of a call. Don't claim otherwise.
+
 ## Database changes
 
 SQL files are in `supabase/migrations`, in order. `/api/health` on the live site shows which

@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Catalog", template: "%s | Catalog" },
   appleWebApp: { capable: true, title: "Catalog", statusBarStyle: "default" },
-  description: "Keep your friends in the loop with photos, words and albums.",
+  description: "A drawer full of your friends. Photos, words, and the occasional phone call.",
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover", interactiveWidget: "resizes-content" };

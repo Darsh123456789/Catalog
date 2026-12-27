@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Catalog",
     short_name: "Catalog",
-    description: "Keep your friends in the loop with photos, words and albums.",
+    description: "A drawer full of your friends. Photos, words, and the occasional phone call.",
     start_url: "/",
     scope: "/",
     display: "standalone",

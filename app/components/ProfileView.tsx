@@ -24,6 +24,7 @@ async function sitDown(personId: string) {
 
 /** Someone's profile, or your own when there's no username. */
 export async function ProfileView({ username }: { username?: string }) {
+  if (username !== undefined && !/^[\w.%-]{1,40}$/.test(username)) notFound();
   const { supabase, userId, settings } = await requireMember();
   const lookup = supabase.from("profiles").select(PROFILE_COLUMNS);
   const { data, error } = await (username === undefined

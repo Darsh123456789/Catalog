@@ -5,7 +5,7 @@ import { Today } from "@/app/components/Today";
 import { Loading } from "@/app/components/Page";
 import { PostList } from "@/app/components/PostCard";
 import { requireMember } from "@/lib/member";
-import { hydratePosts } from "@/lib/posts";
+import { hydratePosts, POST_COLUMNS } from "@/lib/posts";
 import type { PostRow } from "@/types/database";
 
 const PAGE_SIZE = 20;
@@ -30,10 +30,17 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
   const cursor = typeof before === "string" && !isNaN(Date.parse(before)) ? before : null;
 
   // The database decides what belongs here: your cards, your friends', and shared catalogs'.
-  const { data, error } = await supabase.rpc("drawer", {
-    p_before: cursor,
-    p_limit: PAGE_SIZE + 1,
-  });
+  const fast = await supabase.rpc("drawer", { p_before: cursor, p_limit: PAGE_SIZE + 1 });
+  // Until 007_hardening.sql has been run there's no such function. Remove this bridge after.
+  const missing = fast.error && ["PGRST202", "42883"].includes(fast.error.code);
+  const { data, error } = missing
+    ? await supabase
+        .from("posts")
+        .select(POST_COLUMNS)
+        .lt("created_at", cursor ?? new Date().toISOString())
+        .order("created_at", { ascending: false })
+        .limit(PAGE_SIZE + 1)
+    : fast;
   if (error) throw new Error(error.message);
 
   const rows = data as PostRow[];

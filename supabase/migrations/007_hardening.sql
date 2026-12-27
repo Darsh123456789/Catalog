@@ -54,6 +54,19 @@ end $$;
 create trigger clamp_time before insert on public.posts
   for each row execute function private.clamp_time();
 
+-- Someone pinning several at the same instant could get past the limit of 3.
+create or replace function private.guard_pins() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.pinned_at is not null and old.pinned_at is null then
+    perform pg_advisory_xact_lock(hashtextextended(new.user_id::text, 3));
+    if (select count(*) from public.posts where user_id = new.user_id and pinned_at is not null) >= 3 then
+      raise exception 'You can pin up to 3 cards.';
+    end if;
+  end if;
+  return new;
+end $$;
+
 -- Spam ---------------------------------------------------------------------------
 
 create table private.tally (
@@ -80,11 +93,13 @@ end $$;
 create function private.throttle_row() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if tg_table_name = 'posts' and new.created_at < now() - interval '1 day' then
-    perform private.throttle('import', 1500);
-  else
-    perform private.throttle(tg_table_name, tg_argv[0]::int);
+  if tg_table_name = 'posts' then -- on its own, because other tables have no created_at
+    if new.created_at < now() - interval '1 day' then
+      perform private.throttle('import', 1500);
+      return new;
+    end if;
   end if;
+  perform private.throttle(tg_table_name, tg_argv[0]::int);
   return new;
 end $$;
 create trigger throttle before insert on public.posts for each row execute function private.throttle_row('60');
@@ -214,13 +229,15 @@ language sql stable security definer set search_path = '' as $$
     select p.id from authors a cross join lateral (
       select x.id from public.posts x
       where x.user_id = a.id and x.created_at < coalesce(p_before, 'infinity')
-        and private.can_see(x.user_id, x.catalog_id) and private.rule_allows(x.id, auth.uid())
+        and (x.user_id = auth.uid()
+          or (private.can_see(x.user_id, x.catalog_id) and private.rule_allows(x.id, auth.uid())))
       order by x.created_at desc limit least(p_limit, 50) * 2) p
     union
     select p.id from shared s cross join lateral (
       select x.id from public.posts x
       where x.catalog_id = s.id and x.created_at < coalesce(p_before, 'infinity')
-        and private.can_see(x.user_id, x.catalog_id) and private.rule_allows(x.id, auth.uid())
+        and (x.user_id = auth.uid()
+          or (private.can_see(x.user_id, x.catalog_id) and private.rule_allows(x.id, auth.uid())))
       order by x.created_at desc limit least(p_limit, 50) * 2) p
   )
   select p.id, p.user_id, p.catalog_id, p.caption, p.image_url, p.created_at, p.notes_off, p.pinned_at
