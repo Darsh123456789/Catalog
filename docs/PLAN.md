@@ -23,7 +23,13 @@ profile and settings.
 Also built: log in, sign up and password reset, with a login animation that follows the
 chosen look.
 
-Later: video, phone push notifications, a page for reviewing reports.
+6. **The Booth (built).** Chat for friends: two people or a group of up to 12, with
+   photos, photo strips, voice notes, replies, reactions, shared cards, slips carved into
+   the table, and voice calls between two people. Also ten reactions beyond the nod,
+   photos in notes, phone notifications, vibration, the three-dot menus, reports and a
+   page for answering them, and the logo.
+
+Later: video, group calls.
 
 ## Rules every feature must keep
 
@@ -40,6 +46,12 @@ Later: video, phone push notifications, a page for reviewing reports.
   out. Cards with a chosen audience never appear in Explore.
 - A sealed Missing Page gives away nothing but who filled it. Only the person it is about
   can show it to others, and either person can remove it.
+- Only friends share a booth for two. Adding someone to a group follows the shared catalog
+  rule, and they see only what's said after they joined.
+- Live channels carry ids, never content. Only the database can write to a person's channel.
+- Phone notifications are fetched with a single-use token, so the site holds no key that
+  can read the database.
+- Someone who is reported, quieted, hidden or left out is never told.
 - Birth dates are visible only to their owner and can't be changed in the app.
 - Photos are stored privately and re-encoded on upload, which removes location data.
 
@@ -52,5 +64,18 @@ Editor before deploying the code that needs it.
 ## Words
 
 Drawer: the feed. Card: a post. Regulars: friends. Nod: a like. Note: a comment.
+The Booth: chat. Slip: a message. Carved: pinned. Keep: save for later. Quiet: mute a person.
 Show of hands: a poll. Buttons that involve strangers still say "friend", because
 newcomers meet them first.
+
+## Settings in Vercel
+
+Beyond the two Supabase values, both optional:
+
+- `VAPID_PRIVATE_KEY` turns on phone notifications. Make one with
+  `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+  Changing it later signs every phone out of notifications.
+- `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN` let calls through strict networks.
+
+The database sends notifications to the address in `private.push_target`. Update that row if
+the site moves. People in `private.moderators` can open `/reports`.

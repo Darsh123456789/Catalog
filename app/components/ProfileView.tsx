@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/app/components/Avatar";
+import { sitWith } from "@/app/actions/booth";
 import { FriendButton } from "@/app/components/FriendButton";
 import { Icon } from "@/app/components/Icon";
 import { MyPasses } from "@/app/components/MyPasses";
+import { PersonMenu } from "@/app/components/PersonMenu";
 import { PostGrid } from "@/app/components/PostGrid";
 import { Together } from "@/app/components/Together";
 import { Shelf } from "@/app/components/Shelf";
@@ -14,6 +16,11 @@ import { monthIn } from "@/lib/months";
 import { displayName, getFriendships } from "@/lib/people";
 import { hydratePosts, POST_COLUMNS, PROFILE_COLUMNS } from "@/lib/posts";
 import type { Catalog, PostRow, Profile, Streak } from "@/types/database";
+
+async function sitDown(personId: string) {
+  "use server";
+  await sitWith(personId);
+}
 
 /** Someone's profile, or your own when there's no username. */
 export async function ProfileView({ username }: { username?: string }) {
@@ -29,9 +36,10 @@ export async function ProfileView({ username }: { username?: string }) {
   const isMe = person.id === userId;
   const name = displayName(person);
 
-  const [friendships, { data: block }, catalogs, posts, { data: streaks }] = await Promise.all([
+  const [friendships, { data: block }, { data: quieted }, catalogs, posts, { data: streaks }] = await Promise.all([
     getFriendships(supabase, userId),
     supabase.from("blocks").select("blocked_id").eq("blocked_id", person.id).maybeSingle(),
+    supabase.from("quieted").select("person_id").eq("person_id", person.id).maybeSingle(),
     isMe
       ? getMyCatalogs(supabase, userId)
       : supabase
@@ -50,7 +58,8 @@ export async function ProfileView({ username }: { username?: string }) {
       .then((result) => {
         if (result.error) throw new Error(result.error.message);
         return hydratePosts(supabase, userId, result.data as PostRow[]);
-      }),
+      })
+      .then((posts) => [...posts.filter((post) => post.pinned), ...posts.filter((post) => !post.pinned)]),
     supabase.rpc("get_streak", { person: person.id }),
   ]);
   const inside = [...catalogs.mine, ...catalogs.joined];
@@ -99,21 +108,27 @@ export async function ProfileView({ username }: { username?: string }) {
             >
               <Icon name="settings" />
             </Link>
-          ) : null}
+          ) : (
+            <PersonMenu person={person} name={name} friendship={friendship} quieted={Boolean(quieted)} />
+          )}
         </div>
         {isMe ? null : (
           <div className="mt-3 flex flex-wrap gap-2">
-            <FriendButton personId={person.id} name={name} friendship={friendship} />
             {friendship === "friends" ? (
               <>
-                <Link href={`/pages/${encodeURIComponent(person.username)}`} className="btn btn-main">
+                <form action={sitDown.bind(null, person.id)}>
+                  <button type="submit" className="btn btn-main">
+                    <Icon name="booth" className="size-5" />
+                    Slide into the Booth
+                  </button>
+                </form>
+                <Link href={`/pages/${encodeURIComponent(person.username)}`} className="btn btn-quiet">
                   Fill a page
                 </Link>
-                <Link href={`/friendship/new?with=${person.id}`} className="btn btn-quiet">
-                  Start a friendship page
-                </Link>
               </>
-            ) : null}
+            ) : (
+              <FriendButton personId={person.id} name={name} friendship={friendship} />
+            )}
           </div>
         )}
       </header>

@@ -7,7 +7,7 @@ import { MarkRead } from "@/app/components/MarkRead";
 import { Loading, Narrow, PageTitle } from "@/app/components/Page";
 import { PostTimestamp } from "@/app/components/PostTimestamp";
 import { requireMember } from "@/lib/member";
-import { monthIn } from "@/lib/months";
+import { newsHref, newsLine } from "@/lib/news";
 import { displayName } from "@/lib/people";
 import { PROFILE_COLUMNS } from "@/lib/posts";
 import type { NotificationKind, Profile } from "@/types/database";
@@ -33,31 +33,14 @@ type Row = {
   catalog_id: string | null;
   created_at: string;
   read_at: string | null;
-};
-
-const sentences: Record<NotificationKind, (who: string, catalog: string) => string> = {
-  request: (who) => `${who} wants to be friends`,
-  accepted: (who) => `${who} is one of your regulars now`,
-  post: (who) => `${who} shared a new card`,
-  like: (who) => `${who} nodded at your card`,
-  comment: (who) => `${who} left a note on your card`,
-  invite: (who, catalog) => `${who} invited you to ${catalog}`,
-  joined: (who, catalog) => `${who} joined ${catalog}`,
-  catalog_post: (who, catalog) => `${who} added to ${catalog}`,
-  turn: (who, catalog) => `${who} passed you the camera for ${catalog}. You have 24 hours`,
-  turn_missed: (who, catalog) => `${who} missed their turn in ${catalog}. Pass it to someone else?`,
-  turn_declined: (who, catalog) => `${who} can't take the camera for ${catalog}. Pass it to someone else?`,
-  page: (who) => `${who} filled one of your Missing Pages`,
-  issue: () => "Your monthly issue is here",
-  resolved: (who) => `${who} settled a prediction you voted on`,
-  opened: (_, catalog) => `${catalog} is open. Go look!`,
+  detail: string | null;
 };
 
 async function Notifications() {
   const { supabase, settings } = await requireMember();
   const { data, error } = await supabase
     .from("notifications")
-    .select("id, actor_id, kind, post_id, catalog_id, created_at, read_at")
+    .select("id, actor_id, kind, post_id, catalog_id, created_at, read_at, detail")
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) throw new Error(error.message);
@@ -65,7 +48,7 @@ async function Notifications() {
   if (!rows.length) {
     return (
       <p className="px-3 text-muted md:px-0">
-        Nothing yet. Friend requests, nods, notes and catalog news show up here.
+        Nothing yet. Friend requests, reactions, notes and catalog news show up here.
       </p>
     );
   }
@@ -88,20 +71,14 @@ async function Notifications() {
       <ul className="divide-y divide-line">
         {rows.map((row) => {
           const actor = row.actor_id ? people.get(row.actor_id) : undefined;
-          const href =
-            row.kind === "request"
-              ? "/friends"
-              : row.kind === "page"
-                ? "/pages"
-                : row.kind === "issue"
-                  ? `/issue/${monthIn(settings!.time_zone, -1, new Date(row.created_at))}`
-              : row.post_id
-                ? `/post/${row.post_id}`
-                : row.catalog_id
-                  ? `/catalog/${row.catalog_id}`
-                  : actor
-                    ? `/u/${actor.username}`
-                    : "/friends";
+          const href = newsHref({
+            kind: row.kind,
+            postId: row.post_id,
+            catalogId: row.catalog_id,
+            username: actor?.username,
+            at: row.created_at,
+            timeZone: settings!.time_zone,
+          });
           return (
             <li key={row.id}>
               <Link href={href} className="flex items-center gap-3 px-3 py-3 hover:bg-wash md:px-0">
@@ -114,10 +91,11 @@ async function Notifications() {
                 )}
                 <span className="min-w-0 flex-1 leading-snug">
                   <span className={`block break-words ${row.read_at ? "" : "font-medium"}`}>
-                    {sentences[row.kind](
-                      actor ? displayName(actor) : "Someone",
-                      (row.catalog_id && titles.get(row.catalog_id)) || "a catalog",
-                    )}
+                    {newsLine(row.kind, {
+                      who: actor ? displayName(actor) : "Someone",
+                      catalog: (row.catalog_id && titles.get(row.catalog_id)) || "a catalog",
+                      detail: row.detail,
+                    })}
                   </span>
                   <span className="text-muted">
                     <PostTimestamp iso={row.created_at} />

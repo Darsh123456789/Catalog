@@ -128,6 +128,49 @@
   .bare {
     @apply w-full bg-transparent text-ink placeholder:text-muted focus:outline-none;
   }
+  .switch {
+    @apply relative mt-1 h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-muted transition-colors before:absolute before:left-1 before:top-1 before:size-5 before:rounded-full before:bg-paper before:transition-transform checked:bg-ink checked:before:translate-x-5 checked:before:bg-tab;
+  }
+  /* A call stays on top of every page. */
+  .phone {
+    @apply fixed inset-x-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-40 mx-auto max-w-md bg-[#1b2420] text-white md:inset-x-0;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.28);
+    animation: phone-in 0.3s var(--ease-drawer);
+  }
+  :root[data-onphone] body {
+    padding-top: calc(5.25rem + env(safe-area-inset-top));
+  }
+  /* The full-screen conversation on a phone doesn't move with the page. */
+  @media (max-width: 47.99rem) {
+    :root[data-onphone] .booth-frame {
+      padding-top: calc(5.25rem + env(safe-area-inset-top));
+    }
+  }
+  @media (min-width: 48rem) {
+    :root[data-onphone] .h-dvh,
+    :root[data-onphone] .booth-frame {
+      height: calc(100dvh - 5.25rem);
+    }
+  }
+  @keyframes phone-in {
+    from {
+      opacity: 0;
+      transform: translateY(-110%);
+    }
+  }
+  /* A finished photo strip slides out of its slot. */
+  .strip-out {
+    animation: strip-out 0.7s var(--ease-drawer);
+  }
+  @keyframes strip-out {
+    from {
+      clip-path: inset(100% 0 0 0);
+      transform: translateY(-40%);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
   .link {
     @apply font-medium underline decoration-tab-deep decoration-2 underline-offset-4 hover:decoration-ink;
   }
@@ -163,6 +206,26 @@
     .sheet[open]::backdrop {
       opacity: 0;
     }
+  }
+
+  /* The ten reactions, just above the button that was held. */
+  .reaction-pop {
+    @apply fixed m-0 border border-line bg-paper p-1 text-ink;
+    inset: auto;
+    box-shadow: 0 6px 24px rgb(27 36 32 / 0.16);
+  }
+  .reaction-pop:popover-open {
+    animation: pop-in 0.18s var(--ease-drawer);
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+  }
+  /* Reactions keep dark lines on the accent color in dark mode. */
+  .reaction-line {
+    stroke: #1b2420;
   }
 
   /* A card you've just shared opens up at the front of the drawer. */
@@ -239,7 +302,20 @@
   justify-items: center;
   background: var(--paper);
   pointer-events: none;
-  animation: fade-out 0.35s 1.3s ease-in forwards;
+  animation: fade-out 0.35s 1.5s ease-in forwards;
+}
+.splash-logo {
+  margin-bottom: 1.25rem;
+  animation: fade-in 0.25s ease-out backwards;
+}
+.splash-logo .logo-c {
+  stroke-dasharray: 1;
+  animation: draw-c 0.6s 0.15s var(--ease-drawer) backwards;
+}
+@keyframes draw-c {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 .splash-line {
   width: min(24rem, 80vw);

@@ -29,6 +29,11 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
   const { supabase, userId } = await requireMember();
   const cursor = typeof before === "string" && !isNaN(Date.parse(before)) ? before : null;
 
+  const [{ data: hidden }, { data: quieted }] = await Promise.all([
+    supabase.from("hidden_posts").select("post_id").order("created_at", { ascending: false }).limit(150),
+    supabase.from("quieted").select("person_id").limit(150),
+  ]);
+
   // The database only returns your own posts and your friends'.
   let query = supabase
     .from("posts")
@@ -36,6 +41,8 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
     .order("created_at", { ascending: false })
     .limit(PAGE_SIZE + 1);
   if (cursor) query = query.lt("created_at", cursor);
+  if (hidden?.length) query = query.not("id", "in", `(${hidden.map((row) => row.post_id)})`);
+  if (quieted?.length) query = query.not("user_id", "in", `(${quieted.map((row) => row.person_id)})`);
   const { data, error } = await query;
   if (error) throw new Error(error.message);
 

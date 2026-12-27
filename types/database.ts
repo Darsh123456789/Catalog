@@ -1,3 +1,5 @@
+import type { ReactionKind } from "@/lib/reactions";
+
 export type Profile = {
   id: string;
   username: string;
@@ -50,6 +52,8 @@ export type PostRow = {
   caption: string | null;
   image_url: string | null;
   created_at: string;
+  notes_off: boolean;
+  pinned_at: string | null;
 };
 
 export type Photo = { url: string; width: number | null; height: number | null };
@@ -63,6 +67,8 @@ export type Poll = {
 
 export type FeedPost = {
   id: string;
+  /** Who is looking. */
+  viewer: string;
   author: Profile;
   isMine: boolean;
   caption: string | null;
@@ -70,19 +76,27 @@ export type FeedPost = {
   catalog: { id: string; title: string } | null;
   photos: Photo[];
   poll: Poll | null;
-  likes: number;
-  liked: boolean;
+  reactions: Reaction[];
+  myReaction: ReactionKind | null;
   notes: Note[];
+  notesOff: boolean;
+  pinned: boolean;
+  /** You put it away for later. Only you know. */
+  kept: boolean;
   /** Set on your own posts when only some people can see them. */
   audience: "only" | "except" | null;
   /** Shared by you a moment ago, so it opens with a small animation. */
   fresh: boolean;
 };
 
+export type Reaction = { kind: ReactionKind; person: Profile | null };
+
 export type Note = {
   id: string;
   author: Profile | null;
   body: string;
+  photo: Photo | null;
+  isMine: boolean;
   createdAt: string;
   canDelete: boolean;
 };

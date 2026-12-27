@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/app/components/Icon";
 import type { FeedPost } from "@/types/database";
 
 export function PostGrid({ posts }: { posts: FeedPost[] }) {
@@ -25,6 +26,12 @@ export function PostGrid({ posts }: { posts: FeedPost[] }) {
                   {post.caption}
                 </span>
               )}
+              {post.pinned ? (
+                <span className="absolute left-0 top-0 grid size-6 place-items-center bg-tab text-on-tab">
+                  <Icon name="pin" className="size-4" />
+                  <span className="sr-only">Pinned</span>
+                </span>
+              ) : null}
               {post.photos.length > 1 ? (
                 <span className="absolute right-0 top-0 grid size-6 place-items-center bg-paper text-[13px] tabular-nums">
                   {post.photos.length}

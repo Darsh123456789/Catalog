@@ -40,6 +40,11 @@ export function Together({
           <span className="text-muted">Friendship page</span>
         </Link>
       ))}
+      <Link href="/kept" className={row}>
+        <Icon name="keep" />
+        <span className="flex-1 font-medium">Kept cards</span>
+        <span className="text-muted">Only you see these</span>
+      </Link>
       <Link href="/friendship/new" className={row}>
         <Icon name="pair" />
         <span className="flex-1">Start a friendship page</span>

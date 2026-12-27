@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { AudiencePicker } from "@/app/components/AudiencePicker";
+import { buzz } from "@/lib/haptics";
 import { Icon } from "@/app/components/Icon";
 import { Tab } from "@/app/components/Tab";
 import { CATALOG_COLUMNS, isSealed } from "@/lib/catalog";
@@ -92,6 +93,7 @@ export function Composer({
     if (catalogId === NEW && !newTitle.trim()) return setError("Name your new catalog.");
 
     setError(null);
+    buzz("sent");
     setStatus("sharing");
     const supabase = createClient();
     try {

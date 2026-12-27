@@ -6,6 +6,39 @@ import { errorText, preparePhoto, type ReadyPhoto } from "@/lib/photos";
 
 export type Chosen = ReadyPhoto & { preview: string };
 
+/** The small camera next to a text box. */
+export function PhotoButton({
+  onChoose,
+  onError,
+}: {
+  onChoose: (photo: Chosen) => void;
+  onError: (message: string | undefined) => void;
+}) {
+  return (
+    <label className="grid size-11 shrink-0 cursor-pointer place-items-center hover:bg-wash focus-within:outline-2 focus-within:outline-ink">
+      <Icon name="camera" className="size-[22px]" />
+      <span className="sr-only">Add a photo</span>
+      <input
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        onChange={async (event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (!file) return;
+          try {
+            const ready = await preparePhoto(file);
+            onChoose({ ...ready, preview: URL.createObjectURL(ready.blob) });
+            onError(undefined);
+          } catch (caught) {
+            onError(errorText(caught, "That photo couldn't be added."));
+          }
+        }}
+      />
+    </label>
+  );
+}
+
 /** One photo, taken or chosen. */
 export function PhotoField({
   photo,

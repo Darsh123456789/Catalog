@@ -122,7 +122,7 @@ async function IssueView({ params }: { params: Promise<{ month: string }> }) {
           {issue.photos === 1 ? "photo" : "photos"}
         </Figure>
         <Figure value={issue.nods}>
-          {issue.nods === 1 ? "nod" : "nods"} from friends, and {issue.notes}{" "}
+          {issue.nods === 1 ? "reaction" : "reactions"} from friends, and {issue.notes}{" "}
           {issue.notes === 1 ? "note" : "notes"}
         </Figure>
       </div>

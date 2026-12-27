@@ -9,6 +9,9 @@ export type Settings = {
   notify_posts: boolean;
   notify_likes: boolean;
   notify_comments: boolean;
+  push_booth: boolean;
+  push_calls: boolean;
+  push_news: boolean;
   streak_target: number;
   time_zone: string;
 };
@@ -23,7 +26,7 @@ const load = cache(async () => {
   const { data: settings, error } = await supabase
     .from("account_settings")
     .select(
-      "birth_date, discoverable, notify_posts, notify_likes, notify_comments, streak_target, time_zone",
+      "birth_date, discoverable, notify_posts, notify_likes, notify_comments, push_booth, push_calls, push_news, streak_target, time_zone",
     )
     .eq("user_id", userId)
     .maybeSingle();

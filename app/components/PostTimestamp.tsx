@@ -9,7 +9,7 @@ function subscribe(update: () => void) {
 }
 const minuteNow = () => Math.floor(Date.now() / 60_000);
 
-type Style = "ago" | "full" | "day";
+type Style = "ago" | "full" | "day" | "clock";
 
 function format(iso: string, style: Style, minute?: number) {
   const date = new Date(iso);
@@ -18,6 +18,13 @@ function format(iso: string, style: Style, minute?: number) {
     if (minutes < 1) return "now";
     if (minutes < 60) return `${minutes} min`;
     if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} hr`;
+  }
+  if (style === "clock") {
+    return new Intl.DateTimeFormat(minute === undefined ? "en-US" : undefined, {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: minute === undefined ? "UTC" : undefined,
+    }).format(date);
   }
   const sameYear = minute !== undefined && date.getFullYear() === new Date(minute * 60_000).getFullYear();
   return new Intl.DateTimeFormat(minute === undefined ? "en-US" : undefined, {
