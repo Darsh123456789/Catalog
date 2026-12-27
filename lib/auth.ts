@@ -108,7 +108,12 @@ export async function sendReset(_: AuthState, form: FormData): Promise<AuthState
  * token stands alone, so it doesn't matter which phone or browser asked for it.
  */
 export async function openEmailLink(token: string, reset: boolean) {
-  const { error } = await createClient().auth.verifyOtp({
+  const { auth } = createClient();
+  // Otherwise someone could send you their own link and have you post into their account.
+  if (!reset && (await auth.getSession()).data.session) {
+    return "You're already logged in on this device. Log out first if this link is for another account.";
+  }
+  const { error } = await auth.verifyOtp({
     token_hash: token,
     type: reset ? "recovery" : "email",
   });
@@ -129,6 +134,14 @@ export async function choosePassword(_: AuthState, form: FormData): Promise<Auth
   const { auth } = createClient();
   const { data } = await auth.getSession();
   if (!data.session) return fail("That link has expired. Ask for a new one from the log in page.");
+  // This page is only for people who came from the email. Anyone else has to know the old
+  // password, so a borrowed phone that's logged in can't be used to take the account.
+  const { data: claims } = await auth.getClaims();
+  const ways = (claims?.claims.amr ?? []) as { method: string; timestamp: number }[];
+  const latest = ways.toSorted((a, b) => b.timestamp - a.timestamp)[0];
+  if (!latest || latest.method === "password") {
+    return fail("To change your password while logged in, go to Settings. You'll need your current password.");
+  }
   const { error } = await auth.updateUser({ password });
   if (error) return fail(explain(error));
   // Whoever knew the old password is out.
