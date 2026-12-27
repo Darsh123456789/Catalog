@@ -84,7 +84,7 @@ export async function POST(request: Request) {
     job.devices.map(async (device) => {
       try {
         await sendNotification(device, JSON.stringify(message), {
-          vapidDetails: { subject: "https://catalog-liart-seven.vercel.app", ...vapid },
+          vapidDetails: { subject: "https://catabooklog.vercel.app", ...vapid },
           TTL: job.kind === "call" ? 40 : 24 * 60 * 60,
           urgency: urgent ? "high" : "normal",
           timeout: 6000,

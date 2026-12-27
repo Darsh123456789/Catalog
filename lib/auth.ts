@@ -102,6 +102,26 @@ export async function sendReset(_: AuthState, form: FormData): Promise<AuthState
   return { error: null, message: "If that email has an account, a link is on its way." };
 }
 
+/**
+ * Opens a link from one of our emails. It waits for a tap, because mail apps open links
+ * ahead of time to scan them, which would use up a link that worked on its own. The
+ * token stands alone, so it doesn't matter which phone or browser asked for it.
+ */
+export async function openEmailLink(token: string, reset: boolean) {
+  const { error } = await createClient().auth.verifyOtp({
+    token_hash: token,
+    type: reset ? "recovery" : "email",
+  });
+  if (error) {
+    return reset
+      ? "That link has expired or was already used."
+      : "That link has expired or was already used. If you've confirmed before, just log in.";
+  }
+  if (!reset) await arrive();
+  location.replace(reset ? "/reset" : "/");
+  return null;
+}
+
 export async function choosePassword(_: AuthState, form: FormData): Promise<AuthState> {
   const password = field(form, "password");
   const problem = await checkPassword(password);
