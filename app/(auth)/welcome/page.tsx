@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { AuthCard } from "@/app/components/AuthCard";
 import { WelcomeForm } from "@/app/components/WelcomeForm";
 import { requireMember } from "@/lib/member";
 
@@ -8,12 +9,11 @@ export const metadata: Metadata = { title: "Welcome" };
 
 export default function WelcomePage() {
   return (
-    <>
-      <h1 className="subtitle mb-5">About you</h1>
+    <AuthCard title="About you">
       <Suspense>
         <Welcome />
       </Suspense>
-    </>
+    </AuthCard>
   );
 }
 

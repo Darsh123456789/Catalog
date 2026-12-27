@@ -5,7 +5,7 @@ import { displayName } from "@/lib/people";
 import { PROFILE_COLUMNS, signPhotos } from "@/lib/posts";
 import type { Catalog, Profile } from "@/types/database";
 
-/** Ordinary catalogs (not passes) you own, ones you've joined, and ones you've been invited to. */
+/** Catalogs and friendship pages (not passes) you own, ones you've joined, and ones you've been invited to. */
 export async function getMyCatalogs(supabase: Supabase, userId: string) {
   const { data: memberships, error } = await supabase
     .from("catalog_members")
@@ -17,13 +17,13 @@ export async function getMyCatalogs(supabase: Supabase, userId: string) {
       .from("catalogs")
       .select(CATALOG_COLUMNS)
       .eq("user_id", userId)
-      .eq("kind", "catalog")
+      .neq("kind", "pass")
       .order("created_at", { ascending: false }),
     supabase
       .from("catalogs")
       .select(CATALOG_COLUMNS)
       .in("id", memberships.map((row) => row.catalog_id))
-      .eq("kind", "catalog")
+      .neq("kind", "pass")
       .order("created_at", { ascending: false }),
   ]);
   if (own.error || shared.error) throw new Error((own.error ?? shared.error)!.message);

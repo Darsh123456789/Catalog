@@ -43,6 +43,7 @@ export function Composer({
   const [newTitle, setNewTitle] = useState("");
   const [status, setStatus] = useState<"idle" | "reading" | "sharing">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [prediction, setPrediction] = useState(false);
   const [round, setRound] = useState(0);
 
   const choices = options.map((option) => option.trim()).filter(Boolean);
@@ -114,6 +115,7 @@ export function Composer({
         catalogId: target,
         photos: kind === "photos" ? photos : [],
         options: kind === "hands" ? choices : [],
+        prediction: kind === "hands" && prediction,
         audience,
         people,
       });
@@ -123,6 +125,7 @@ export function Composer({
       setText("");
       setPhotos([]);
       setOptions(["", "", ""]);
+      setPrediction(false);
       setCatalogId(startIn);
       setNewTitle("");
       setRound((current) => current + 1);
@@ -296,6 +299,15 @@ export function Composer({
               Add a choice
             </button>
           ) : null}
+          <label className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-line">
+            <input
+              type="checkbox"
+              checked={prediction}
+              onChange={(event) => setPrediction(event.target.checked)}
+              className="size-5 shrink-0 accent-ink"
+            />
+            It&apos;s a prediction. I&apos;ll settle it later.
+          </label>
         </div>
       ) : null}
 

@@ -29,6 +29,13 @@ export async function vote(postId: string, optionId: string): Promise<FormState>
   return {};
 }
 
+export async function settle(postId: string, optionId: string): Promise<FormState> {
+  const { supabase } = await requireMember();
+  const { error } = await supabase.rpc("resolve_prediction", { p_post: postId, p_option: optionId });
+  refreshAll();
+  return error ? { error: "It wasn't settled. Try again." } : {};
+}
+
 export async function addComment(_: FormState, form: FormData): Promise<FormState> {
   const { supabase, userId } = await requireMember();
   const body = String(form.get("body") ?? "").trim();

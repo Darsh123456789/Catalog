@@ -36,6 +36,8 @@ type NewPost = {
   catalogId: string | null;
   photos: ReadyPhoto[];
   options?: string[];
+  /** The poll has a right answer that its author will settle later. */
+  prediction?: boolean;
   createdAt?: string;
   audience?: Audience;
   people?: string[];
@@ -71,6 +73,17 @@ export async function uploadPhotos<T>(
 
 export async function publishPost(supabase: SupabaseClient, post: NewPost) {
   return uploadPhotos(supabase, post.userId, post.photos, async (saved) => {
+    if (post.prediction) {
+      const { data, error } = await supabase.rpc("create_prediction", {
+        p_caption: post.caption,
+        p_catalog_id: post.catalogId,
+        p_options: post.options ?? [],
+        p_audience: post.audience ?? "everyone",
+        p_people: post.people ?? [],
+      });
+      if (error) throw error;
+      return data as string;
+    }
     const { data, error } = await supabase.rpc("create_post", {
       p_caption: post.caption,
       p_catalog_id: post.catalogId,

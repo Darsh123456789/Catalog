@@ -5,17 +5,19 @@ import { FriendButton } from "@/app/components/FriendButton";
 import { Icon } from "@/app/components/Icon";
 import { MyPasses } from "@/app/components/MyPasses";
 import { PostGrid } from "@/app/components/PostGrid";
+import { Together } from "@/app/components/Together";
 import { Shelf } from "@/app/components/Shelf";
 import { CATALOG_COLUMNS } from "@/lib/catalog";
 import { getMyCatalogs, getShelf } from "@/lib/catalogs";
 import { requireMember } from "@/lib/member";
+import { monthIn } from "@/lib/months";
 import { displayName, getFriendships } from "@/lib/people";
 import { hydratePosts, POST_COLUMNS, PROFILE_COLUMNS } from "@/lib/posts";
 import type { Catalog, PostRow, Profile, Streak } from "@/types/database";
 
 /** Someone's profile, or your own when there's no username. */
 export async function ProfileView({ username }: { username?: string }) {
-  const { supabase, userId } = await requireMember();
+  const { supabase, userId, settings } = await requireMember();
   const lookup = supabase.from("profiles").select(PROFILE_COLUMNS);
   const { data, error } = await (username === undefined
     ? lookup.eq("id", userId)
@@ -51,7 +53,14 @@ export async function ProfileView({ username }: { username?: string }) {
       }),
     supabase.rpc("get_streak", { person: person.id }),
   ]);
-  const shelf = await getShelf(supabase, userId, [...catalogs.mine, ...catalogs.joined]);
+  const inside = [...catalogs.mine, ...catalogs.joined];
+  const [shelf, { data: scores }, { data: filled }] = await Promise.all([
+    getShelf(supabase, userId, inside.filter((catalog) => catalog.kind === "catalog")),
+    supabase.rpc("guess_score", { person: person.id }),
+    supabase.rpc("pages_filled", { p_people: [person.id] }),
+  ]);
+  const score = (scores as { correct: number; total: number }[] | null)?.[0];
+  const pages = (filled as { filled: number }[] | null)?.[0]?.filled ?? 0;
   const streak = (streaks as Streak[] | null)?.[0];
   const friendship = block ? "blocked" : (friendships.get(person.id) ?? "none");
 
@@ -71,7 +80,16 @@ export async function ProfileView({ username }: { username?: string }) {
             ) : (
               <p className="truncate text-muted">@{person.username}</p>
             )}
-            {streak?.days ? <p className="text-muted">{streak.days}-day streak</p> : null}
+            {streak?.days || score?.total ? (
+              <p className="text-muted">
+                {[
+                  streak?.days ? `${streak.days}-day streak` : "",
+                  score?.total ? `${score.correct} of ${score.total} predictions right` : "",
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </p>
+            ) : null}
           </div>
           {isMe ? (
             <Link
@@ -84,8 +102,18 @@ export async function ProfileView({ username }: { username?: string }) {
           ) : null}
         </div>
         {isMe ? null : (
-          <div className="mt-3">
+          <div className="mt-3 flex flex-wrap gap-2">
             <FriendButton personId={person.id} name={name} friendship={friendship} />
+            {friendship === "friends" ? (
+              <>
+                <Link href={`/pages/${encodeURIComponent(person.username)}`} className="btn btn-main">
+                  Fill a page
+                </Link>
+                <Link href={`/friendship/new?with=${person.id}`} className="btn btn-quiet">
+                  Start a friendship page
+                </Link>
+              </>
+            ) : null}
           </div>
         )}
       </header>
@@ -121,6 +149,14 @@ export async function ProfileView({ username }: { username?: string }) {
         </section>
       ) : null}
 
+      {isMe ? (
+        <Together
+          pages={pages}
+          month={monthIn(settings!.time_zone)}
+          lastMonth={monthIn(settings!.time_zone, -1)}
+          friendships={inside.filter((catalog) => catalog.kind === "friendship")}
+        />
+      ) : null}
       {isMe ? <MyPasses /> : null}
 
       <section aria-label="Cards" className="mt-3.5">

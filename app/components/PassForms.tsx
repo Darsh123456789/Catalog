@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Avatar } from "@/app/components/Avatar";
-import { Icon } from "@/app/components/Icon";
+import { PhotoField, type Chosen } from "@/app/components/PhotoField";
 import { displayName } from "@/lib/people";
-import { errorText, preparePhoto, uploadPhotos, type ReadyPhoto } from "@/lib/photos";
+import { errorText, uploadPhotos } from "@/lib/photos";
 import type { Profile } from "@/types/database";
 import { createClient } from "@/utils/supabase/client";
 
@@ -70,23 +70,12 @@ export function TurnForm({
   passId?: string;
 }) {
   const router = useRouter();
-  const [photo, setPhoto] = useState<(ReadyPhoto & { preview: string }) | null>(null);
+  const [photo, setPhoto] = useState<Chosen | null>(null);
   const [caption, setCaption] = useState("");
   const [title, setTitle] = useState("");
   const [next, setNext] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-
-  async function choose(file: File) {
-    setError(null);
-    try {
-      const ready = await preparePhoto(file);
-      if (photo) URL.revokeObjectURL(photo.preview);
-      setPhoto({ ...ready, preview: URL.createObjectURL(ready.blob) });
-    } catch (caught) {
-      setError(errorText(caught, "That photo couldn't be added."));
-    }
-  }
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -128,27 +117,7 @@ export function TurnForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <label className="relative grid min-h-52 cursor-pointer place-items-center overflow-hidden bg-wash hover:bg-line focus-within:outline-3 focus-within:outline-ink">
-        {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo.preview} alt="Your photo" className="max-h-96 w-full object-contain" />
-        ) : (
-          <span className="flex flex-col items-center gap-2 font-semibold">
-            <Icon name="camera" className="size-10" />
-            Take or choose a photo
-          </span>
-        )}
-        <input
-          type="file"
-          accept="image/*"
-          className="sr-only"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file) void choose(file);
-          }}
-        />
-      </label>
+      <PhotoField photo={photo} onChange={setPhoto} />
       <input
         value={caption}
         onChange={(event) => setCaption(event.target.value)}

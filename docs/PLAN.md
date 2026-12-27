@@ -15,12 +15,15 @@ profile and settings.
    the Camera: take a photo, hand the turn to a friend, who has 24 hours.
    **Design A and audiences (built).** The card-catalog design, light and dark modes,
    pistachio or yellow, and choosing who sees each card.
-4. **Signature.** Missing Pages: friends fill 12 pages in a monthly catalog about
+4. **Signature (built).** Missing Pages: friends fill 12 pages in a monthly catalog about
    you, with no prompts; a page opens when you fill one for a friend. The monthly
    issue: a recap on the 1st.
-5. **Friendship.** Friendship pages, polls that resolve, polish.
+5. **Friendship (built).** Friendship pages, polls that resolve, polish.
 
-Later: video.
+Also built: log in, sign up and password reset, with a login animation that follows the
+chosen look.
+
+Later: video, phone push notifications, a page for reviewing reports.
 
 ## Rules every feature must keep
 
@@ -35,6 +38,8 @@ Later: video.
   Who can see a catalog and when it opens can't be changed later.
 - People left out of a card can't see it, aren't notified, and can't tell they were left
   out. Cards with a chosen audience never appear in Explore.
+- A sealed Missing Page gives away nothing but who filled it. Only the person it is about
+  can show it to others, and either person can remove it.
 - Birth dates are visible only to their owner and can't be changed in the app.
 - Photos are stored privately and re-encoded on upload, which removes location data.
 

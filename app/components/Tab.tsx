@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 const tones = {
   tab: ["text-tab", "bg-tab text-on-tab"],
   seal: ["text-seal", "bg-seal text-white"],
+  quiet: ["text-track", "bg-track text-muted"],
   paper: ["text-paper", "bg-paper text-ink"],
 };
 const sizes = {

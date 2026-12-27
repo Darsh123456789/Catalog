@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/app/components/Icon";
 import { Links, NavLinks } from "@/app/components/Nav";
+import { Splash } from "@/app/components/Splash";
 import { StreakTabs } from "@/app/components/StreakTabs";
 import { Wordmark } from "@/app/components/Wordmark";
 import { getMember } from "@/lib/member";
@@ -19,6 +20,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   );
   return (
     <div className="md:grid md:grid-cols-[88px_minmax(0,1fr)] lg:grid-cols-[200px_minmax(0,1fr)]">
+      <Splash />
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:bg-paper focus:p-3"

@@ -7,6 +7,7 @@ import { MarkRead } from "@/app/components/MarkRead";
 import { Loading, Narrow, PageTitle } from "@/app/components/Page";
 import { PostTimestamp } from "@/app/components/PostTimestamp";
 import { requireMember } from "@/lib/member";
+import { monthIn } from "@/lib/months";
 import { displayName } from "@/lib/people";
 import { PROFILE_COLUMNS } from "@/lib/posts";
 import type { NotificationKind, Profile } from "@/types/database";
@@ -46,11 +47,14 @@ const sentences: Record<NotificationKind, (who: string, catalog: string) => stri
   turn: (who, catalog) => `${who} passed you the camera for ${catalog}. You have 24 hours`,
   turn_missed: (who, catalog) => `${who} missed their turn in ${catalog}. Pass it to someone else?`,
   turn_declined: (who, catalog) => `${who} can't take the camera for ${catalog}. Pass it to someone else?`,
+  page: (who) => `${who} filled one of your Missing Pages`,
+  issue: () => "Your monthly issue is here",
+  resolved: (who) => `${who} settled a prediction you voted on`,
   opened: (_, catalog) => `${catalog} is open. Go look!`,
 };
 
 async function Notifications() {
-  const { supabase } = await requireMember();
+  const { supabase, settings } = await requireMember();
   const { data, error } = await supabase
     .from("notifications")
     .select("id, actor_id, kind, post_id, catalog_id, created_at, read_at")
@@ -87,6 +91,10 @@ async function Notifications() {
           const href =
             row.kind === "request"
               ? "/friends"
+              : row.kind === "page"
+                ? "/pages"
+                : row.kind === "issue"
+                  ? `/issue/${monthIn(settings!.time_zone, -1, new Date(row.created_at))}`
               : row.post_id
                 ? `/post/${row.post_id}`
                 : row.catalog_id
@@ -101,7 +109,7 @@ async function Notifications() {
                   <Avatar person={actor} />
                 ) : (
                   <span className="grid size-[30px] shrink-0 place-items-center rounded-full bg-tab text-on-tab lg:size-8">
-                    <Icon name={row.kind === "opened" ? "lock" : "bell"} className="size-4" />
+                    <Icon name={row.kind === "opened" ? "lock" : row.kind === "issue" ? "issue" : "bell"} className="size-4" />
                   </span>
                 )}
                 <span className="min-w-0 flex-1 leading-snug">

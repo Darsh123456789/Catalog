@@ -5,6 +5,7 @@ import { Avatar } from "@/app/components/Avatar";
 import { ConfirmButton, Invitation } from "@/app/components/CatalogForms";
 import { Countdown } from "@/app/components/Countdown";
 import { Icon } from "@/app/components/Icon";
+import { PersonRow } from "@/app/components/PersonRow";
 import { Loading } from "@/app/components/Page";
 import { PostList } from "@/app/components/PostCard";
 import { PostTimestamp } from "@/app/components/PostTimestamp";
@@ -12,7 +13,7 @@ import { Tab } from "@/app/components/Tab";
 import { CATALOG_COLUMNS, isSealed } from "@/lib/catalog";
 import { isUuid } from "@/lib/ids";
 import { requireMember } from "@/lib/member";
-import { displayName } from "@/lib/people";
+import { displayName, getFriendships } from "@/lib/people";
 import { hydratePosts, POST_COLUMNS, PROFILE_COLUMNS } from "@/lib/posts";
 import type { Catalog, PostRow, Profile } from "@/types/database";
 
@@ -57,6 +58,7 @@ async function CatalogView({
 
   const mine = members.data.find((member) => member.user_id === userId)?.status;
   const isOwner = catalog.user_id === userId;
+  const friendship = catalog.kind === "friendship";
   const canAdd = isOwner || mine === "joined";
   const joined = members.data.filter((member) => member.status === "joined").map((m) => m.user_id);
   const { data: profiles } = await supabase
@@ -97,9 +99,10 @@ async function CatalogView({
           </ul>
           <p className="min-w-0 flex-1 text-muted">
             {joined.length
-              ? `${joined.length + 1} people add to this`
-              : `Kept by ${isOwner ? "you" : owner ? displayName(owner) : "a friend"}`}
-            {catalog.is_private ? ". Only people invited can see it." : ""}
+              ? `${joined.length + 1} people add to this.`
+              : `Kept by ${isOwner ? "you" : owner ? displayName(owner) : "a friend"}.`}
+            {friendship ? " A friendship page." : ""}
+            {catalog.is_private ? " Only people invited can see it." : ""}
           </p>
         </div>
         {mine === "invited" ? (
@@ -110,9 +113,9 @@ async function CatalogView({
             <Link href={`/create?catalog=${id}`} className="btn btn-main">
               Add a card
             </Link>
-            {isOwner ? (
+            {isOwner || friendship ? (
               <Link href={`/catalog/${id}/manage`} className="btn btn-quiet">
-                Invite and edit
+                {isOwner ? "Invite and edit" : "Invite friends"}
               </Link>
             ) : null}
           </div>
@@ -145,6 +148,10 @@ async function CatalogView({
         </section>
       ) : null}
 
+      {friendship && canAdd ? (
+        <NewFaces people={contributors.filter((person) => person.id !== userId)} />
+      ) : null}
+
       {posts.length ? (
         <>
           {sealed ? (
@@ -160,13 +167,33 @@ async function CatalogView({
         <div className="mx-auto mt-6 max-w-2xl px-3 lg:max-w-[1280px]">
           <ConfirmButton
             kind="leave"
-            label="Leave catalog"
-            question="Leave this catalog? What you've added stays in it unless you delete it."
+            label="Leave"
+            question="Leave this one? What you've added stays in it unless you delete it."
             catalogId={id}
             userId={userId}
           />
         </div>
       ) : null}
     </>
+  );
+}
+
+/** People on a friendship page whom you aren't friends with yet. */
+async function NewFaces({ people }: { people: Profile[] }) {
+  const { supabase, userId } = await requireMember();
+  const friendships = await getFriendships(supabase, userId);
+  const strangers = people.filter((person) => friendships.get(person.id) !== "friends");
+  if (!strangers.length) return null;
+  return (
+    <section className="mx-auto mb-4 max-w-2xl px-3 lg:max-w-[1280px]">
+      <h2 className="subtitle">Friends of friends here</h2>
+      <ul className="lg:grid lg:grid-cols-2 lg:gap-x-6">
+        {strangers.map((person) => (
+          <li key={person.id}>
+            <PersonRow person={person} friendship={friendships.get(person.id) ?? "none"} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -13,6 +13,10 @@ const paths = {
   flame: "M12 21c-3.900 0-6.500-2.500-6.500-6 0-4.500 4.500-6 4-11.500 4 1.500 5 4.500 4.800 7 .9-.5 1.500-1.300 1.700-2.300 1.700 1.700 2.500 4 2.500 6.300C18.500 18.500 15.900 21 12 21z",
   bell: "M5.500 17V10.500a6.500 6.500 0 0 1 13 0V17l1.500 1.500H4zM10 21h4",
   lock: "M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3",
+  check: "M5 12.500l4.500 4.500L19 7",
+  page: "M6 3.500h12v17H6zM9 8h6M9 12h6",
+  issue: "M4 5.500c3-1 5.500-.5 8 1.500 2.500-2 5-2.500 8-1.500v13c-3-1-5.500-.5-8 1.500-2.500-2-5-2.500-8-1.500zM12 7v13",
+  pair: "M8.500 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM15.500 20a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11.500 10.500l1 3",
   left: "M15 5l-7 7 7 7",
   right: "M9 5l7 7-7 7",
   close: "M6 6l12 12M18 6 6 18",
@@ -32,7 +36,7 @@ export function Icon({
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className={`shrink-0 ${className}`}
+      className={`shrink-0 transition-[fill] duration-200 ${className}`}
       fill={filled ? "var(--tab)" : "none"}
       stroke="currentColor"
       strokeWidth={name === "more" ? 2.6 : 1.4}

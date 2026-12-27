@@ -103,7 +103,15 @@
     @apply text-[19px] font-normal leading-tight tracking-[-0.015em];
   }
   .btn {
+    /* Buttons give slightly under a finger. */
+    transition:
+      background-color 0.15s,
+      opacity 0.15s,
+      transform 0.12s ease-out;
     @apply inline-flex min-h-11 items-center justify-center gap-2 px-3.5 font-medium disabled:opacity-50;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.98);
   }
   .btn-main {
     @apply bg-tab text-on-tab hover:bg-tab-deep;
@@ -165,6 +173,122 @@
   .card-in > * {
     min-height: 0;
     overflow: hidden;
+  }
+}
+
+/* Pages ease in. Opacity only, so nothing jumps while it loads. */
+.page-in {
+  animation: fade-in 0.2s ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A Missing Page being opened: the photo is drawn up out of its sleeve. */
+.unseal {
+  animation: unseal 0.6s var(--ease-drawer);
+}
+@keyframes unseal {
+  from {
+    clip-path: inset(100% 0 0 0);
+    transform: translateY(12%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* The drawer behind log in and sign up. Dividers settle front to back. */
+.divider {
+  position: relative;
+  animation: divider-in 0.5s calc(var(--i) * 60ms) var(--ease-drawer) backwards;
+}
+.divider-card {
+  position: absolute;
+  inset: auto 0 0;
+  border-bottom: 1px solid var(--rule);
+}
+.drawer .divider + .divider {
+  margin-top: 6px;
+}
+@keyframes divider-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/*
+ * After logging in, "Catalog" arrives.
+ *   Pistachio: letters rise from behind the edge of the tab.
+ *   Yellow:    letters are dealt from above, like cards, and settle straight.
+ *   Light:     the tab grows up out of its line.
+ *   Dark:      the tab is already there, unlit, and its color comes on.
+ */
+.splash {
+  display: none;
+}
+.splash[data-play] {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  background: var(--paper);
+  pointer-events: none;
+  animation: fade-out 0.35s 1.3s ease-in forwards;
+}
+.splash-line {
+  width: min(24rem, 80vw);
+  border-top: 2px solid var(--tab);
+  animation: line-in 0.5s var(--ease-drawer) backwards;
+}
+.splash-tab {
+  transform-origin: bottom;
+  animation: tab-up 0.45s 0.1s var(--ease-drawer) backwards;
+}
+.splash-letter {
+  display: inline-block;
+  animation: letter-rise 0.5s calc(0.35s + var(--i) * 45ms) var(--ease-drawer) backwards;
+}
+:root[data-accent="yellow"] .splash-letter {
+  animation-name: letter-deal;
+}
+:root[data-theme="dark"] .splash-tab {
+  animation: tab-lit 0.7s 0.1s ease-out backwards;
+}
+@keyframes line-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes tab-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes tab-lit {
+  from {
+    filter: grayscale(1) brightness(0.28);
+  }
+}
+@keyframes letter-rise {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes letter-deal {
+  from {
+    opacity: 0;
+    transform: translate(-0.12em, -45%) rotate(-9deg);
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
   }
 }
 

@@ -13,7 +13,7 @@ export type Catalog = {
   description: string | null;
   is_private: boolean;
   opens_at: string | null;
-  kind: "catalog" | "pass";
+  kind: "catalog" | "pass" | "friendship";
 };
 
 export type Pass = {
@@ -38,7 +38,10 @@ export type NotificationKind =
   | "opened"
   | "turn"
   | "turn_missed"
-  | "turn_declined";
+  | "turn_declined"
+  | "page"
+  | "issue"
+  | "resolved";
 
 export type PostRow = {
   id: string;
@@ -54,6 +57,8 @@ export type Photo = { url: string; width: number | null; height: number | null }
 export type Poll = {
   options: { id: string; label: string; votes: number }[];
   myVote: string | null;
+  /** Set when the poll has a right answer. `answer` is null until its author settles it. */
+  prediction: { answer: string | null } | null;
 };
 
 export type FeedPost = {
@@ -99,3 +104,29 @@ export type ExplorePerson = {
 
 export type Friendship = "none" | "sent" | "received" | "friends" | "blocked";
 export type FormState = { error?: string; saved?: boolean };
+
+export type MissingPage = {
+  id: string;
+  author_id: string;
+  created_at: string;
+  is_open: boolean;
+  shared: boolean;
+  path: string | null;
+  width: number | null;
+  height: number | null;
+  caption: string | null;
+};
+
+export type Issue = {
+  ready: boolean;
+  cards: number;
+  photos: number;
+  nods: number;
+  notes: number;
+  streak: number;
+  pages: number;
+  filled: number;
+  closest: string | null;
+  busiest: number | null;
+  top: string[];
+};
