@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { report, type ReportKind } from "@/app/actions/reports";
 import { Sheet } from "@/app/components/Sheet";
 import { REASONS } from "@/lib/reports";
@@ -12,6 +13,11 @@ export function ReportForm({ kind, id, onDone }: { kind: ReportKind; id: string;
   const [error, setError] = useState<string>();
   const [sent, setSent] = useState(false);
   const [pending, start] = useTransition();
+  const router = useRouter();
+  // Once the sheet closes, the card they reported leaves the page.
+  useEffect(() => {
+    if (sent) return () => router.refresh();
+  }, [sent, router]);
   if (sent) {
     return (
       <div role="status" className="px-3 py-5">

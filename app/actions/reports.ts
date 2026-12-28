@@ -22,7 +22,8 @@ export async function report(
   if (error) return { error: "The report didn't send. Try again." };
   // You shouldn't have to keep looking at something you reported.
   if (kind === "card") await supabase.from("hidden_posts").insert({ post_id: id, user_id: userId });
-  revalidatePath("/", "layout");
+  // The page refreshes when the sheet closes: doing it here would take the card away,
+  // and the thank-you with it.
   return { saved: true };
 }
 
