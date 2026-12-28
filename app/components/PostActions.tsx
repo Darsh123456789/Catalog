@@ -1,15 +1,16 @@
 "use client";
 
-import { useOptimistic, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { react, settle, vote } from "@/app/actions/posts";
 import { Icon } from "@/app/components/Icon";
 import { ReactButton, ReactionCount } from "@/app/components/Reactions";
 import { Sheet } from "@/app/components/Sheet";
+import { useKept } from "@/lib/useKept";
 import type { FeedPost, Poll } from "@/types/database";
 
 /** The reaction button and how many there are so far. */
 export function React({ post, words = false }: { post: FeedPost; words?: boolean }) {
-  const [mine, setMine] = useOptimistic(post.myReaction);
+  const [mine, setMine] = useKept(post.myReaction);
   const [, start] = useTransition();
   // Yours changes at once, before the server has answered.
   const me = post.reactions.find((reaction) => reaction.person?.id === post.viewer);
@@ -21,8 +22,9 @@ export function React({ post, words = false }: { post: FeedPost; words?: boolean
         mine={mine}
         onReact={(kind) =>
           start(async () => {
+            const before = mine;
             setMine(kind);
-            await react(post.id, kind);
+            if ((await react(post.id, kind)).error) setMine(before);
           })
         }
       />
@@ -41,7 +43,7 @@ export function Hands({
   poll: Poll;
   isMine: boolean;
 }) {
-  const [mine, setMine] = useOptimistic(poll.myVote);
+  const [mine, setMine] = useKept(poll.myVote);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string>();
   const sheet = useRef<HTMLDialogElement>(null);
@@ -75,8 +77,11 @@ export function Hands({
                 onClick={() => {
                   if (on) return;
                   start(async () => {
+                    const before = mine;
                     setMine(option.id);
-                    setError((await vote(postId, option.id)).error);
+                    const result = await vote(postId, option.id);
+                    setError(result.error);
+                    if (result.error) setMine(before);
                   });
                 }}
                 className={`flex min-h-11 w-full flex-col justify-center gap-1.5 py-1.5 text-left lg:min-h-12 ${

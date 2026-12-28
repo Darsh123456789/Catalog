@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Icon } from "@/app/components/Icon";
 import { errorText, preparePhoto, type ReadyPhoto } from "@/lib/photos";
+import { isVideoFile, prepareVideo } from "@/lib/video";
 
 export type Chosen = ReadyPhoto & { preview: string };
 
@@ -10,29 +11,52 @@ export type Chosen = ReadyPhoto & { preview: string };
 export function PhotoButton({
   onChoose,
   onError,
+  videos = false,
 }: {
   onChoose: (photo: Chosen) => void;
   onError: (message: string | undefined) => void;
+  videos?: boolean;
 }) {
+  const [done, setDone] = useState<number>();
+  async function choose(file: File) {
+    onError(undefined);
+    try {
+      if (videos && isVideoFile(file)) {
+        setDone(0);
+        const { ready, note } = await prepareVideo(file, setDone);
+        onChoose({ ...ready, preview: URL.createObjectURL(ready.blob) });
+        onError(note);
+      } else {
+        const ready = await preparePhoto(file);
+        onChoose({ ...ready, preview: URL.createObjectURL(ready.blob) });
+      }
+    } catch (caught) {
+      onError(errorText(caught, "That couldn't be added."));
+    }
+    setDone(undefined);
+  }
   return (
-    <label className="grid size-11 shrink-0 cursor-pointer place-items-center hover:bg-wash focus-within:outline-2 focus-within:outline-ink">
-      <Icon name="camera" className="size-[22px]" />
-      <span className="sr-only">Add a photo</span>
+    <label
+      aria-busy={done !== undefined}
+      className="grid size-11 shrink-0 cursor-pointer place-items-center hover:bg-wash focus-within:outline-2 focus-within:outline-ink"
+    >
+      {done === undefined ? (
+        <Icon name="camera" className="size-[22px]" />
+      ) : (
+        <span role="status" className="text-[12px] tabular-nums">
+          {Math.round(done * 100)}%
+        </span>
+      )}
+      <span className="sr-only">{videos ? "Add a photo or video" : "Add a photo"}</span>
       <input
         type="file"
-        accept="image/*"
+        accept={videos ? "image/*,video/*" : "image/*"}
         className="sr-only"
-        onChange={async (event) => {
+        disabled={done !== undefined}
+        onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
-          if (!file) return;
-          try {
-            const ready = await preparePhoto(file);
-            onChoose({ ...ready, preview: URL.createObjectURL(ready.blob) });
-            onError(undefined);
-          } catch (caught) {
-            onError(errorText(caught, "That photo couldn't be added."));
-          }
+          if (file) void choose(file);
         }}
       />
     </label>

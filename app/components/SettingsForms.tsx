@@ -6,10 +6,10 @@ import { saveProfile, setStreakTarget, setSwitch, type SwitchName } from "@/app/
 import { keepValues } from "@/lib/forms";
 import { Avatar } from "@/app/components/Avatar";
 import { errorText, preparePhoto } from "@/lib/photos";
-import type { Profile } from "@/types/database";
+import type { FullProfile, Profile } from "@/types/database";
 import { createClient } from "@/utils/supabase/client";
 
-export function ProfileForm({ person }: { person: Profile }) {
+export function ProfileForm({ person }: { person: FullProfile }) {
   const [state, action, pending] = useActionState(saveProfile, {});
   return (
     <form action={action} onSubmit={keepValues(action)} className="flex flex-col gap-4">
@@ -22,8 +22,16 @@ export function ProfileForm({ person }: { person: Profile }) {
         <input name="username" key={person.username} defaultValue={person.username} required minLength={3} maxLength={30} autoCapitalize="none" autoComplete="off" className="field" />
       </label>
       <label className="flex flex-col gap-1.5">
+        <span className="font-medium">Right now</span>
+        <input name="now" key={person.now_line} defaultValue={person.now_line ?? ""} maxLength={80} placeholder="Studying for finals" autoComplete="off" className="field" />
+      </label>
+      <label className="flex flex-col gap-1.5">
         <span className="font-medium">Bio</span>
         <textarea name="bio" key={person.bio} defaultValue={person.bio ?? ""} rows={3} maxLength={200} className="field" />
+      </label>
+      <label className="flex flex-col gap-1.5">
+        <span className="font-medium">Link</span>
+        <input name="link" key={person.link} defaultValue={person.link ?? ""} maxLength={200} inputMode="url" autoCapitalize="none" placeholder="example.com" autoComplete="off" className="field" />
       </label>
       <div className="flex items-center gap-3">
         <button type="submit" disabled={pending} className="btn btn-main">
@@ -90,9 +98,78 @@ export function AvatarPicker({ person }: { person: Profile }) {
   );
 }
 
+/** The wide photo across the top of your profile. */
+export function CoverPicker({ person }: { person: FullProfile }) {
+  const router = useRouter();
+  const [message, setMessage] = useState<string>();
+  const [pending, start] = useTransition();
+
+  function save(file: File | null) {
+    start(async () => {
+      const supabase = createClient();
+      const bucket = supabase.storage.from("avatars");
+      try {
+        let url: string | null = null;
+        if (file) {
+          const { blob } = await preparePhoto(file, 1500);
+          const path = `${person.id}/${crypto.randomUUID()}.jpg`;
+          const uploaded = await bucket.upload(path, blob, { contentType: "image/jpeg" });
+          if (uploaded.error) throw new Error("That photo didn't upload. Try a smaller one.");
+          url = bucket.getPublicUrl(path).data.publicUrl;
+        }
+        const { error } = await supabase.from("profiles").update({ cover_url: url }).eq("id", person.id);
+        if (error) throw new Error("Your cover didn't change. Try again.");
+        const old = person.cover_url?.split("/avatars/")[1];
+        if (old) await bucket.remove([old]);
+        setMessage(undefined);
+        router.refresh();
+      } catch (caught) {
+        setMessage(errorText(caught, "That photo didn't upload. Try again."));
+      }
+    });
+  }
+
+  return (
+    <div className="mb-5">
+      <div className="relative h-32 bg-tab md:h-40">
+        {person.cover_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={person.cover_url} alt="Your cover" className="size-full object-cover" />
+        ) : null}
+        <div className="absolute bottom-0 left-0 flex">
+          <label className="btn cursor-pointer bg-paper hover:bg-wash focus-within:outline-2 focus-within:outline-ink">
+            {pending ? "Saving…" : person.cover_url ? "Change cover" : "Add a cover photo"}
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              disabled={pending}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) save(file);
+              }}
+            />
+          </label>
+          {person.cover_url ? (
+            <button type="button" disabled={pending} className="btn border-l border-line bg-paper hover:bg-wash" onClick={() => save(null)}>
+              Remove
+            </button>
+          ) : null}
+        </div>
+      </div>
+      {message ? (
+        <p role="alert" className="mt-1 text-alert">
+          {message}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 const tiers = [
-  { target: 1, name: "Easy" },
-  { target: 3, name: "Standard" },
+  { target: 1, name: "Standard" },
+  { target: 3, name: "Keen" },
   { target: 5, name: "All in" },
 ];
 

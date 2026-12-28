@@ -5,7 +5,7 @@ import type { Friendship, Profile } from "@/types/database";
 export async function getFriendships(supabase: Supabase, userId: string) {
   const { data, error } = await supabase
     .from("connections")
-    .select("requester_id, addressee_id, status")
+    .select("requester_id, addressee_id, status, agreed")
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return new Map<string, Friendship>(
@@ -13,7 +13,15 @@ export async function getFriendships(supabase: Supabase, userId: string) {
       const sentByMe = row.requester_id === userId;
       return [
         sentByMe ? row.addressee_id : row.requester_id,
-        row.status === "accepted" ? "friends" : sentByMe ? "sent" : "received",
+        row.status === "accepted"
+          ? "friends"
+          : sentByMe
+            ? row.agreed
+              ? "added"
+              : "asked"
+            : row.agreed
+              ? "received"
+              : "requested",
       ];
     }),
   );

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { BoothList } from "@/app/components/BoothList";
 import { Icon } from "@/app/components/Icon";
 import { Loading, Narrow } from "@/app/components/Page";
-import { PushNudge } from "@/app/components/PushSwitch";
+import { PushAsk } from "@/app/components/PushSwitch";
 import { getBooths } from "@/lib/booth";
 import { requireMember } from "@/lib/member";
 
@@ -20,7 +20,7 @@ export default function BoothPage() {
           New
         </Link>
       </header>
-      <PushNudge />
+      <PushAsk />
       <Suspense fallback={<Loading />}>
         <Booths />
       </Suspense>

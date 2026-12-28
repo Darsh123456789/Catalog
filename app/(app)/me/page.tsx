@@ -5,10 +5,14 @@ import { ProfileView } from "@/app/components/ProfileView";
 
 export const metadata: Metadata = { title: "You" };
 
-export default function MePage() {
+export default function MePage({ searchParams }: PageProps<"/me">) {
   return (
     <Suspense fallback={<Loading />}>
-      <ProfileView />
+      <Me searchParams={searchParams} />
     </Suspense>
   );
+}
+
+async function Me({ searchParams }: Pick<PageProps<"/me">, "searchParams">) {
+  return <ProfileView show={(await searchParams).show} />;
 }

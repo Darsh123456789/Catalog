@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Regulars" };
 export default function FriendsPage({ searchParams }: PageProps<"/friends">) {
   return (
     <Narrow>
-      <PageTitle note="Friends who said yes. You see each other's cards.">Your regulars</PageTitle>
+      <PageTitle note="You've added each other, so you see each other's cards.">Your regulars</PageTitle>
       <Suspense fallback={<Loading />}>
         <FriendsView searchParams={searchParams} />
       </Suspense>
@@ -72,27 +72,51 @@ async function FriendsView({ searchParams }: { searchParams: PageProps<"/friends
           empty={`No one found for "${term}". Check the spelling, or ask for their username.`}
         />
       ) : null}
-      <People title="Asked to be friends" people={group("received")} friendships={friendships} />
+      <People
+        title="Waiting for your yes"
+        note="You've asked to be asked first. They don't share with you until you answer."
+        people={group("requested")}
+        friendships={friendships}
+      />
+      <People
+        title="Added you"
+        note="You can see their cards. They can't see yours until you add them back."
+        people={group("received")}
+        friendships={friendships}
+      />
       <People
         title={friends.length ? undefined : "Nobody here yet"}
         people={friends}
         activity={activity}
         friendships={friendships}
-        empty="Search for someone you know. When they accept, they're one of your regulars and you see each other's cards."
+        empty="Search for someone you know and add them. They see your cards right away, and you see theirs when they add you back."
       />
-      <People title="Waiting for an answer" people={group("sent")} friendships={friendships} />
+      <People
+        title="You added"
+        note="They can see your cards. You'll see theirs when they add you back."
+        people={group("added")}
+        friendships={friendships}
+      />
+      <People
+        title="Asked"
+        note="They see your cards once they say yes."
+        people={group("asked")}
+        friendships={friendships}
+      />
     </div>
   );
 }
 
 function People({
   title,
+  note,
   people,
   friendships,
   activity,
   empty,
 }: {
   title?: string;
+  note?: string;
   people: Profile[];
   activity?: Map<string, { text: string; at: string }>;
   friendships: Map<string, Friendship>;
@@ -101,7 +125,8 @@ function People({
   if (!people.length && !empty) return null;
   return (
     <section>
-      {title ? <h2 className="subtitle mb-1">{title}</h2> : <h2 className="sr-only">Regulars</h2>}
+      {title ? <h2 className="subtitle">{title}</h2> : <h2 className="sr-only">Regulars</h2>}
+      {note ? <p className="mb-1 text-muted">{note}</p> : null}
       {people.length ? (
         <ul className="flex flex-col">
           {people.map((person) => {

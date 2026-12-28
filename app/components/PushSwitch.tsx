@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
+import { Icon } from "@/app/components/Icon";
 import { buzz, hapticsOn, setHaptics } from "@/lib/haptics";
 import { getPushState, turnOffPush, turnOnPush, type PushState } from "@/lib/push";
 
@@ -65,14 +65,60 @@ export function PushSwitch() {
   );
 }
 
-/** One line on the Booth, only for people who haven't decided yet. */
-export function PushNudge() {
-  const [state] = usePushState();
+const LATER = "catalog-push-later";
+
+/**
+ * Every kind of notification starts out on, but only a tap from you makes a phone allow
+ * them. So this asks once, in one tap, and leaves you alone for a month if you say no.
+ */
+export function PushAsk() {
+  const [state, setState] = useState<PushState>("loading");
+  const [pending, start] = useTransition();
+  useEffect(() => {
+    let gone = false;
+    async function look() {
+      try {
+        if (Number(localStorage.getItem(LATER) ?? 0) > Date.now()) return;
+      } catch {}
+      const now = await getPushState();
+      if (now !== "off" && now !== "install") return;
+      const { key } = (await fetch("/api/push").then((response) => response.json())) as { key: string | null };
+      if (key && !gone) setState(now);
+    }
+    look().catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, []);
   if (state !== "off" && state !== "install") return null;
+  const later = () => {
+    try {
+      localStorage.setItem(LATER, String(Date.now() + 30 * 86_400_000));
+    } catch {}
+    setState("loading");
+  };
   return (
-    <Link href="/settings#phone" className="mx-3 mb-2 block bg-wash px-3 py-2.5 hover:bg-track">
-      Get told when someone writes or calls. <span className="font-medium underline">Turn on notifications</span>
-    </Link>
+    <section aria-label="Notifications" className="mx-auto mb-3 flex max-w-2xl items-center gap-3 bg-wash px-3 py-3">
+      <Icon name="bell" />
+      <p className="min-w-0 flex-1">
+        {state === "install"
+          ? "To get notifications on iPhone, tap Share, then Add to Home Screen, and open Catalog from there."
+          : "Know when friends post, write or call."}
+      </p>
+      {state === "off" ? (
+        <button
+          type="button"
+          disabled={pending}
+          className="btn btn-main"
+          onClick={() => start(async () => setState(await turnOnPush().catch(() => "loading" as const)))}
+        >
+          Turn on
+        </button>
+      ) : null}
+      <button type="button" aria-label="Not now" onClick={later} className="grid size-11 shrink-0 place-items-center hover:bg-track">
+        <Icon name="close" className="size-4" />
+      </button>
+    </section>
   );
 }
 

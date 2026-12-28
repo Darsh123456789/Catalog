@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { addToBooth, leaveBooth, muteBooth, nameBooth } from "@/app/actions/booth";
+import { Icon } from "@/app/components/Icon";
+import { PostTimestamp } from "@/app/components/PostTimestamp";
 import { FriendChecks } from "@/app/components/FriendChecks";
 import { Confirm, MenuButton, Row } from "@/app/components/MenuParts";
 import { PersonLink } from "@/app/components/PersonRow";
@@ -11,9 +13,11 @@ import { getSlips, gist, type Booth, type Slip } from "@/lib/booth";
 import type { FormState, Profile } from "@/types/database";
 import { createClient } from "@/utils/supabase/client";
 
-type View = "menu" | "carved" | "people" | "add" | "name" | "leave";
+type View = "menu" | "search" | "media" | "carved" | "people" | "add" | "name" | "leave";
 const labels: Record<View, string> = {
   menu: "This booth",
+  search: "Search",
+  media: "Photos and videos",
   carved: "Carved in the table",
   people: "Who's here",
   add: "Add people",
@@ -25,16 +29,19 @@ export function BoothMenu({
   booth,
   friends,
   nameOf,
+  onJump,
 }: {
   booth: Booth;
   friends: Profile[];
   nameOf: (id: string) => string;
+  onJump: (slip: Slip) => void;
 }) {
   const sheet = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>("menu");
   const [carved, setCarved] = useState<Slip[]>();
+  const [found, setFound] = useState<Slip[]>();
   const [picked, setPicked] = useState<string[]>([]);
   const [title, setTitle] = useState(booth.title ?? "");
   const [error, setError] = useState<string>();
@@ -67,6 +74,7 @@ export function BoothMenu({
           setError(undefined);
           setPicked([]);
           setCarved(undefined);
+          setFound(undefined);
         }}
       >
         {error ? (
@@ -74,7 +82,73 @@ export function BoothMenu({
             {error}
           </p>
         ) : null}
-        {!open ? null : view === "carved" ? (
+        {!open ? null : view === "search" ? (
+          <div className="flex min-h-[50dvh] flex-col px-3 py-3">
+            <form
+              role="search"
+              className="flex gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const words = String(new FormData(event.currentTarget).get("words")).trim();
+                if (words.length < 2) return setError("Type at least two letters.");
+                setError(undefined);
+                getSlips(createClient(), booth.id, { words }).then(setFound, () => setError("Search didn't work. Try again."));
+              }}
+            >
+              <input type="search" name="words" autoFocus maxLength={80} aria-label="Search this booth" placeholder="Search this booth" className="field" />
+              <button type="submit" className="btn btn-main">
+                Search
+              </button>
+            </form>
+            <ul className="mt-2 overflow-y-auto">
+              {found?.length === 0 ? <li className="py-3 text-muted">Nothing here says that.</li> : null}
+              {found?.toReversed().map((slip) => (
+                <li key={slip.id}>
+                  <button
+                    type="button"
+                    className="block w-full border-b border-line py-2.5 text-left hover:bg-wash"
+                    onClick={() => {
+                      sheet.current?.close();
+                      onJump(slip);
+                    }}
+                  >
+                    <span className="flex justify-between gap-3 text-[12.5px] text-muted">
+                      {nameOf(slip.userId)}
+                      <PostTimestamp iso={slip.createdAt} />
+                    </span>
+                    <span className="line-clamp-2 break-words">{slip.body}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : view === "media" ? (
+          <div className="min-h-40 overflow-y-auto">
+            {found === undefined ? <p className="px-3 py-4 text-muted">Loading…</p> : null}
+            {found?.length === 0 ? <p className="px-3 py-4 text-muted">No photos or videos in here yet.</p> : null}
+            <ul className="grid grid-cols-3 gap-0.5">
+              {found?.toReversed().map((slip) => (
+                <li key={slip.id}>
+                  <button
+                    type="button"
+                    aria-label={`${slip.photo?.video ? "Video" : "Photo"} from ${nameOf(slip.userId)}`}
+                    className="relative block aspect-square w-full bg-wash hover:opacity-85"
+                    onClick={() => {
+                      sheet.current?.close();
+                      onJump(slip);
+                    }}
+                  >
+                    {slip.photo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={slip.photo.url} alt="" loading="lazy" className="size-full object-cover" />
+                    ) : null}
+                    {slip.photo?.video ? <Icon name="play" className="absolute bottom-0 left-0 size-6 bg-paper p-1.5" /> : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : view === "carved" ? (
           <ul className="min-h-40 overflow-y-auto px-3 py-2">
             {carved === undefined ? <li className="py-2 text-muted">Loading…</li> : null}
             {carved?.length === 0 ? (
@@ -138,6 +212,15 @@ export function BoothMenu({
           />
         ) : (
           <>
+            <Row onClick={() => setView("search")}>Search</Row>
+            <Row
+              onClick={() => {
+                setView("media");
+                getSlips(createClient(), booth.id, { media: true }).then(setFound, () => setFound([]));
+              }}
+            >
+              Photos and videos
+            </Row>
             <Row
               onClick={() => {
                 setView("carved");

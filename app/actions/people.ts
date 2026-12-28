@@ -7,29 +7,39 @@ import type { FormState } from "@/types/database";
 const refreshAll = () => revalidatePath("/", "layout");
 const FAILED = "That didn't work. Try again.";
 
-export async function sendRequest(personId: string): Promise<FormState> {
+/** They see your cards from now on. You see theirs once they add you back. */
+export async function addPerson(personId: string): Promise<FormState> {
   const { supabase, userId } = await requireMember();
   const { error } = await supabase
     .from("connections")
     .insert({ requester_id: userId, addressee_id: personId });
+  // 23505: they added you first, so this makes it both ways.
+  if (error?.code === "23505") return addBack(personId);
   refreshAll();
-  // 23505: one of you already asked. The refreshed page shows where it stands.
-  if (error && error.code !== "23505") return { error: "You can't send this person a request." };
-  return {};
+  return error ? { error: "You can't add this person." } : {};
 }
 
-export async function acceptRequest(personId: string): Promise<FormState> {
+export async function addBack(personId: string): Promise<FormState> {
   const { supabase, userId } = await requireMember();
   const { error } = await supabase
     .from("connections")
     .update({ status: "accepted" })
     .eq("requester_id", personId)
-    .eq("addressee_id", userId);
+    .eq("addressee_id", userId)
+    .eq("status", "pending");
   refreshAll();
   return error ? { error: FAILED } : {};
 }
 
-/** Declines, cancels or unfriends, depending on where things stand. */
+/** Says yes to someone who asked, without adding them back. */
+export async function letIn(personId: string): Promise<FormState> {
+  const { supabase } = await requireMember();
+  const { error } = await supabase.rpc("let_in", { p_person: personId });
+  refreshAll();
+  return error ? { error: FAILED } : {};
+}
+
+/** Declines, takes back or unfriends, depending on where things stand. */
 export async function endConnection(personId: string): Promise<FormState> {
   const { supabase, userId } = await requireMember();
   const [sent, received] = await Promise.all([

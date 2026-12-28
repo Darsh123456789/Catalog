@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { setBlocked, setQuiet } from "@/app/actions/people";
-import { deletePost, hideCard, keepCard, setCard } from "@/app/actions/posts";
+import { answerWith, deletePost, hideCard, keepCard, setCard } from "@/app/actions/posts";
 import { Confirm, CopyLink, MenuButton, Row } from "@/app/components/MenuParts";
+import { NoteSettings } from "@/app/components/NoteSettings";
 import { ReportForm } from "@/app/components/Report";
 import { SendTo } from "@/app/components/SendTo";
 import { Sheet } from "@/app/components/Sheet";
@@ -12,13 +13,14 @@ import { buzz } from "@/lib/haptics";
 import { displayName } from "@/lib/people";
 import type { FeedPost, FormState } from "@/types/database";
 
-type View = "menu" | "delete" | "block" | "report" | "send";
+type View = "menu" | "delete" | "block" | "report" | "send" | "notes";
 const labels: Record<View, string> = {
   menu: "This card",
   delete: "This card",
   block: "This card",
   report: "Report",
   send: "Send to a Booth",
+  notes: "Notes on this card",
 };
 
 export function PostMenu({ post }: { post: FeedPost }) {
@@ -82,6 +84,8 @@ export function PostMenu({ post }: { post: FeedPost }) {
           />
         ) : view === "report" ? (
           <ReportForm kind="card" id={post.id} onDone={() => sheet.current?.close()} />
+        ) : view === "notes" ? (
+          <NoteSettings post={post} onDone={() => sheet.current?.close()} />
         ) : view === "send" ? (
           <SendTo postId={post.id} />
         ) : (
@@ -96,9 +100,7 @@ export function PostMenu({ post }: { post: FeedPost }) {
                 <Row disabled={pending} onClick={run(() => setCard(post.id, { pinned: !post.pinned }))}>
                   {post.pinned ? "Unpin from your profile" : "Pin to your profile"}
                 </Row>
-                <Row disabled={pending} onClick={run(() => setCard(post.id, { notes_off: !post.notesOff }))}>
-                  {post.notesOff ? "Turn notes back on" : "Turn off notes"}
-                </Row>
+                <Row onClick={() => setView("notes")}>Notes: who can write, reply and like</Row>
                 <Row href={`/post/${post.id}/edit`}>Edit card, or change who sees it</Row>
                 <Row alert onClick={() => setView("delete")}>
                   Delete card
@@ -106,6 +108,11 @@ export function PostMenu({ post }: { post: FeedPost }) {
               </>
             ) : (
               <>
+                {post.onIt === "joined" ? (
+                  <Row disabled={pending} onClick={run(() => answerWith(post.id, false))}>
+                    Take me off this card
+                  </Row>
+                ) : null}
                 <Row disabled={pending} onClick={run(() => hideCard(post.id))}>
                   Hide this card
                 </Row>

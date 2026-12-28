@@ -10,7 +10,7 @@ type Events = {
   /** The connection dropped or the app was in the background: look again. */
   sync: null;
   /** Someone tapped Call. Stays inside this browser. */
-  dial: { booth_id: string; who: Caller };
+  dial: { booth_id: string; who: Caller; video: boolean };
 };
 export type Caller = { username: string; full_name: string | null; avatar_url: string | null };
 

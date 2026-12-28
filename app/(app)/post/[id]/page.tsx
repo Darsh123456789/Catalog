@@ -10,7 +10,7 @@ import type { PostRow } from "@/types/database";
 
 export default function PostPage({ params }: PageProps<"/post/[id]">) {
   return (
-    <div className="mx-auto max-w-2xl lg:max-w-[1280px]">
+    <div className="mx-auto max-w-2xl md:pt-4 lg:max-w-[1180px] lg:px-4">
       <Suspense fallback={<Loading />}>
         <PostView params={params} />
       </Suspense>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { acceptRequest, endConnection, sendRequest, setBlocked } from "@/app/actions/people";
+import { addBack, addPerson, endConnection, letIn, setBlocked } from "@/app/actions/people";
 import { buzz } from "@/lib/haptics";
 import type { Friendship, FormState } from "@/types/database";
 
@@ -40,18 +40,21 @@ export function FriendButton({
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        {friendship === "none" ? button("Add friend", run(() => sendRequest(personId), "sent"), true) : null}
-        {friendship === "sent" ? button("Cancel request", run(() => endConnection(personId))) : null}
-        {friendship === "received" ? (
+        {friendship === "none" ? button("Add", run(() => addPerson(personId), "sent"), true) : null}
+        {friendship === "asked" ? button("Take back request", run(() => endConnection(personId))) : null}
+        {friendship === "received" ? button("Add back", run(() => addBack(personId), "sent"), true) : null}
+        {friendship === "requested" ? (
           <>
-            {button("Accept", run(() => acceptRequest(personId), "sent"), true)}
-            {button("Decline", run(() => endConnection(personId)))}
+            {button("Add back", run(() => addBack(personId), "sent"), true)}
+            {button("Just let them see", run(() => letIn(personId)))}
+            {button("No", run(() => endConnection(personId)))}
           </>
         ) : null}
+        {friendship === "added" && !confirming ? button("Added", () => setConfirming(true)) : null}
         {friendship === "friends" && !confirming ? button("Regular", () => setConfirming(true)) : null}
-        {friendship === "friends" && confirming ? (
+        {confirming && (friendship === "friends" || friendship === "added") ? (
           <>
-            {button("Remove friend", run(() => endConnection(personId)))}
+            {button("Remove", run(() => endConnection(personId)))}
             {button("Keep", () => setConfirming(false))}
           </>
         ) : null}

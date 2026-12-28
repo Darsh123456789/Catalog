@@ -3,7 +3,6 @@
 import { useActionState, useState, useTransition } from "react";
 import {
   createCatalog,
-  deleteCatalog,
   editCatalog,
   invite,
   joinCatalog,
@@ -199,16 +198,14 @@ export function MemberButton({
   );
 }
 
-export function ConfirmButton({
+export function LeaveButton({
   label,
   question,
-  kind,
   catalogId,
   userId,
 }: {
   label: string;
   question: string;
-  kind: "leave" | "delete";
   catalogId: string;
   userId: string;
 }) {
@@ -230,7 +227,7 @@ export function ConfirmButton({
           disabled={pending}
           className="btn bg-alert text-paper"
           onClick={() =>
-            run(() => (kind === "delete" ? deleteCatalog(catalogId) : removeMember(catalogId, userId)))
+            run(() => removeMember(catalogId, userId))
           }
         >
           {label}

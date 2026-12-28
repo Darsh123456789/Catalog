@@ -33,11 +33,21 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
   if (!/^[a-z0-9._]{3,30}$/.test(username)) {
     return { error: "Usernames are 3 to 30 letters, numbers, dots or underscores." };
   }
+  const now = String(form.get("now") ?? "").trim();
+  let link = String(form.get("link") ?? "").trim();
+  if (now.length > 80) return { error: "Keep your status under 80 characters." };
+  if (link) {
+    if (!/^[a-z]+:/i.test(link)) link = `https://${link}`;
+    link = link.replace(/^http:/i, "https:");
+    if (!URL.canParse(link) || !/^https:\/\/[^\s<>"']+\.[^\s<>"']+$/.test(link) || link.length > 200) {
+      return { error: "That link doesn't look right. Try something like example.com." };
+    }
+  }
   if (bio.length > 200) return { error: "Keep your bio under 200 characters." };
 
   const { error } = await supabase
     .from("profiles")
-    .update({ full_name: name, username, bio: bio || null })
+    .update({ full_name: name, username, bio: bio || null, now_line: now || null, link: link || null })
     .eq("id", userId);
   if (error?.code === "23505") return { error: "That username is taken." };
   if (error) return { error: "Your changes didn't save. Try again." };
@@ -69,7 +79,7 @@ export async function setTimeZone(timeZone: string): Promise<void> {
   revalidatePath("/", "layout");
 }
 
-const SWITCHES = ["discoverable", "notify_posts", "notify_likes", "notify_comments", "push_booth", "push_calls", "push_news"] as const;
+const SWITCHES = ["discoverable", "ask_first", "notify_posts", "notify_likes", "notify_comments", "push_booth", "push_calls", "push_news"] as const;
 export type SwitchName = (typeof SWITCHES)[number];
 
 export async function setSwitch(name: SwitchName, on: boolean): Promise<FormState> {

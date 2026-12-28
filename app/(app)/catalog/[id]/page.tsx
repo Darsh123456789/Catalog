@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/app/components/Avatar";
-import { ConfirmButton, Invitation } from "@/app/components/CatalogForms";
+import { Invitation, LeaveButton } from "@/app/components/CatalogForms";
 import { Countdown } from "@/app/components/Countdown";
 import { Icon } from "@/app/components/Icon";
 import { PersonRow } from "@/app/components/PersonRow";
@@ -73,7 +73,7 @@ async function CatalogView({
 
   return (
     <>
-      <header className="mx-auto mb-3 max-w-2xl md:pt-3 lg:max-w-[1280px]">
+      <header className="mx-auto mb-3 max-w-2xl md:pt-3">
         <h1 className={`flex border-b-2 pl-2.5 pt-3 ${sealed ? "border-seal" : "border-tab"}`}>
           <Tab size="lg" tone={sealed ? "seal" : "tab"}>
             {catalog.title}
@@ -111,7 +111,7 @@ async function CatalogView({
         {canAdd ? (
           <div className="mt-4 flex flex-wrap gap-2">
             <Link href={`/create?catalog=${id}`} className="btn btn-main">
-              Add a card
+              Post to this
             </Link>
             {isOwner || friendship ? (
               <Link href={`/catalog/${id}/manage`} className="btn btn-quiet">
@@ -130,7 +130,7 @@ async function CatalogView({
       </header>
 
       {sealed ? (
-        <section className="mx-auto mb-6 flex max-w-2xl flex-col items-center bg-seal px-6 py-14 text-center text-white lg:max-w-[1280px]">
+        <section className="mx-auto mb-6 flex max-w-2xl flex-col items-center bg-seal px-6 py-14 text-center text-white">
           <Icon name="lock" className="size-12 text-tab" />
           <h2 className="title mt-4">
             <Countdown opensAt={catalog.opens_at!} />
@@ -155,18 +155,17 @@ async function CatalogView({
       {posts.length ? (
         <>
           {sealed ? (
-            <h2 className="subtitle mx-auto max-w-2xl px-3 lg:max-w-[1280px]">What you&apos;ve added</h2>
+            <h2 className="subtitle mx-auto max-w-2xl px-3">What you&apos;ve added</h2>
           ) : null}
           <PostList posts={posts} />
         </>
       ) : sealed ? null : (
-        <p className="mx-auto max-w-2xl px-3 text-muted lg:max-w-[1280px]">Nothing here yet.</p>
+        <p className="mx-auto max-w-2xl px-3 text-muted">Nothing here yet.</p>
       )}
 
       {mine === "joined" ? (
-        <div className="mx-auto mt-6 max-w-2xl px-3 lg:max-w-[1280px]">
-          <ConfirmButton
-            kind="leave"
+        <div className="mx-auto mt-6 max-w-2xl px-3">
+          <LeaveButton
             label="Leave"
             question="Leave this one? What you've added stays in it unless you delete it."
             catalogId={id}
@@ -185,7 +184,7 @@ async function NewFaces({ people }: { people: Profile[] }) {
   const strangers = people.filter((person) => friendships.get(person.id) !== "friends");
   if (!strangers.length) return null;
   return (
-    <section className="mx-auto mb-4 max-w-2xl px-3 lg:max-w-[1280px]">
+    <section className="mx-auto mb-4 max-w-2xl px-3">
       <h2 className="subtitle">Friends of friends here</h2>
       <ul className="lg:grid lg:grid-cols-2 lg:gap-x-6">
         {strangers.map((person) => (

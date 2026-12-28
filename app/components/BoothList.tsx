@@ -53,6 +53,7 @@ export function BoothList({ booths, me, current }: { booths: Booth[]; me: string
           <li key={booth.id}>
             <Link
               href={`/booth/${booth.id}`}
+              transitionTypes={["deeper"]}
               aria-current={booth.id === current ? "page" : undefined}
               className={`flex min-h-[66px] items-center gap-3 px-3 hover:bg-wash ${booth.id === current ? "bg-wash" : ""}`}
             >

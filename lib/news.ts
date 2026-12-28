@@ -1,3 +1,4 @@
+import type { IconName } from "@/app/components/Icon";
 import { monthIn } from "@/lib/months";
 import { REACTIONS, type ReactionKind } from "@/lib/reactions";
 import type { NotificationKind } from "@/types/database";
@@ -5,14 +6,19 @@ import type { NotificationKind } from "@/types/database";
 type News = { who: string; catalog: string; detail: string | null };
 
 const sentences: Record<NotificationKind, (news: News) => string> = {
-  request: ({ who }) => `${who} wants to be friends`,
-  accepted: ({ who }) => `${who} is one of your regulars now`,
+  request: ({ who }) => `${who} wants to share their cards with you`,
+  added: ({ who }) => `${who} added you. You can see their cards now`,
+  accepted: ({ who }) => `${who} added you back. You're regulars now`,
   post: ({ who }) => `${who} shared a new card`,
   like: ({ who, detail }) =>
     !detail || detail === "nod" || !(detail in REACTIONS)
       ? `${who} nodded at your card`
       : `${who} reacted to your card: ${REACTIONS[detail as ReactionKind]}`,
-  comment: ({ who }) => `${who} left a note on your card`,
+  comment: ({ who, detail }) => `${who} left a note on your card${detail ? `: ${detail}` : ""}`,
+  reply: ({ who, detail }) => `${who} replied to your note${detail ? `: ${detail}` : ""}`,
+  note_like: ({ who, detail }) => `${who} liked your note${detail ? `: ${detail}` : ""}`,
+  with: ({ who }) => `${who} put you on their card. Say yes?`,
+  returned: ({ who, detail }) => `${who} deleted ${detail ?? "a catalog"}. Your cards in it came back to you. Decide who sees them`,
   invite: ({ who, catalog }) => `${who} invited you to ${catalog}`,
   joined: ({ who, catalog }) => `${who} joined ${catalog}`,
   catalog_post: ({ who, catalog }) => `${who} added to ${catalog}`,
@@ -36,10 +42,57 @@ export function newsHref(news: {
   at: string;
   timeZone: string;
 }) {
-  if (news.kind === "request") return "/friends";
+  if (news.kind === "request" || news.kind === "added") return "/friends";
+  if (news.kind === "returned") return "/returned";
   if (news.kind === "page") return "/pages";
   if (news.kind === "issue") return `/issue/${monthIn(news.timeZone, -1, new Date(news.at))}`;
   if (news.postId) return `/post/${news.postId}`;
   if (news.catalogId) return `/catalog/${news.catalogId}`;
   return news.username ? `/u/${news.username}` : "/friends";
+}
+
+type Look = { group: Group; icon: IconName; tone: string };
+export type Group = "cards" | "reactions" | "notes" | "people" | "together";
+export const GROUPS: Record<Group, string> = {
+  cards: "New cards",
+  reactions: "Reactions",
+  notes: "Notes",
+  people: "People",
+  together: "Together",
+};
+
+// One color for each group, so you can tell them apart before reading a word.
+const tones: Record<Group, string> = {
+  cards: "bg-tab text-on-tab",
+  reactions: "bg-[#ffb3a7] text-[#1b2420]",
+  notes: "bg-[#a9d3f5] text-[#1b2420]",
+  people: "bg-seal text-white",
+  together: "bg-[#e0c4f2] text-[#1b2420]",
+};
+const looks: Record<NotificationKind, [Group, IconName]> = {
+  post: ["cards", "photo"],
+  catalog_post: ["cards", "drawer"],
+  issue: ["cards", "issue"],
+  like: ["reactions", "nod"],
+  note_like: ["reactions", "nod"],
+  comment: ["notes", "note"],
+  reply: ["notes", "reply"],
+  request: ["people", "regulars"],
+  added: ["people", "regulars"],
+  accepted: ["people", "check"],
+  with: ["together", "pair"],
+  invite: ["together", "drawer"],
+  joined: ["together", "drawer"],
+  opened: ["together", "lock"],
+  returned: ["together", "handback"],
+  turn: ["together", "camera"],
+  turn_missed: ["together", "camera"],
+  turn_declined: ["together", "camera"],
+  page: ["together", "page"],
+  resolved: ["together", "poll"],
+};
+
+export function newsLook(kind: NotificationKind): Look {
+  const [group, icon] = looks[kind];
+  return { group, icon, tone: tones[group] };
 }

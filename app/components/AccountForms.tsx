@@ -72,7 +72,7 @@ async function deleteFiles() {
   const { data } = await supabase.auth.getSession();
   const me = data.session?.user.id;
   if (!me) throw new Error("signed out");
-  for (const name of ["post-media", "avatars", "voice", "post-images"]) {
+  for (const name of ["post-media", "avatars", "voice", "videos", "post-images"]) {
     const bucket = supabase.storage.from(name);
     for (;;) {
       const { data: files, error } = await bucket.list(me, { limit: 100 });

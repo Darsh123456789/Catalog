@@ -6,6 +6,7 @@ import { createClient } from "@/utils/supabase/server";
 export type Settings = {
   birth_date: string;
   discoverable: boolean;
+  ask_first: boolean;
   notify_posts: boolean;
   notify_likes: boolean;
   notify_comments: boolean;
@@ -26,7 +27,7 @@ const load = cache(async () => {
   const { data: settings, error } = await supabase
     .from("account_settings")
     .select(
-      "birth_date, discoverable, notify_posts, notify_likes, notify_comments, push_booth, push_calls, push_news, streak_target, time_zone",
+      "birth_date, discoverable, ask_first, notify_posts, notify_likes, notify_comments, push_booth, push_calls, push_news, streak_target, time_zone",
     )
     .eq("user_id", userId)
     .maybeSingle();

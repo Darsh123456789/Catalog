@@ -1,7 +1,36 @@
 import { arrive } from "@/lib/arrival";
 import { createClient } from "@/utils/supabase/client";
 
-export type AuthState = { error: string | null; message: string | null };
+export type AuthState = {
+  error: string | null;
+  message: string | null;
+  /** A code was texted to this number, and the form should ask for it. */
+  codeFor?: string;
+};
+
+/** Texting costs money, so phone numbers only work once a text service is connected in Supabase. */
+export async function phoneAllowed() {
+  try {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY! },
+    });
+    return ((await response.json()) as { external?: { phone?: boolean } }).external?.phone === true;
+  } catch {
+    return false;
+  }
+}
+
+/** What someone typed, as an email or a phone number. Ten digits alone means a US or Canadian one. */
+export function readContact(typed: string): { email: string } | { phone: string } | null {
+  const text = typed.trim();
+  if (text.includes("@")) return { email: text };
+  if (!/^[+\d\s().-]+$/.test(text)) return null;
+  const digits = text.replace(/\D/g, "");
+  if (text.startsWith("+")) return digits.length >= 8 && digits.length <= 15 ? { phone: `+${digits}` } : null;
+  if (digits.length === 10) return { phone: `+1${digits}` };
+  return digits.length === 11 && digits.startsWith("1") ? { phone: `+${digits}` } : null;
+}
+const NOT_A_CONTACT = "Check that email or phone number. Outside the US and Canada, start with + and your country code.";
 
 const fail = (error: string): AuthState => ({ error, message: null });
 const field = (form: FormData, name: string) => String(form.get(name) ?? "");
@@ -13,12 +42,24 @@ const field = (form: FormData, name: string) => String(form.get(name) ?? "");
 export function explain(error: { code?: string; message: string }) {
   switch (error.code) {
     case "invalid_credentials":
-      return "That email and password don't match.";
+      return "Those don't match. Check for typos and try again.";
     case "email_not_confirmed":
       return "Confirm your email first. The link is in your inbox.";
     case "user_already_exists":
     case "email_exists":
       return "There's already an account with that email. Try logging in.";
+    case "phone_exists":
+      return "There's already an account with that number. Try logging in.";
+    case "phone_not_confirmed":
+      return "That number was never confirmed. Sign up with it again to get a new code.";
+    case "otp_expired":
+      return "That code is wrong or has expired.";
+    case "sms_send_failed":
+      return "We couldn't text that number. Check it, or use your email.";
+    case "phone_provider_disabled":
+      return "Phone numbers don't work yet. Use your email.";
+    case "over_sms_send_rate_limit":
+      return "Too many texts. Wait a few minutes, then try again.";
     case "weak_password":
       return "Pick a stronger password, with at least 8 characters.";
     case "same_password":
@@ -62,8 +103,10 @@ export async function checkPassword(password: string) {
 }
 
 export async function login(_: AuthState, form: FormData): Promise<AuthState> {
+  const contact = readContact(field(form, "email"));
+  if (!contact) return fail(NOT_A_CONTACT);
   const { error } = await createClient().auth.signInWithPassword({
-    email: field(form, "email").trim(),
+    ...contact,
     password: field(form, "password"),
   });
   if (error) return fail(explain(error));
@@ -80,8 +123,18 @@ export async function signup(_: AuthState, form: FormData): Promise<AuthState> {
   const password = field(form, "password");
   const problem = await checkPassword(password);
   if (problem) return fail(problem);
+  const contact = readContact(field(form, "email"));
+  if (!contact) return fail(NOT_A_CONTACT);
+  if ("phone" in contact) {
+    const { data, error } = await createClient().auth.signUp({ ...contact, password, options: { data: { username } } });
+    if (error) return fail(explain(error));
+    if (!data.session) return { error: null, message: null, codeFor: contact.phone };
+    await arrive();
+    location.replace("/");
+    return { error: null, message: null };
+  }
   const { data, error } = await createClient().auth.signUp({
-    email: field(form, "email").trim(),
+    ...contact,
     password,
     options: { data: { username }, emailRedirectTo: `${location.origin}/auth/callback` },
   });
@@ -94,12 +147,29 @@ export async function signup(_: AuthState, form: FormData): Promise<AuthState> {
 }
 
 export async function sendReset(_: AuthState, form: FormData): Promise<AuthState> {
-  const { error } = await createClient().auth.resetPasswordForEmail(field(form, "email").trim(), {
+  const contact = readContact(field(form, "email"));
+  if (!contact) return fail(NOT_A_CONTACT);
+  if ("phone" in contact) {
+    const { error } = await createClient().auth.signInWithOtp({ ...contact, options: { shouldCreateUser: false } });
+    // An unknown number gets the same answer, so this can't be used to check who has an account.
+    if (error && error.code !== "otp_disabled" && error.code !== "user_not_found") return fail(explain(error));
+    return { error: null, message: null, codeFor: contact.phone };
+  }
+  const { error } = await createClient().auth.resetPasswordForEmail(contact.email, {
     redirectTo: `${location.origin}/auth/callback?next=reset`,
   });
   if (error) return fail(explain(error));
   // The same answer either way, so this can't be used to check who has an account.
   return { error: null, message: "If that email has an account, a link is on its way." };
+}
+
+/** The six digits from a text. After signing up they open the app; after a reset, the new password page. */
+export async function enterCode(phone: string, code: string, reset: boolean): Promise<string | null> {
+  const { error } = await createClient().auth.verifyOtp({ phone, token: code.replace(/\D/g, ""), type: "sms" });
+  if (error) return explain(error);
+  if (!reset) await arrive();
+  location.replace(reset ? "/reset" : "/");
+  return null;
 }
 
 /**
@@ -169,7 +239,10 @@ export async function changePassword(_: AuthState, form: FormData): Promise<Auth
 export async function provePassword(password: string) {
   const { auth } = createClient();
   const { data } = await auth.getUser();
-  if (!data.user?.email) return "Log in again first.";
-  const { error } = await auth.signInWithPassword({ email: data.user.email, password });
+  const user = data.user;
+  if (!user?.email && !user?.phone) return "Log in again first.";
+  const { error } = await auth.signInWithPassword(
+    user.email ? { email: user.email, password } : { phone: `+${user.phone!.replace(/^\+/, "")}`, password },
+  );
   return error ? (error.code === "invalid_credentials" ? "That isn't your current password." : explain(error)) : null;
 }

@@ -2,7 +2,7 @@ import { createECDH } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { connection } from "next/server";
 import { type PushSubscription, sendNotification, WebPushError } from "web-push";
-import { newsHref, newsLine } from "@/lib/news";
+import { GROUPS, newsHref, newsLine, newsLook } from "@/lib/news";
 import type { NotificationKind } from "@/types/database";
 
 /** One secret: VAPID_PRIVATE_KEY in Vercel. The public half is worked out from it. */
@@ -26,8 +26,8 @@ export async function GET() {
 }
 
 type Job = { devices: PushSubscription[]; who: string | null } & (
-  | { kind: "call"; booth_id: string }
-  | { kind: "slip"; booth_id: string; booth: string | null; is_group: boolean; text: string | null; photo: boolean; voice: boolean; card: boolean }
+  | { kind: "call"; booth_id: string; video?: boolean }
+  | { kind: "slip"; booth_id: string; booth: string | null; is_group: boolean; text: string | null; photo: boolean; video?: boolean; voice: boolean; card: boolean }
   | {
       kind: NotificationKind;
       detail: string | null;
@@ -43,10 +43,10 @@ type Job = { devices: PushSubscription[]; who: string | null } & (
 function compose(job: Job) {
   const who = job.who ?? "Someone";
   if (job.kind === "call") {
-    return { title: `${who} is calling`, body: "Open Catalog to answer.", url: `/booth/${job.booth_id}`, tag: `call-${job.booth_id}`, call: true };
+    return { title: `${who} is ${job.video ? "video calling" : "calling"}`, body: "Open Catalog to answer.", url: `/booth/${job.booth_id}`, tag: `call-${job.booth_id}`, call: true };
   }
   if (job.kind === "slip") {
-    const said = job.text || (job.photo ? "Sent a photo" : job.voice ? "Sent a voice note" : "Shared a card");
+    const said = job.text || (job.video ? "Sent a video" : job.photo ? "Sent a photo" : job.voice ? "Sent a voice note" : "Shared a card");
     return {
       title: job.is_group ? (job.booth ?? "The Booth") : who,
       body: job.is_group ? `${who}: ${said}` : said,
@@ -56,10 +56,10 @@ function compose(job: Job) {
   }
   const { kind, detail, post_id, catalog_id, username, at, time_zone } = job;
   return {
-    title: "Catalog",
+    title: GROUPS[newsLook(kind).group],
     body: newsLine(kind, { who, catalog: job.catalog ?? "a catalog", detail }),
     url: newsHref({ kind, postId: post_id, catalogId: catalog_id, username, at, timeZone: time_zone }),
-    tag: `${kind}-${post_id ?? catalog_id ?? username ?? ""}`,
+    tag: `${kind}-${kind === "comment" || kind === "reply" ? at : ""}${post_id ?? catalog_id ?? username ?? ""}`,
   };
 }
 

@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { isUuid } from "@/lib/ids";
 import { requireMember } from "@/lib/member";
+import { removeFiles } from "@/lib/photos";
 import type { FormState } from "@/types/database";
 
 const refreshAll = () => revalidatePath("/", "layout");
@@ -66,15 +68,21 @@ export async function editCatalog(_: FormState, form: FormData): Promise<FormSta
   return { saved: true };
 }
 
-export async function deleteCatalog(id: string): Promise<FormState> {
-  const { supabase, userId } = await requireMember();
-  const { error } = await supabase.from("catalogs").delete().eq("id", id).eq("user_id", userId);
-  if (error) {
-    return {
-      error:
-        "This catalog still has hidden posts, and deleting it would show them to friends. Everyone needs to move or delete their posts first.",
-    };
-  }
+export type Fate = "everyone" | "me" | "delete";
+
+/** Deletes a catalog once its owner has said what happens to each of their cards in it. */
+export async function takeApart(id: string, fates: Record<string, Fate>): Promise<FormState> {
+  const { supabase } = await requireMember();
+  const cards = Object.entries(fates).filter(([card]) => isUuid(card));
+  const pick = (fate: Fate) => cards.filter(([, chosen]) => chosen === fate).map(([card]) => card);
+  const { data, error } = await supabase.rpc("delete_catalog", {
+    p_catalog: id,
+    p_public: pick("everyone"),
+    p_private: pick("me"),
+    p_delete: pick("delete"),
+  });
+  if (error) return { error: "The catalog wasn't deleted. Someone may have just added a card, so try again." };
+  await removeFiles(supabase, data as string[]);
   refreshAll();
   redirect("/me");
 }
@@ -117,5 +125,4 @@ export async function markNotificationsRead(): Promise<void> {
     .from("notifications")
     .update({ read_at: new Date().toISOString() })
     .is("read_at", null);
-  refreshAll();
 }

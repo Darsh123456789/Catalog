@@ -31,7 +31,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
-      <header className="flex h-[46px] items-end border-b border-line pl-2.5 pr-1.5 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:border-b-0 md:border-r md:px-0 md:pt-[18px] lg:border-r-0 lg:pl-5">
+      <header className="site-header flex h-[46px] items-end border-b border-line pl-2.5 pr-1.5 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:border-b-0 md:border-r md:px-0 md:pt-[18px] lg:border-r-0 lg:pl-5">
         <Link href="/" aria-label="Catalog, go to the Drawer" className="-mb-px flex md:mb-0 md:self-center lg:self-start">
           <span className="flex items-center gap-2 md:flex-col lg:flex-row">
             <Logo className="size-[26px] md:size-9 lg:size-[30px]" />
@@ -52,7 +52,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
         <nav
           aria-label="Main"
-          className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] md:static md:mt-6 md:border-0 md:pb-0"
+          className="site-nav fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] md:static md:mt-6 md:border-0 md:pb-0"
         >
           <Suspense fallback={<Links />}>
             <NavLinks

@@ -14,7 +14,7 @@ export async function Today() {
   });
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-0.5 lg:max-w-[1280px]">
+    <div className="mx-auto flex max-w-2xl flex-col gap-0.5">
       <TimeZoneSync stored={settings!.time_zone} />
       {waiting.map((pass) => (
         <Link

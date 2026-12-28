@@ -158,6 +158,22 @@
       transform: translateY(-110%);
     }
   }
+  /* A call with video fills the screen. */
+  .stage {
+    @apply fixed inset-0 z-50 overflow-hidden bg-[#101513] text-white outline-none;
+    animation: pop-in 0.26s var(--ease-drawer);
+  }
+  .stage-top {
+    @apply absolute inset-x-0 top-0 flex items-center gap-3 px-3 pb-8;
+    padding-top: calc(0.75rem + env(safe-area-inset-top));
+    background: linear-gradient(rgb(0 0 0 / 0.6), transparent);
+  }
+  .stage-bottom {
+    @apply absolute inset-x-0 bottom-0 pt-10;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.65));
+  }
+
   /* A finished photo strip slides out of its slot. */
   .strip-out {
     animation: strip-out 0.7s var(--ease-drawer);
@@ -208,6 +224,29 @@
     }
   }
 
+  /* A sticky, up close. */
+  .viewer {
+    @apply m-0 h-dvh max-h-none w-full max-w-none bg-[#101513] p-0 text-white;
+  }
+  .viewer[open] {
+    animation: pop-in 0.22s var(--ease-drawer);
+  }
+  .viewer::backdrop {
+    background: #101513;
+  }
+  .viewer-in {
+    animation: fade-in 0.18s ease-out;
+  }
+  /* The heart on a note gives a little jump. */
+  .like-in {
+    animation: like-in 0.32s var(--ease-drawer);
+  }
+  @keyframes like-in {
+    40% {
+      transform: scale(1.28);
+    }
+  }
+
   /* The ten reactions, just above the button that was held. */
   .reaction-pop {
     @apply fixed m-0 border border-line bg-paper p-1 text-ink;
@@ -239,9 +278,72 @@
   }
 }
 
-/* Pages ease in. Opacity only, so nothing jumps while it loads. */
-.page-in {
-  animation: fade-in 0.2s ease-out;
+/* Moving between pages. The frame around them stays put and only the page itself moves. */
+/* Naming it gives it a layer of its own, so it has to say that it's above the page. */
+.site-header {
+  view-transition-name: site-header;
+  z-index: 20;
+}
+@media (max-width: 47.99rem) {
+  .site-header {
+    position: relative;
+  }
+  .site-nav {
+    view-transition-name: site-nav;
+  }
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(site-header),
+::view-transition-group(site-nav) {
+  animation: none;
+  z-index: 10;
+}
+::view-transition-old(root),
+::view-transition-old(site-header),
+::view-transition-old(site-nav) {
+  display: none;
+}
+::view-transition-new(root),
+::view-transition-new(site-header),
+::view-transition-new(site-nav) {
+  animation: none;
+}
+::view-transition-old(.to-right),
+::view-transition-old(.to-left),
+::view-transition-old(.deeper),
+::view-transition-old(.settle) {
+  animation: 90ms ease-out both page-out;
+}
+::view-transition-new(.settle) {
+  animation: 180ms ease-out both fade-in;
+}
+::view-transition-new(.to-right) {
+  --from: 28px 0;
+}
+::view-transition-new(.to-left) {
+  --from: -28px 0;
+}
+::view-transition-new(.deeper) {
+  --from: 0 22px;
+}
+::view-transition-new(.to-right),
+::view-transition-new(.to-left),
+::view-transition-new(.deeper) {
+  animation:
+    170ms ease-out both fade-in,
+    280ms var(--ease-drawer) both page-move;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-move {
+  from {
+    translate: var(--from);
+  }
 }
 @keyframes fade-in {
   from {
@@ -315,7 +417,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   *,
-  ::backdrop {
+  ::backdrop,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;

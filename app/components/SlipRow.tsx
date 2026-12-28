@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import { Avatar } from "@/app/components/Avatar";
 import { Icon } from "@/app/components/Icon";
+import { Video } from "@/app/components/Photos";
 import { PostTimestamp } from "@/app/components/PostTimestamp";
 import { ReactionIcon } from "@/app/components/ReactionIcon";
 import { VoicePlayer } from "@/app/components/Voice";
@@ -101,7 +102,14 @@ export function SlipRow({
             </a>
           ) : null}
           {slip.takenBack ? "Took this back" : null}
-          {picture ? (
+          {picture && slip.photo!.video ? (
+            <div
+              className="max-h-[46dvh] max-w-full border border-line"
+              style={{ aspectRatio: `${slip.photo!.width ?? 3} / ${slip.photo!.height ?? 4}`, width: (slip.photo!.width ?? 0) > (slip.photo!.height ?? 1) ? 340 : 220 }}
+            >
+              <Video photo={slip.photo!} label="Video" />
+            </div>
+          ) : picture ? (
             <a href={slip.photo!.url} target="_blank" rel="noreferrer" draggable={false}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -154,6 +162,7 @@ export function SlipRow({
         ) : last ? (
           <span className="mt-0.5 text-[11.5px] text-muted">
             {slip.state === "sending" ? "Sending…" : <PostTimestamp iso={slip.createdAt} style="clock" />}
+            {slip.edited ? ", edited" : ""}
           </span>
         ) : null}
       </div>

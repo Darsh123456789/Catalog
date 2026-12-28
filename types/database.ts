@@ -8,6 +8,9 @@ export type Profile = {
   bio: string | null;
 };
 
+/** With the parts only a profile page shows. */
+export type FullProfile = Profile & { cover_url: string | null; link: string | null; now_line: string | null };
+
 export type Catalog = {
   id: string;
   user_id: string;
@@ -30,10 +33,15 @@ export type Streak = { days: number; today: number; target: number };
 
 export type NotificationKind =
   | "request"
+  | "added"
   | "accepted"
   | "post"
   | "like"
   | "comment"
+  | "reply"
+  | "note_like"
+  | "with"
+  | "returned"
   | "invite"
   | "joined"
   | "catalog_post"
@@ -54,9 +62,19 @@ export type PostRow = {
   created_at: string;
   notes_off: boolean;
   pinned_at: string | null;
+  only_me: boolean;
+  replies_off: boolean;
+  note_likes_off: boolean;
+  returned_from: string | null;
 };
 
-export type Photo = { url: string; width: number | null; height: number | null };
+export type Photo = {
+  url: string;
+  width: number | null;
+  height: number | null;
+  /** Set on videos. `url` is then the still that shows before it plays. */
+  video?: { url: string; seconds: number };
+};
 
 export type Poll = {
   options: { id: string; label: string; votes: number }[];
@@ -80,11 +98,21 @@ export type FeedPost = {
   myReaction: ReactionKind | null;
   notes: Note[];
   notesOff: boolean;
+  repliesOff: boolean;
+  noteLikesOff: boolean;
+  /** You can write, reply and like here. The author may have limited who can. */
+  canWrite: boolean;
+  /** People who are on this card with its author. */
+  people: Profile[];
+  /** You were put on this card. */
+  onIt: "asked" | "joined" | null;
+  /** The deleted catalog this came back from. Only you see it until you decide. */
+  returnedFrom: string | null;
   pinned: boolean;
   /** You put it away for later. Only you know. */
   kept: boolean;
   /** Set on your own posts when only some people can see them. */
-  audience: "only" | "except" | null;
+  audience: "only" | "except" | "me" | null;
   /** Shared by you a moment ago, so it opens with a small animation. */
   fresh: boolean;
 };
@@ -96,12 +124,16 @@ export type Note = {
   author: Profile | null;
   body: string;
   photo: Photo | null;
+  /** The note this one answers. */
+  parentId: string | null;
+  likes: number;
+  liked: boolean;
   isMine: boolean;
   createdAt: string;
   canDelete: boolean;
 };
 
-export type Audience = "everyone" | "only" | "except";
+export type Audience = "everyone" | "only" | "except" | "me";
 
 export type ExplorePerson = {
   post_id: string;
@@ -116,7 +148,35 @@ export type ExplorePerson = {
   mutual_friends: number;
 };
 
-export type Friendship = "none" | "sent" | "received" | "friends" | "blocked";
+export type Sticky = {
+  id: string;
+  user_id: string;
+  username: string;
+  full_name: string | null;
+  avatar_url: string | null;
+  path: string | null;
+  poster: string | null;
+  seconds: number | null;
+  width: number | null;
+  height: number | null;
+  body: string | null;
+  paper: Paper;
+  created_at: string;
+  seen: boolean;
+  /** How many people looked. Only on your own. */
+  views: number | null;
+  url?: string;
+  videoUrl?: string;
+};
+export type Paper = "tab" | "ink" | "sky" | "rose" | "sand";
+
+/**
+ * Where you stand with someone.
+ * added: you added them, so they see your cards. asked: the same, but they want to say yes first.
+ * received: they added you. requested: they'd like to, and you want to be asked first.
+ * friends: you added each other, so you both see everything.
+ */
+export type Friendship = "none" | "added" | "asked" | "received" | "requested" | "friends" | "blocked";
 export type FormState = { error?: string; saved?: boolean };
 
 export type MissingPage = {

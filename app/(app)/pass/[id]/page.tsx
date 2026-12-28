@@ -57,7 +57,7 @@ async function PassView({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <header className="mx-auto max-w-2xl px-3 pb-4 pt-4 lg:max-w-[1280px]">
+      <header className="mx-auto max-w-2xl px-3 pb-4 pt-4">
         <h1 className="title flex items-start gap-3 break-words">
           <Icon name="camera" className="mt-0.5 size-7 lg:size-9" />
           {catalog.title}
@@ -84,7 +84,7 @@ async function PassView({ params }: { params: Promise<{ id: string }> }) {
           <RepassForm passId={id} friends={friends} />
         </section>
       ) : (
-        <div className="mx-auto mb-3 flex max-w-2xl items-center gap-3 border-y border-line px-3 py-3 lg:max-w-[1280px]">
+        <div className="mx-auto mb-3 flex max-w-2xl items-center gap-3 border-y border-line px-3 py-3">
           {holder && !pass.finished && !late ? <Avatar person={holder} /> : null}
           <p>
             {pass.finished ? (

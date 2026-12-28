@@ -2,19 +2,24 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AudiencePicker } from "@/app/components/AudiencePicker";
 import { buzz } from "@/lib/haptics";
+import { Avatar } from "@/app/components/Avatar";
+import { FriendChecks } from "@/app/components/FriendChecks";
 import { Icon } from "@/app/components/Icon";
+import { Sheet } from "@/app/components/Sheet";
 import { Tab } from "@/app/components/Tab";
 import { CATALOG_COLUMNS, isSealed } from "@/lib/catalog";
 import { errorText, MAX_PHOTOS, preparePhoto, publishPost, type ReadyPhoto } from "@/lib/photos";
+import { displayName } from "@/lib/people";
+import { isVideoFile, prepareVideo } from "@/lib/video";
 import type { Audience, Catalog, Profile } from "@/types/database";
 import { createClient } from "@/utils/supabase/client";
 
 const NEW = "new";
 const kinds = [
-  { id: "photos", label: "Photos", hint: "Add a caption, or don't" },
+  { id: "photos", label: "Photos and videos", hint: "Add a caption, or don't" },
   { id: "words", label: "Words", hint: "What's going on?" },
   { id: "hands", label: "Show of hands", hint: "What do you want to ask?" },
 ] as const;
@@ -43,6 +48,10 @@ export function Composer({
   const [catalogId, setCatalogId] = useState(startIn);
   const [newTitle, setNewTitle] = useState("");
   const [status, setStatus] = useState<"idle" | "reading" | "sharing">("idle");
+  const [shrinking, setShrinking] = useState<number>();
+  const [audience, setAudience] = useState<Audience>("everyone");
+  const [together, setTogether] = useState<string[]>([]);
+  const withSheet = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [prediction, setPrediction] = useState(false);
   const [round, setRound] = useState(0);
@@ -54,6 +63,9 @@ export function Composer({
       : kind === "words"
         ? Boolean(text.trim())
         : Boolean(text.trim()) && choices.length > 1;
+  // A card in a catalog belongs to everyone there already, and predictions have their own rules.
+  const canInclude = !catalogId && audience !== "me" && !(kind === "hands" && prediction);
+  const beside = friends.filter((friend) => together.includes(friend.id));
   const preview = photos.find((photo) => photo.id === shown) ?? photos.at(-1);
   const tabName =
     catalogId === NEW ? newTitle.trim() : catalogs.find((item) => item.id === catalogId)?.title;
@@ -61,19 +73,27 @@ export function Composer({
   async function addPhotos(files: File[]) {
     setError(null);
     const room = MAX_PHOTOS - photos.length;
-    if (files.length > room) setError(`A card can have up to ${MAX_PHOTOS} photos, so some were left out.`);
+    if (files.length > room) setError(`A card holds up to ${MAX_PHOTOS} photos and videos, so some were left out.`);
     setStatus("reading");
     try {
       // One at a time: ten full-size photos at once can crash a phone browser.
       for (const file of files.slice(0, room)) {
-        const done = await preparePhoto(file);
+        let done: ReadyPhoto;
+        if (isVideoFile(file)) {
+          setShrinking(0);
+          const video = await prepareVideo(file, setShrinking);
+          setShrinking(undefined);
+          if (video.note) setError(video.note);
+          done = video.ready;
+        } else done = await preparePhoto(file);
         const draft = { ...done, id: crypto.randomUUID(), preview: URL.createObjectURL(done.blob) };
         setPhotos((current) => [...current, draft]);
         setShown(draft.id);
       }
     } catch (caught) {
-      setError(errorText(caught, "Those photos couldn't be added."));
+      setError(errorText(caught, "Those couldn't be added."));
     }
+    setShrinking(undefined);
     setStatus("idle");
   }
 
@@ -87,9 +107,8 @@ export function Composer({
     event.preventDefault();
     if (!ready) return;
     const form = new FormData(event.currentTarget);
-    const audience = String(form.get("audience") ?? "everyone") as Audience;
     const people = form.getAll("person").map(String);
-    if (audience !== "everyone" && people.length === 0) return setError("Pick at least one person.");
+    if ((audience === "only" || audience === "except") && people.length === 0) return setError("Pick at least one person.");
     if (catalogId === NEW && !newTitle.trim()) return setError("Name your new catalog.");
 
     setError(null);
@@ -120,6 +139,7 @@ export function Composer({
         prediction: kind === "hands" && prediction,
         audience,
         people,
+        together: canInclude ? together : [],
       });
       // Next.js keeps this page's state for later visits, so clear it by hand.
       photos.forEach((photo) => URL.revokeObjectURL(photo.preview));
@@ -128,6 +148,8 @@ export function Composer({
       setPhotos([]);
       setOptions(["", "", ""]);
       setPrediction(false);
+      setAudience("everyone");
+      setTogether([]);
       setCatalogId(startIn);
       setNewTitle("");
       setRound((current) => current + 1);
@@ -150,14 +172,14 @@ export function Composer({
         <Link href="/" aria-label="Close" className="grid size-11 place-items-center hover:bg-wash">
           <Icon name="close" className="size-[22px]" />
         </Link>
-        <div className="flex" role="group" aria-label="Kind of card">
+        <div className="flex flex-1 justify-center" role="group" aria-label="Kind of card">
           {kinds.map(({ id, label }) => (
             <button
               key={id}
               type="button"
               aria-pressed={kind === id}
               onClick={() => setKind(id)}
-              className={`h-11 px-[9px] ${kind === id ? "font-medium" : "text-muted hover:text-ink"}`}
+              className={`h-11 whitespace-nowrap px-[7px] sm:px-[9px] ${kind === id ? "font-medium" : "text-muted hover:text-ink"}`}
             >
               {label}
             </button>
@@ -166,7 +188,7 @@ export function Composer({
         <button
           type="submit"
           disabled={!ready || status !== "idle"}
-          className="mr-2 h-9 bg-tab px-3.5 font-medium text-on-tab transition-colors duration-200 hover:bg-tab-deep disabled:bg-track disabled:text-muted"
+          className="mr-2 hidden h-9 bg-tab px-3.5 font-medium text-on-tab transition-colors duration-200 hover:bg-tab-deep disabled:bg-track disabled:text-muted md:block"
         >
           {status === "sharing" ? "Sharing…" : "Share"}
         </button>
@@ -187,16 +209,20 @@ export function Composer({
         <div className="border-t-2 border-tab">
           {preview ? (
             <div className="relative bg-wash">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={preview.preview}
-                alt="The photo you're adding"
-                className="aspect-square max-h-[60dvh] w-full object-contain"
-              />
+              {preview.video ? (
+                <DraftVideo key={preview.id} blob={preview.video.blob} poster={preview.preview} />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={preview.preview}
+                  alt="The photo you're adding"
+                  className="aspect-square max-h-[46dvh] w-full object-contain md:max-h-[60dvh]"
+                />
+              )}
               <button
                 type="button"
                 onClick={() => removePhoto(preview)}
-                className="absolute bottom-0 left-0 min-h-11 bg-paper px-3 hover:bg-wash"
+                className="absolute left-0 top-0 min-h-11 bg-paper px-3 hover:bg-wash"
               >
                 Remove
               </button>
@@ -208,7 +234,7 @@ export function Composer({
               className="flex aspect-square max-h-[50dvh] w-full flex-col items-center justify-center gap-2 bg-wash text-muted hover:bg-track"
             >
               <Icon name="camera" className="size-10 text-ink" />
-              {status === "reading" ? "Adding…" : "Add up to 10 photos"}
+              {status === "reading" ? <Reading shrinking={shrinking} /> : "Add up to 10 photos and videos"}
             </button>
           )}
           {photos.length ? (
@@ -217,7 +243,7 @@ export function Composer({
                 <li key={photo.id}>
                   <button
                     type="button"
-                    aria-label={`Show photo ${index + 1}`}
+                    aria-label={`Show ${photo.video ? "video" : "photo"} ${index + 1}`}
                     aria-pressed={photo.id === preview?.id}
                     onClick={() => setShown(photo.id)}
                     className="relative block aspect-square w-full"
@@ -227,6 +253,11 @@ export function Composer({
                     <span className="absolute right-0 top-0 grid size-6 place-items-center bg-tab text-[13px] font-medium text-on-tab">
                       {index + 1}
                     </span>
+                    {photo.video ? (
+                      <span className="absolute bottom-0 left-0 grid size-6 place-items-center bg-paper">
+                        <Icon name="play" className="size-3.5" />
+                      </span>
+                    ) : null}
                   </button>
                 </li>
               ))}
@@ -234,12 +265,12 @@ export function Composer({
                 <li>
                   <button
                     type="button"
-                    aria-label="Add more photos"
+                    aria-label="Add more"
                     disabled={status !== "idle"}
                     onClick={() => picker.current?.click()}
                     className="grid aspect-square w-full place-items-center bg-track hover:bg-line"
                   >
-                    <Icon name="add" />
+                    {status === "reading" ? <Reading shrinking={shrinking} /> : <Icon name="add" />}
                   </button>
                 </li>
               ) : null}
@@ -248,10 +279,10 @@ export function Composer({
           <input
             ref={picker}
             type="file"
-            accept="image/*"
+            accept="image/*,video/*"
             multiple
             hidden
-            aria-label="Choose photos"
+            aria-label="Choose photos or videos"
             onChange={(event) => {
               const files = [...(event.target.files ?? [])];
               event.target.value = "";
@@ -313,6 +344,17 @@ export function Composer({
         </div>
       ) : null}
 
+      <div className="px-3 pt-3 md:hidden">
+        <button type="submit" disabled={!ready || status !== "idle"} className="btn btn-main min-h-12 w-full disabled:bg-track disabled:text-muted disabled:opacity-100">
+          {status === "sharing" ? "Sharing…" : "Share"}
+        </button>
+        {error ? (
+          <p role="alert" className="mt-2 text-alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
+
       <div role="group" aria-label="Catalog" className="flex h-14 items-center gap-1.5 overflow-x-auto px-3 [scrollbar-width:none]">
         <span className="mr-0.5 shrink-0 text-muted">Catalog</span>
         {catalogs.map((catalog) => (
@@ -350,13 +392,84 @@ export function Composer({
       ) : null}
 
       <div className="px-3 pb-6 pt-3">
-        <AudiencePicker key={round} friends={friends} />
+        <AudiencePicker key={round} friends={friends} onChange={setAudience} />
+        {canInclude && friends.length ? (
+          <div className="mt-4">
+            <p className="mb-1 text-muted">Who&apos;s on it with you</p>
+            <button
+              type="button"
+              onClick={() => withSheet.current?.showModal()}
+              className="flex min-h-12 w-full items-center gap-2.5 border-y border-line text-left hover:bg-wash"
+            >
+              {beside.length ? (
+                <>
+                  <span className="flex -space-x-2">
+                    {beside.slice(0, 5).map((friend) => (
+                      <span key={friend.id} className="rounded-full ring-2 ring-paper">
+                        <Avatar person={friend} />
+                      </span>
+                    ))}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{beside.map(displayName).join(", ")}</span>
+                </>
+              ) : (
+                <>
+                  <Icon name="regulars" />
+                  <span className="flex-1">Put friends on this card</span>
+                </>
+              )}
+              <Icon name="right" className="size-5 text-muted" />
+            </button>
+            <Sheet label="On this card" sheet={withSheet}>
+              <div className="overflow-y-auto px-3 pb-4 pt-3">
+                <p className="mb-2 text-muted">
+                  They&apos;re asked first. Once they say yes, their name is on it and their friends see it too.
+                </p>
+                <FriendChecks friends={friends} picked={together} onChange={(next) => setTogether(next.slice(0, 10))} />
+                <button type="button" className="btn btn-main mt-3" onClick={() => withSheet.current?.close()}>
+                  Done
+                </button>
+              </div>
+            </Sheet>
+          </div>
+        ) : null}
         {error ? (
-          <p role="alert" className="mt-4 text-alert">
+          <p role="alert" className="mt-4 text-alert max-md:hidden">
             {error}
           </p>
         ) : null}
       </div>
     </form>
+  );
+}
+
+function Reading({ shrinking }: { shrinking?: number }) {
+  if (shrinking === undefined) return <span role="status">Adding…</span>;
+  return (
+    <span role="status" className="px-1 text-center text-[12.5px] tabular-nums leading-tight">
+      Getting your video ready, {Math.round(shrinking * 100)}%
+    </span>
+  );
+}
+
+function DraftVideo({ blob, poster }: { blob: Blob; poster: string }) {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    const made = URL.createObjectURL(blob);
+    const timer = setTimeout(() => setUrl(made));
+    return () => {
+      clearTimeout(timer);
+      URL.revokeObjectURL(made);
+    };
+  }, [blob]);
+  return (
+    <video
+      src={url}
+      poster={poster}
+      controls
+      playsInline
+      aria-label="The video you're adding"
+      className="aspect-square max-h-[46dvh] w-full object-contain md:max-h-[60dvh]"
+    />
   );
 }

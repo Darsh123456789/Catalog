@@ -23,15 +23,18 @@ const art: Record<Exclude<ReactionKind, "nod">, { fill: string; line?: string }>
 export function ReactionIcon({
   kind,
   className = "size-[23px]",
+  muted = false,
 }: {
   kind: ReactionKind;
   className?: string;
+  /** Just the outline, for one you haven't given. */
+  muted?: boolean;
 }) {
   if (kind === "nod") return <Icon name="nod" filled className={className} />;
   const { fill, line } = art[kind];
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={`shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-      <path d={fill} fill="var(--tab)" stroke="var(--on-fill, currentColor)" />
+      <path d={fill} fill={muted ? "none" : "var(--tab)"} stroke="var(--on-fill, currentColor)" />
       {line ? <path d={line} strokeWidth={kind === "eyes" ? 2.400 : 1.400} className="reaction-line" /> : null}
     </svg>
   );

@@ -3,13 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/app/components/Avatar";
-import { ConfirmButton, EditCatalogForm, MemberButton } from "@/app/components/CatalogForms";
+import { EditCatalogForm, MemberButton } from "@/app/components/CatalogForms";
+import { TakeApart } from "@/app/components/FatePicker";
 import { Loading, Narrow, PageTitle } from "@/app/components/Page";
-import { CATALOG_COLUMNS } from "@/lib/catalog";
+import { CATALOG_COLUMNS, isSealed } from "@/lib/catalog";
 import { isUuid } from "@/lib/ids";
 import { requireMember } from "@/lib/member";
 import { displayName, getFriends } from "@/lib/people";
-import { PROFILE_COLUMNS } from "@/lib/posts";
+import { getSortCards, PROFILE_COLUMNS } from "@/lib/posts";
 import type { Catalog, Profile } from "@/types/database";
 
 export const metadata: Metadata = { title: "Edit catalog" };
@@ -41,6 +42,15 @@ async function Manage({ params }: { params: Promise<{ id: string }> }) {
   const status = new Map((members ?? []).map((m) => [m.user_id as string, m.status as string]));
   const { data } = await supabase.from("profiles").select(PROFILE_COLUMNS).in("id", [...status.keys()]);
   const inside = (data ?? []) as Profile[];
+  const { data: mine } = isOwner
+    ? await supabase
+        .from("posts")
+        .select("id, caption")
+        .eq("catalog_id", id)
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+    : { data: [] };
+  const cards = await getSortCards(supabase, mine ?? []);
   const outside = friends.filter((friend) => !status.has(friend.id) && friend.id !== catalog.user_id);
 
   const row = (person: Profile, mode: "invite" | "remove") => (
@@ -81,13 +91,14 @@ async function Manage({ params }: { params: Promise<{ id: string }> }) {
         <Link href={`/catalog/${id}`} className="btn btn-quiet">
           Back to catalog
         </Link>
-        {isOwner ? (<ConfirmButton
-          kind="delete"
-          label="Delete catalog"
-          question="Delete this catalog? The posts inside are kept, but won't be grouped any more."
-          catalogId={id}
-          userId={userId}
-        />) : null}
+        {isOwner ? (
+          <TakeApart
+            catalogId={id}
+            cards={cards}
+            others={inside.length > 0}
+            hidden={catalog.is_private || isSealed(catalog)}
+          />
+        ) : null}
       </div>
     </div>
   );

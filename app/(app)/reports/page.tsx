@@ -26,7 +26,7 @@ export default function ReportsPage() {
 type Person = { username: string; full_name: string | null } | null;
 type Report = {
   id: string;
-  kind: "card" | "note" | "slip" | "person";
+  kind: "card" | "note" | "slip" | "person" | "sticky";
   reason: keyof typeof REASONS | null;
   details: string | null;
   said: string | null;
@@ -38,7 +38,7 @@ type Report = {
   gone: boolean;
 };
 
-const what = { card: "a card", note: "a note", slip: "a slip in a booth", person: "a profile" };
+const what = { card: "a card", note: "a note", slip: "a slip in a booth", person: "a profile", sticky: "a sticky" };
 const nameOf = (person: Person) => (person ? displayName(person) : "Someone who left");
 
 async function Reports() {

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireMember } from "@/lib/member";
 import type { FormState } from "@/types/database";
 
-export type ReportKind = "card" | "note" | "slip" | "person";
+export type ReportKind = "card" | "note" | "slip" | "person" | "sticky";
 
 export async function report(
   kind: ReportKind,

@@ -9,6 +9,7 @@ const choices: { value: Audience; label: string }[] = [
   { value: "everyone", label: "All regulars" },
   { value: "only", label: "Only some" },
   { value: "except", label: "All but some" },
+  { value: "me", label: "Only me" },
 ];
 
 /** Reads into the form around it as `audience` and any number of `person`. */
@@ -16,16 +17,18 @@ export function AudiencePicker({
   friends,
   audience = "everyone",
   people = [],
+  onChange,
 }: {
   friends: Profile[];
   audience?: Audience;
   people?: string[];
+  onChange?: (audience: Audience) => void;
 }) {
   const [chosen, setChosen] = useState(audience);
   return (
     <fieldset>
       <legend className="mb-2 text-muted">Who can see it</legend>
-      <div className="grid grid-cols-3 gap-0.5">
+      <div className="grid grid-cols-4 gap-0.5">
         {choices.map(({ value, label }) => (
           <label
             key={value}
@@ -36,14 +39,19 @@ export function AudiencePicker({
               name="audience"
               value={value}
               checked={chosen === value}
-              onChange={() => setChosen(value)}
+              onChange={() => {
+                setChosen(value);
+                onChange?.(value);
+              }}
               className="sr-only"
             />
             {label}
           </label>
         ))}
       </div>
-      {chosen === "everyone" ? null : friends.length ? (
+      {chosen === "me" ? (
+        <p className="mt-3 text-muted">Nobody else sees it, not even in a shared catalog.</p>
+      ) : chosen === "everyone" ? null : friends.length ? (
         <>
           <p className="mb-1 mt-3">
             {chosen === "only" ? "Pick who sees it." : "Pick who doesn't see it."}{" "}

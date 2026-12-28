@@ -7,10 +7,10 @@ import { Loading, Narrow, PageTitle } from "@/app/components/Page";
 import { LookPicker } from "@/app/components/LookPicker";
 import { PersonRow } from "@/app/components/PersonRow";
 import { HapticsSwitch, PushSwitch, SignOutButton } from "@/app/components/PushSwitch";
-import { AvatarPicker, ProfileForm, StreakPicker, Switch } from "@/app/components/SettingsForms";
+import { AvatarPicker, CoverPicker, ProfileForm, StreakPicker, Switch } from "@/app/components/SettingsForms";
 import { isAdult, requireMember } from "@/lib/member";
 import { PROFILE_COLUMNS } from "@/lib/posts";
-import type { Profile } from "@/types/database";
+import type { FullProfile, Profile } from "@/types/database";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -28,7 +28,7 @@ export default function SettingsPage() {
 async function SettingsView() {
   const { supabase, userId, settings } = await requireMember();
   const [{ data: profile, error }, { data: blocks }, { data: moderator }] = await Promise.all([
-    supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", userId).single(),
+    supabase.from("profiles").select(`${PROFILE_COLUMNS}, cover_url, link, now_line`).eq("id", userId).single(),
     supabase.from("blocks").select("blocked_id"),
     supabase.rpc("is_moderator"),
   ]);
@@ -37,12 +37,13 @@ async function SettingsView() {
     .from("profiles")
     .select(PROFILE_COLUMNS)
     .in("id", (blocks ?? []).map((block) => block.blocked_id));
-  const me = profile as Profile;
+  const me = profile as unknown as FullProfile;
 
   return (
     <div className="flex flex-col gap-9 px-3 pt-2 md:px-0">
       <section>
         <h2 className="subtitle mb-4">Profile</h2>
+        <CoverPicker person={me} />
         <AvatarPicker person={me} />
         <ProfileForm person={me} />
       </section>
@@ -52,6 +53,12 @@ async function SettingsView() {
       </section>
       <section>
         <h2 className="subtitle mb-3">Who can see you</h2>
+        <div className="mb-5">
+          <Switch name="ask_first" on={settings!.ask_first} label="Ask me before someone adds me">
+            Off, anyone who adds you starts sharing their cards with you right away. On, they send a
+            request first. Either way, nobody sees your cards until you add them.
+          </Switch>
+        </div>
         {isAdult(settings!.birth_date) ? (
           <Switch name="discoverable" on={settings!.discoverable} label="Show me in Explore New Friends">
             Adults you don&apos;t know can see the first photo of every five in your latest photo
@@ -60,8 +67,8 @@ async function SettingsView() {
           </Switch>
         ) : (
           <p>
-            Only friends see your cards. Because you&apos;re under 18, adults can&apos;t find your
-            profile or send you requests. You can still add adults you know, like a parent.
+            Only people you add see your cards. Because you&apos;re under 18, adults can&apos;t find your
+            profile or add you. You can still add adults you know, like a parent. They see your cards once they add you back.
           </p>
         )}
       </section>
@@ -73,11 +80,11 @@ async function SettingsView() {
         <h2 className="subtitle mb-3">Notifications</h2>
         <div className="flex flex-col gap-4">
           <Switch name="notify_posts" on={settings!.notify_posts} label="New cards from friends" />
-          <Switch name="notify_likes" on={settings!.notify_likes} label="Reactions to your cards" />
-          <Switch name="notify_comments" on={settings!.notify_comments} label="Notes on your cards" />
+          <Switch name="notify_likes" on={settings!.notify_likes} label="Reactions to your cards and notes" />
+          <Switch name="notify_comments" on={settings!.notify_comments} label="Notes and replies" />
         </div>
         <p className="mt-3 text-muted">
-          Friend requests, invitations and catalog openings always show up.
+          People adding you, invitations and catalog openings always show up.
         </p>
       </section>
       <section id="phone" className="scroll-mt-4">

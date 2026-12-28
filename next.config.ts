@@ -26,7 +26,7 @@ const headers = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   {
     key: "Permissions-Policy",
-    value: "camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), display-capture=()",
+    value: "camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), display-capture=(self)",
   },
 ];
 

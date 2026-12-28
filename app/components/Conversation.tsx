@@ -17,7 +17,7 @@ import { boothName, getSlips, SLIP_PAGE, type Booth, type SharedCard, type Slip 
 import { buzz } from "@/lib/haptics";
 import { announce, listen } from "@/lib/live";
 import { displayName } from "@/lib/people";
-import { uploadPhotos } from "@/lib/photos";
+import { removeFiles, uploadPhotos } from "@/lib/photos";
 import type { ReactionKind } from "@/lib/reactions";
 import type { Profile } from "@/types/database";
 import { createClient } from "@/utils/supabase/client";
@@ -77,6 +77,8 @@ export function Conversation({
   const [replyTo, setReplyTo] = useState<Slip | null>(null);
   const [chosen, setChosen] = useState<Slip | null>(null);
   const [reporting, setReporting] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [canEdit, setCanEdit] = useState(false);
   const [notice, setNotice] = useState<string>();
   const drafts = useRef(new Map<string, { draft: Draft; replyTo: string | null }>());
   const slipSheet = useRef<HTMLDialogElement>(null);
@@ -175,7 +177,12 @@ export function Conversation({
     try {
       if (draft.photo) {
         await uploadPhotos(supabase, me.id, [draft.photo], ([photo]) =>
-          insert({ photo_path: photo.path, photo_width: photo.width, photo_height: photo.height }),
+          insert({
+            photo_path: photo.poster ?? photo.path,
+            photo_width: photo.width,
+            photo_height: photo.height,
+            ...(photo.poster && { video_path: photo.path, video_seconds: photo.seconds }),
+          }),
         );
       } else if (draft.voice) {
         const type = draft.voice.blob.type;
@@ -206,13 +213,23 @@ export function Conversation({
           id,
           userId: me.id,
           body: draft.text || null,
-          photo: draft.photo ? { url: draft.photo.preview, width: draft.photo.width, height: draft.photo.height } : null,
+          photo: draft.photo
+            ? {
+                url: draft.photo.preview,
+                width: draft.photo.width,
+                height: draft.photo.height,
+                ...(draft.photo.video && {
+                  video: { url: URL.createObjectURL(draft.photo.video.blob), seconds: draft.photo.video.seconds },
+                }),
+              }
+            : null,
           voice: draft.voice ? { url: URL.createObjectURL(draft.voice.blob), seconds: draft.voice.seconds } : null,
           card: draft.card ?? null,
           replyTo: replyTo?.id ?? null,
           event: null,
           carved: false,
           takenBack: false,
+          edited: false,
           // Never above what's already there, even if this phone's clock runs slow.
           createdAt: new Date(Math.max(Date.now(), newest ? Date.parse(newest.createdAt) + 1 : 0)).toISOString(),
           reactions: [],
@@ -245,9 +262,36 @@ export function Conversation({
     const { data, error } = await supabase.rpc("take_back", { p_slip: slip.id });
     if (error) return setNotice("That slip wasn't taken back. Try again.");
     patch(slip.id, { takenBack: true, body: null, photo: null, voice: null, card: null, reactions: [], carved: false });
-    const files = data as { photo: string | null; voice: string | null };
-    if (files.photo) await supabase.storage.from("post-media").remove([files.photo]);
+    const files = data as { photo: string | null; voice: string | null; video: string | null };
+    await removeFiles(supabase, [files.photo, files.video]);
     if (files.voice) await supabase.storage.from("voice").remove([files.voice]);
+  }
+
+  async function change(slip: Slip, body: string) {
+    slipSheet.current?.close();
+    if (!body || body === slip.body) return;
+    patch(slip.id, { body, edited: true });
+    const { error } = await supabase.rpc("edit_slip", { p_slip: slip.id, p_body: body });
+    if (!error) return;
+    patch(slip.id, { body: slip.body, edited: slip.edited });
+    setNotice(error.code === "P0001" ? error.message : "That slip didn't change. Try again.");
+  }
+
+  /** Goes back through the booth until it reaches this slip. */
+  async function jump(slip: Slip) {
+    let oldest = slips[0]?.createdAt;
+    for (let page = 0; page < 25 && oldest && Date.parse(oldest) > Date.parse(slip.createdAt); page++) {
+      const older = await getSlips(supabase, booth.id, { before: oldest }).catch(() => []);
+      if (!older.length) break;
+      oldest = older[0].createdAt;
+      setMore(older.length === SLIP_PAGE);
+      setSlips((current) => merge(older, current));
+    }
+    setTimeout(() => {
+      const row = document.getElementById(`slip-${slip.id}`);
+      row?.scrollIntoView({ block: "center", behavior: "smooth" });
+      row?.animate([{ background: "var(--track)" }, { background: "transparent" }], { duration: 1600, easing: "ease-out" });
+    }, 60);
   }
 
   async function carve(slip: Slip) {
@@ -296,19 +340,24 @@ export function Conversation({
           {booth.is_group ? <p className="truncate text-[12.5px] text-muted">{booth.people.length + 1} people</p> : null}
         </div>
         {other && booth.open ? (
-          <button
-            type="button"
-            aria-label={`Call ${name}`}
-            onClick={() => {
-              buzz();
-              announce("dial", { booth_id: booth.id, who: other });
-            }}
-            className="grid size-11 shrink-0 place-items-center hover:bg-wash"
-          >
-            <Icon name="phone" />
-          </button>
+          <>
+            {([false, true] as const).map((video) => (
+              <button
+                key={String(video)}
+                type="button"
+                aria-label={video ? `Video call ${name}` : `Call ${name}`}
+                onClick={() => {
+                  buzz();
+                  announce("dial", { booth_id: booth.id, who: other, video });
+                }}
+                className="grid size-11 shrink-0 place-items-center hover:bg-wash"
+              >
+                <Icon name={video ? "video" : "phone"} />
+              </button>
+            ))}
+          </>
         ) : null}
-        <BoothMenu booth={booth} friends={friends} nameOf={nameOf} />
+        <BoothMenu booth={booth} friends={friends} nameOf={nameOf} onJump={(slip) => void jump(slip)} />
       </header>
 
       {/* Reversed, so the newest slip stays in view without any scrolling code. */}
@@ -351,6 +400,7 @@ export function Conversation({
                     quotedBy={quoted && nameOf(quoted.userId)}
                     onMenu={() => {
                       setChosen(slip);
+                      setCanEdit(Date.now() - Date.parse(slip.createdAt) < 3_600_000);
                       slipSheet.current?.showModal();
                     }}
                     onReactions={() => {
@@ -400,9 +450,29 @@ export function Conversation({
         )}
       </div>
 
-      <Sheet label={reporting ? "Report" : "This slip"} sheet={slipSheet} onClose={() => setReporting(false)}>
+      <Sheet
+        label={reporting ? "Report" : editing ? "Change your slip" : "This slip"}
+        sheet={slipSheet}
+        onClose={() => {
+          setReporting(false);
+          setEditing(false);
+        }}
+      >
         {!latest ? null : reporting ? (
           <ReportForm kind="slip" id={latest.id} onDone={() => slipSheet.current?.close()} />
+        ) : editing ? (
+          <form
+            className="flex flex-col gap-3 px-3 py-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void change(latest, String(new FormData(event.currentTarget).get("body")).trim());
+            }}
+          >
+            <textarea name="body" defaultValue={latest.body ?? ""} aria-label="Your slip" maxLength={2000} rows={3} required className="field" />
+            <button type="submit" className="btn btn-main self-start">
+              Save
+            </button>
+          </form>
         ) : (
           <>
             <div className="border-b border-line p-1">
@@ -432,6 +502,9 @@ export function Conversation({
               >
                 Copy
               </Row>
+            ) : null}
+            {latest.userId === me.id && latest.body && booth.open && canEdit ? (
+              <Row onClick={() => setEditing(true)}>Change what it says</Row>
             ) : null}
             {latest.userId === me.id ? (
               <Row alert onClick={() => void takeBack(latest)}>

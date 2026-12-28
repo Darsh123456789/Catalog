@@ -113,15 +113,16 @@ export function SlipComposer({
       {photo ? (
         <div className={extra}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photo.preview} alt="The photo you're sending" className="h-20 w-auto" />
-          {dropButton("Remove photo", () => {
+          <img src={photo.preview} alt={photo.video ? "The start of the video you're sending" : "The photo you're sending"} className="h-20 w-auto" />
+          {photo.video ? <span className="text-muted">Video, {photo.video.seconds} sec</span> : null}
+          {dropButton("Remove it", () => {
             URL.revokeObjectURL(photo.preview);
             setPhoto(null);
           })}
         </div>
       ) : null}
       <div className="flex items-end gap-0.5 px-1 py-1">
-        <PhotoButton onChoose={setPhoto} onError={setProblem} />
+        <PhotoButton videos onChoose={setPhoto} onError={setProblem} />
         <button
           type="button"
           aria-label="Take a photo strip"
