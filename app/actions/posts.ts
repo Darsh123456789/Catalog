@@ -35,6 +35,7 @@ export async function vote(postId: string, optionId: string): Promise<FormState>
     .from("poll_votes")
     .insert({ post_id: postId, option_id: optionId, user_id: userId });
   if (error) return { error: "Your vote didn't save. Try again." };
+  refreshAll(); // The count of hands is part of the page.
   return {};
 }
 
