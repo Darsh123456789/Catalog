@@ -6,7 +6,7 @@ import { signPhotos } from "@/lib/posts";
 import type { ExplorePerson } from "@/types/database";
 
 export async function Explore() {
-  const { supabase } = await requireMember();
+  const { supabase, userId } = await requireMember();
   // Who may appear here, and which photos, is decided in the database.
   const { data, error } = await supabase.rpc("explore_posts");
   // Suggestions are extra: if they fail, the feed above should still show.
@@ -15,6 +15,7 @@ export async function Explore() {
   const urls = await signPhotos(
     supabase,
     people.flatMap((person) => person.preview.map((photo) => photo.path)),
+    { size: "m", viewer: userId },
   );
 
   return (

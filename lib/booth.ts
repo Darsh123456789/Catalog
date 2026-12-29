@@ -169,7 +169,7 @@ export async function getSharedCards(supabase: SupabaseClient, ids: string[]) {
   ]);
   const [{ data: people }, urls] = await Promise.all([
     supabase.from("profiles").select("id, username, full_name").in("id", (posts ?? []).map((post) => post.user_id)),
-    signPhotos(supabase, (media ?? []).map((item) => item.poster ?? item.path)),
+    signPhotos(supabase, (media ?? []).map((item) => item.poster ?? item.path), { size: "s" }),
   ]);
   return new Map<string, SharedCard>(
     (posts ?? []).map((post) => {

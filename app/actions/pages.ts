@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/member";
+import { removeFiles } from "@/lib/photos";
 import type { FormState } from "@/types/database";
 
 const refreshAll = () => revalidatePath("/", "layout");
@@ -30,7 +31,7 @@ export async function removePage(id: string): Promise<FormState> {
   const { data: path, error } = await supabase.rpc("remove_page", { p_page: id });
   // Storage only lets people delete their own uploads. Anyone else's is unreachable by now.
   if (typeof path === "string" && path.startsWith(userId)) {
-    await supabase.storage.from("post-media").remove([path]);
+    await removeFiles(supabase, [path]);
   }
   refreshAll();
   return explain(error);

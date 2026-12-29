@@ -70,7 +70,7 @@ export async function getShelf(
       .in("id", [...new Set([...members.data.map((m) => m.user_id), ...catalogs.map((c) => c.user_id)])]),
   ]);
   const paths = new Map((media ?? []).map((item) => [item.post_id as string, item.path as string]));
-  const urls = await signPhotos(supabase, [...paths.values()]);
+  const urls = await signPhotos(supabase, [...paths.values()], { size: "s", viewer: userId });
   const names = new Map(((people ?? []) as Profile[]).map((p) => [p.id, displayName(p).split(" ")[0]]));
 
   return catalogs.map((catalog) => {

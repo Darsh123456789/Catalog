@@ -60,13 +60,52 @@ export type SavedPhoto = {
   seconds?: number;
 };
 
+/** Copies that go up next to a photo, by longest side. `signPhotos` picks one to show. */
+const COPIES = { m: { side: 1350, quality: 0.76 }, s: { side: 560, quality: 0.7 } };
+const copyPath = (path: string, size: keyof typeof COPIES) => path.replace(/\.jpg$/, `_${size}.jpg`);
+
+/**
+ * Uploads a photo with its smaller copies. Only the photo itself has to work: without a
+ * copy, the whole photo shows in its place.
+ */
+export async function uploadPhoto(supabase: SupabaseClient, path: string, blob: Blob) {
+  const bucket = supabase.storage.from("post-media");
+  const options = { contentType: "image/jpeg", cacheControl: "31536000" };
+  const [result] = await Promise.all([bucket.upload(path, blob, options), uploadCopies(supabase, path, blob)]);
+  return result;
+}
+
+export async function uploadCopies(supabase: SupabaseClient, path: string, blob: Blob) {
+  const bucket = supabase.storage.from("post-media");
+  try {
+    const bitmap = await createImageBitmap(blob);
+    await Promise.all(
+      (Object.keys(COPIES) as (keyof typeof COPIES)[]).map(async (size) => {
+        const { side, quality } = COPIES[size];
+        const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const context = canvas.getContext("2d")!;
+        context.imageSmoothingQuality = "high";
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const copy = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+        if (copy) await bucket.upload(copyPath(path, size), copy, { contentType: "image/jpeg", cacheControl: "31536000" });
+      }),
+    );
+    bitmap.close();
+  } catch {}
+}
+
 export const isVideo = (path: string) => /\.(mp4|webm)$/.test(path);
 
 /** Deletes files of yours, whichever bucket they're in. */
 export async function removeFiles(supabase: SupabaseClient, paths: (string | null | undefined)[]) {
   const files = paths.filter((path): path is string => Boolean(path));
   const videos = files.filter(isVideo);
-  const photos = files.filter((path) => !isVideo(path));
+  const photos = files
+    .filter((path) => !isVideo(path))
+    .flatMap((path) => [path, copyPath(path, "m"), copyPath(path, "s")]);
   await Promise.all([
     photos.length ? supabase.storage.from("post-media").remove(photos) : null,
     videos.length ? supabase.storage.from("videos").remove(videos) : null,
@@ -90,9 +129,9 @@ export async function uploadPhotos<T>(
     const results = await Promise.all(
       saved.flatMap(({ path, poster }, i) => {
         const { blob, video } = photos[i];
-        const still = supabase.storage.from("post-media").upload(poster ?? path, blob, { contentType: "image/jpeg" });
+        const still = uploadPhoto(supabase, poster ?? path, blob);
         if (!video) return [still];
-        return [still, supabase.storage.from("videos").upload(path, video.blob, { contentType: video.blob.type })];
+        return [still, supabase.storage.from("videos").upload(path, video.blob, { contentType: video.blob.type, cacheControl: "31536000" })];
       }),
     );
     const failed = results.find((result) => result.error);

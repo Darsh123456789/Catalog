@@ -166,6 +166,8 @@ export type Sticky = {
   /** How many people looked. Only on your own. */
   views: number | null;
   url?: string;
+  /** A small copy, for the row at the top of the Drawer. */
+  tile?: string;
   videoUrl?: string;
 };
 export type Paper = "tab" | "ink" | "sky" | "rose" | "sand";

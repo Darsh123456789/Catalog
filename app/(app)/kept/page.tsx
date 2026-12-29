@@ -37,5 +37,5 @@ async function Kept() {
       </p>
     );
   }
-  return <PostGrid posts={await hydratePosts(supabase, userId, rows)} />;
+  return <PostGrid posts={await hydratePosts(supabase, userId, rows, { size: "s" })} />;
 }

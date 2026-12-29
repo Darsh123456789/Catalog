@@ -38,7 +38,7 @@ async function Fill({ params }: { params: Promise<{ username: string }> }) {
   const count = (counts as { filled: number; mine: number }[] | null)?.[0];
   if (!count) notFound(); // not friends
   const pages = (visible ?? []) as MissingPage[];
-  const urls = await signPhotos(supabase, pages.flatMap((page) => page.path ?? []));
+  const urls = await signPhotos(supabase, pages.flatMap((page) => page.path ?? []), { size: "m", viewer: userId });
   const name = displayName(person);
 
   return (

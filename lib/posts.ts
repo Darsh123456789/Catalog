@@ -1,106 +1,155 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Supabase } from "@/lib/member";
+import type { ReactionKind } from "@/lib/reactions";
 import type { FeedPost, Photo, PostRow, Profile } from "@/types/database";
 
 export const POST_COLUMNS = "id, user_id, catalog_id, caption, image_url, created_at, notes_off, pinned_at, only_me, replies_off, note_likes_off, returned_from";
 export const PROFILE_COLUMNS = "id, username, full_name, avatar_url, bio";
 
-/** Photos are private, so each page load gets links that stop working after an hour. */
-export async function signPhotos(supabase: SupabaseClient, paths: string[]) {
-  if (paths.length === 0) return new Map<string, string>();
-  const { data, error } = await supabase.storage
-    .from("post-media")
-    .createSignedUrls(paths, 60 * 60);
+/**
+ * Photos come in three sizes: the whole thing, one that fills a phone (m), and a small one
+ * for grids and lists (s). See `uploadPhotos`.
+ */
+export type PhotoSize = "full" | "m" | "s";
+const sized = (path: string, size: PhotoSize) => (size === "full" ? path : path.replace(/\.jpg$/, `_${size}.jpg`));
+
+// Links last an hour. Handing out the same one for half of that saves a trip, and lets
+// phones reuse what they already downloaded. Kept per person: a link is only ever given
+// back to someone the database gave it to.
+const LIFE = 60 * 60;
+const KEEP = 30 * 60 * 1000;
+const links = new Map<string, { url: string; until: number }>();
+
+async function sign(supabase: SupabaseClient, bucket: string, paths: string[], viewer?: string) {
+  const urls = new Map<string, string>();
+  const now = Date.now();
+  const key = (path: string) => `${viewer}|${bucket}|${path}`;
+  const missing = [...new Set(paths)].filter((path) => {
+    const kept = viewer ? links.get(key(path)) : undefined;
+    if (!kept || kept.until < now) return true;
+    urls.set(path, kept.url);
+    return false;
+  });
+  if (!missing.length) return urls;
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrls(missing, LIFE);
   if (error) throw new Error(error.message);
-  return new Map(
-    data.flatMap((item) => (item.path && item.signedUrl ? [[item.path, item.signedUrl]] : [])),
-  );
+  for (const { path, signedUrl } of data) {
+    if (!path || !signedUrl) continue;
+    urls.set(path, signedUrl);
+    if (viewer) links.set(key(path), { url: signedUrl, until: now + KEEP });
+  }
+  // The oldest go first once there are too many.
+  for (const old of links.keys()) {
+    if (links.size <= 20_000) break;
+    links.delete(old);
+  }
+  return urls;
 }
 
-/** The same for videos. */
-export async function signVideos(supabase: SupabaseClient, paths: string[]) {
-  if (paths.length === 0) return new Map<string, string>();
-  const { data } = await supabase.storage.from("videos").createSignedUrls(paths, 60 * 60);
-  return new Map(
-    (data ?? []).flatMap((item) => (item.path && item.signedUrl ? [[item.path, item.signedUrl]] : [])),
-  );
+/**
+ * Photos are private, so each needs a link, which stops working after an hour. Pass
+ * `viewer` on the server only, and only with the id of the person signed in.
+ */
+export async function signPhotos(
+  supabase: SupabaseClient,
+  paths: string[],
+  { size = "full", viewer }: { size?: PhotoSize; viewer?: string } = {},
+) {
+  const urls = new Map<string, string>();
+  if (!paths.length) return urls;
+  if (size === "full") return sign(supabase, "post-media", paths, viewer);
+  const found = await sign(supabase, "post-media", paths.map((path) => sized(path, size)), viewer);
+  // Older photos have no smaller copies, so they show whole.
+  const without = paths.filter((path) => !found.has(sized(path, size)));
+  const whole = without.length ? await sign(supabase, "post-media", without, viewer) : urls;
+  for (const path of paths) {
+    const url = found.get(sized(path, size)) ?? whole.get(path);
+    if (url) urls.set(path, url);
+  }
+  return urls;
 }
 
+/** The same for videos. A video that can't be linked just shows its still. */
+export async function signVideos(supabase: SupabaseClient, paths: string[], viewer?: string) {
+  if (!paths.length) return new Map<string, string>();
+  return sign(supabase, "videos", paths, viewer).catch(() => new Map<string, string>());
+}
+
+type Media = {
+  post_id: string;
+  position: number;
+  path: string;
+  width: number;
+  height: number;
+  seconds: number | null;
+  poster: string | null;
+};
+/** What `card_details` gathers for a set of cards, already limited to what you may see. */
+export type CardDetails = {
+  catalogs: { id: string; title: string }[];
+  media: Media[];
+  options: { id: string; post_id: string; position: number; label: string }[];
+  votes: { post_id: string; option_id: string; user_id: string }[];
+  likes: { post_id: string; user_id: string; kind: ReactionKind }[];
+  comments: {
+    id: string;
+    post_id: string;
+    user_id: string;
+    body: string;
+    photo_path: string | null;
+    photo_width: number | null;
+    photo_height: number | null;
+    parent_id: string | null;
+    created_at: string;
+  }[];
+  rules: { post_id: string; mode: "only" | "except" }[];
+  predictions: { post_id: string; answer_id: string | null }[];
+  keeps: string[];
+  people: { post_id: string; user_id: string; joined: boolean }[];
+  writable: string[];
+  note_likes: { note_id: string; likes: number; mine: boolean }[];
+  profiles: Profile[];
+};
+
+/** Turns rows into whole cards. Pass `details` when the page already fetched them. */
 export async function hydratePosts(
   supabase: Supabase,
   userId: string,
   rows: PostRow[],
+  { size = "m", details }: { size?: PhotoSize; details?: CardDetails | null } = {},
 ): Promise<FeedPost[]> {
   if (rows.length === 0) return [];
-  const ids = rows.map((row) => row.id);
-  const catalogIds = [...new Set(rows.flatMap((row) => row.catalog_id ?? []))];
-
-  const [catalogs, media, options, votes, likes, comments, rules, predictions, keeps, people, writable, noteLikes] = await Promise.all([
-    supabase.from("catalogs").select("id, title").in("id", catalogIds),
-    supabase
-      .from("post_media")
-      .select("post_id, position, path, width, height, seconds, poster")
-      .in("post_id", ids)
-      .order("position"),
-    supabase
-      .from("poll_options")
-      .select("id, post_id, position, label")
-      .in("post_id", ids)
-      .order("position"),
-    supabase.from("poll_votes").select("post_id, option_id, user_id").in("post_id", ids),
-    supabase.from("likes").select("post_id, user_id, kind").in("post_id", ids).order("created_at", { ascending: false }),
-    supabase
-      .from("comments")
-      .select("id, post_id, user_id, body, photo_path, photo_width, photo_height, parent_id, created_at")
-      .in("post_id", ids)
-      .order("created_at"),
-    supabase.from("post_rules").select("post_id, mode").in("post_id", ids),
-    supabase.from("predictions").select("post_id, answer_id").in("post_id", ids),
-    supabase.from("keeps").select("post_id").in("post_id", ids),
-    supabase.from("post_people").select("post_id, user_id, joined").in("post_id", ids),
-    supabase.rpc("can_write_on", { p_posts: ids }),
-    supabase.rpc("note_likes", { p_posts: ids }),
-  ]);
-  for (const result of [catalogs, media, options, votes, likes, comments, rules, predictions, keeps, people, writable, noteLikes]) {
-    if (result.error) throw new Error(result.error.message);
+  let known = details;
+  if (!known) {
+    const { data, error } = await supabase.rpc("card_details", { p_posts: rows.map((row) => row.id) });
+    if (error) throw new Error(error.message);
+    known = data as CardDetails;
   }
-
-  const personIds = [
-    ...new Set([
-      ...rows.map((row) => row.user_id),
-      ...comments.data!.map((comment) => comment.user_id as string),
-      ...likes.data!.map((like) => like.user_id as string),
-      ...people.data!.map((person) => person.user_id as string),
-    ]),
-  ];
-  const [urls, videos, profiles] = await Promise.all([
-    signPhotos(supabase, [
-      ...media.data!.map((item) => (item.poster ?? item.path) as string),
-      ...comments.data!.flatMap((comment) => (comment.photo_path as string | null) ?? []),
-    ]),
-    signVideos(supabase, media.data!.flatMap((item) => (item.seconds ? [item.path as string] : []))),
-    supabase.from("profiles").select(PROFILE_COLUMNS).in("id", personIds),
+  const { media, options, votes, likes, comments, rules, predictions, people } = known;
+  const [urls, notePhotos, videos] = await Promise.all([
+    signPhotos(supabase, media.map((item) => item.poster ?? item.path), { size, viewer: userId }),
+    signPhotos(supabase, comments.flatMap((comment) => comment.photo_path ?? []), { viewer: userId }),
+    signVideos(supabase, media.flatMap((item) => (item.seconds ? [item.path] : [])), userId),
   ]);
-  if (profiles.error) throw new Error(profiles.error.message);
-  const authors = new Map((profiles.data as Profile[]).map((p) => [p.id, p]));
-  const canWrite = new Set(writable.data as string[]);
-  const liked = new Map(
-    (noteLikes.data as { note_id: string; likes: number; mine: boolean }[]).map((row) => [row.note_id, row]),
-  );
-  const titles = new Map(catalogs.data!.map((c) => [c.id as string, c.title as string]));
+  const authors = new Map(known.profiles.map((p) => [p.id, p]));
+  const canWrite = new Set(known.writable);
+  const keeps = new Set(known.keeps);
+  const liked = new Map(known.note_likes.map((row) => [row.note_id, row]));
+  const titles = new Map(known.catalogs.map((c) => [c.id, c.title]));
 
   return rows.flatMap((row) => {
     const author = authors.get(row.user_id);
     if (!author) return [];
 
     const photos: Photo[] = media
-      .data!.filter((item) => item.post_id === row.id)
+      .filter((item) => item.post_id === row.id)
       .flatMap((item) => {
         const url = urls.get(item.poster ?? item.path);
         const video = item.seconds ? videos.get(item.path) : undefined;
-        return url
-          ? [{ url, width: item.width, height: item.height, ...(video && { video: { url: video, seconds: item.seconds } }) }]
-          : [];
+        if (!url) return [];
+        const photo: Photo = { url, width: item.width, height: item.height };
+        if (video && item.seconds) photo.video = { url: video, seconds: item.seconds };
+        return [photo];
       });
     // Posts from before multi-photo support keep their image on the post itself.
     if (photos.length === 0 && row.image_url) {
@@ -110,10 +159,10 @@ export async function hydratePosts(
       photos.push({ url, width: null, height: null });
     }
 
-    const postVotes = votes.data!.filter((vote) => vote.post_id === row.id);
-    const postOptions = options.data!.filter((option) => option.post_id === row.id);
-    const postLikes = likes.data!.filter((like) => like.post_id === row.id);
-    const prediction = predictions.data!.find((item) => item.post_id === row.id);
+    const postVotes = votes.filter((vote) => vote.post_id === row.id);
+    const postOptions = options.filter((option) => option.post_id === row.id);
+    const postLikes = likes.filter((like) => like.post_id === row.id);
+    const prediction = predictions.find((item) => item.post_id === row.id);
     const title = row.catalog_id ? titles.get(row.catalog_id) : undefined;
 
     return [
@@ -144,25 +193,25 @@ export async function hydratePosts(
         noteLikesOff: row.note_likes_off,
         canWrite: canWrite.has(row.id),
         people: people
-          .data!.filter((person) => person.post_id === row.id && person.joined)
+          .filter((person) => person.post_id === row.id && person.joined)
           .flatMap((person) => authors.get(person.user_id) ?? []),
         onIt: ((on) => (on ? (on.joined ? "joined" : "asked") : null))(
-          people.data!.find((person) => person.post_id === row.id && person.user_id === userId),
+          people.find((person) => person.post_id === row.id && person.user_id === userId),
         ),
         returnedFrom: row.returned_from,
         pinned: row.pinned_at !== null,
-        kept: keeps.data!.some((keep) => keep.post_id === row.id),
+        kept: keeps.has(row.id),
         // A note can be from a friend of the author whom you aren't allowed to find.
         notes: comments
-          .data!.filter((comment) => comment.post_id === row.id)
+          .filter((comment) => comment.post_id === row.id)
           .map((comment) => ({
             id: comment.id,
             author: authors.get(comment.user_id) ?? null,
             body: comment.body,
             photo:
-              comment.photo_path && urls.has(comment.photo_path)
+              comment.photo_path && notePhotos.has(comment.photo_path)
                 ? {
-                    url: urls.get(comment.photo_path)!,
+                    url: notePhotos.get(comment.photo_path)!,
                     width: comment.photo_width,
                     height: comment.photo_height,
                   }
@@ -174,7 +223,7 @@ export async function hydratePosts(
             createdAt: comment.created_at,
             canDelete: comment.user_id === userId || row.user_id === userId,
           })),
-        audience: row.only_me ? "me" : (rules.data!.find((rule) => rule.post_id === row.id)?.mode ?? null),
+        audience: row.only_me ? "me" : (rules.find((rule) => rule.post_id === row.id)?.mode ?? null),
         fresh: row.user_id === userId && Date.now() - Date.parse(row.created_at) < 10_000,
       },
     ];
@@ -182,14 +231,17 @@ export async function hydratePosts(
 }
 
 /** Just enough of each card to recognise it in a list. */
-export async function getSortCards(supabase: Supabase, rows: { id: string; caption: string | null }[]) {
+export async function getSortCards(supabase: Supabase, viewer: string, rows: { id: string; caption: string | null }[]) {
   const { data } = await supabase
     .from("post_media")
     .select("post_id, path, poster, seconds")
     .in("post_id", rows.map((row) => row.id))
     .eq("position", 0);
   const media = new Map((data ?? []).map((item) => [item.post_id as string, item]));
-  const urls = await signPhotos(supabase, (data ?? []).map((item) => (item.poster ?? item.path) as string));
+  const urls = await signPhotos(supabase, (data ?? []).map((item) => (item.poster ?? item.path) as string), {
+    size: "s",
+    viewer,
+  });
   return rows.map(({ id, caption }) => {
     const item = media.get(id);
     return {

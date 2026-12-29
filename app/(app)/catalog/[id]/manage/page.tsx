@@ -50,7 +50,7 @@ async function Manage({ params }: { params: Promise<{ id: string }> }) {
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
     : { data: [] };
-  const cards = await getSortCards(supabase, mine ?? []);
+  const cards = await getSortCards(supabase, userId, mine ?? []);
   const outside = friends.filter((friend) => !status.has(friend.id) && friend.id !== catalog.user_id);
 
   const row = (person: Profile, mode: "invite" | "remove") => (

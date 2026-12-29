@@ -29,7 +29,7 @@ async function PostView({ params }: { params: Promise<{ id: string }> }) {
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!row) notFound();
-  const [post] = await hydratePosts(supabase, userId, [row as PostRow]);
+  const [post] = await hydratePosts(supabase, userId, [row as PostRow], { size: "full" });
   if (!post) notFound();
   return (
     <>

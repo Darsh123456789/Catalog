@@ -33,7 +33,7 @@ async function Mine() {
   if (error) throw new Error(error.message);
   const pages = data as MissingPage[];
   const [urls, { data: counts }] = await Promise.all([
-    signPhotos(supabase, pages.flatMap((page) => page.path ?? [])),
+    signPhotos(supabase, pages.flatMap((page) => page.path ?? []), { size: "m", viewer: userId }),
     supabase.rpc("pages_filled", { p_people: friends.map((friend) => friend.id) }),
   ]);
   const names = new Map(friends.map((friend) => [friend.id, displayName(friend)]));

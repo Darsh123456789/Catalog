@@ -106,11 +106,11 @@ async function IssueView({ params }: { params: Promise<{ month: string }> }) {
       : { data: null },
     supabase.rpc("get_pages", { p_person: userId, p_month: `${month}-01` }),
   ]);
-  const top = (await hydratePosts(supabase, userId, (rows ?? []) as PostRow[])).sort(
+  const top = (await hydratePosts(supabase, userId, (rows ?? []) as PostRow[], { size: "s" })).sort(
     (a, b) => issue.top.indexOf(a.id) - issue.top.indexOf(b.id),
   );
   const pages = (pageRows ?? []) as MissingPage[];
-  const urls = await signPhotos(supabase, pages.flatMap((page) => page.path ?? []));
+  const urls = await signPhotos(supabase, pages.flatMap((page) => page.path ?? []), { size: "m", viewer: userId });
   const friend = closest as Profile | null;
 
   return (

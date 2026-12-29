@@ -41,6 +41,6 @@ async function Returned() {
       </div>
     );
   }
-  const cards = await getSortCards(supabase, data);
+  const cards = await getSortCards(supabase, userId, data);
   return <DecideReturned key={cards.map((card) => card.id).join()} cards={cards} />;
 }

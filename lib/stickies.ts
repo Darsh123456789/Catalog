@@ -9,15 +9,18 @@ export async function getStickies(supabase: Supabase, userId: string): Promise<S
   const { data, error } = await supabase.rpc("sticky_row");
   if (error) return []; // Extra: the cards below should still show.
   const rows = data as Sticky[];
-  const [photos, videos] = await Promise.all([
-    signPhotos(supabase, rows.flatMap((row) => row.poster ?? row.path ?? [])).catch(() => new Map<string, string>()),
-    signVideos(supabase, rows.flatMap((row) => (row.seconds && row.path ? [row.path] : []))),
+  const stills = rows.flatMap((row) => row.poster ?? row.path ?? []);
+  const [photos, tiles, videos] = await Promise.all([
+    signPhotos(supabase, stills, { viewer: userId }).catch(() => new Map<string, string>()),
+    signPhotos(supabase, stills, { size: "s", viewer: userId }).catch(() => new Map<string, string>()),
+    signVideos(supabase, rows.flatMap((row) => (row.seconds && row.path ? [row.path] : [])), userId),
   ]);
   const piles = new Map<string, StickyPile>();
   for (const row of rows) {
     const note: Sticky = {
       ...row,
       url: photos.get(row.poster ?? row.path ?? ""),
+      tile: tiles.get(row.poster ?? row.path ?? ""),
       videoUrl: row.seconds && row.path ? videos.get(row.path) : undefined,
     };
     const pile = piles.get(row.user_id);

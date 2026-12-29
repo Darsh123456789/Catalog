@@ -76,9 +76,9 @@ export function StickyRow({ piles, me }: { piles: StickyPile[]; me: Profile }) {
                 }}
                 className={`${tile} ${PAPERS[last.paper].style} ${fresh ? "outline-2 outline-offset-2 outline-ink" : ""}`}
               >
-                {last.url ? (
+                {last.tile ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={last.url} alt="" className="size-full object-cover" />
+                  <img src={last.tile} alt="" className="size-full object-cover" />
                 ) : (
                   <span className="line-clamp-5 break-words p-1.5 text-[11.5px] leading-tight">{last.body}</span>
                 )}
