@@ -17,6 +17,7 @@ import {
   type Item,
   type Move,
 } from "@/lib/studio/edit";
+import { MAX_VIDEO_SECONDS } from "@/lib/video";
 
 type Change = (next: Partial<Edit>) => void;
 const pairs = <T extends string>(from: Record<T, string>) => Object.entries(from) as [T, string][];
@@ -275,6 +276,9 @@ export function SpeedTool({ edit, change }: { edit: Edit; change: Change }) {
   return (
     <>
       <Chips label="Speed" options={SPEEDS} value={String(edit.speed) as (typeof SPEEDS)[number][0]} onPick={(speed) => change({ speed: Number(speed) })} />
+      {(edit.to - edit.from) / edit.speed > MAX_VIDEO_SECONDS + 0.5 ? (
+        <p>Videos stop at one minute, so this keeps the first {Math.round(MAX_VIDEO_SECONDS * edit.speed)} seconds of it.</p>
+      ) : null}
       {edit.speed === 1 ? null : <p className="text-muted">Voices sound {edit.speed > 1 ? "higher" : "lower"} at this speed.</p>}
     </>
   );

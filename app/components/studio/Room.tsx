@@ -43,6 +43,8 @@ export default function Room({ videos = false, start, onDone, onFiles, onClose }
   const [making, setMaking] = useState<number | null>(null);
   const [reading, setReading] = useState<number | null>(start && !("edit" in start) ? 0 : null);
   const [problem, setProblem] = useState<string>();
+  // What was done to a video before going back to film more of it.
+  const kept = useRef<Edit>(null);
   const stop = useRef<AbortController>(null);
 
   useLayoutEffect(() => {
@@ -71,7 +73,13 @@ export default function Room({ videos = false, start, onDone, onFiles, onClose }
   const change = useCallback((next: Partial<Edit> | ((now: Edit) => Partial<Edit>)) => setEdit((now) => ({ ...now, ...(typeof next === "function" ? next(now) : next) })), []);
   const shot = useCallback((taken: Source, next: Partial<Edit>) => {
     setProblem(undefined);
-    setEdit((now) => ({ ...now, ...next }));
+    const before = taken.kind === "video" ? kept.current : null;
+    kept.current = null;
+    setEdit((now) =>
+      before
+        ? { ...before, filter: now.filter, strength: now.strength, adjust: now.adjust, shape: now.shape, from: Math.min(before.from, (next.to ?? 1) - 0.5), to: next.to ?? before.to }
+        : { ...now, ...next },
+    );
     setFromCamera(true);
     setSource(taken);
   }, []);
@@ -122,6 +130,7 @@ export default function Room({ videos = false, start, onDone, onFiles, onClose }
     if (!source || !fromCamera) return onClose();
     setProblem(undefined);
     setSource(null);
+    kept.current = source.kind === "video" ? edit : null;
     // The next shot starts from the same filter, without the last one's words.
     setEdit((now) => ({ ...newEdit(now.accent), filter: now.filter, strength: now.strength, adjust: now.adjust, shape: now.shape }));
   };

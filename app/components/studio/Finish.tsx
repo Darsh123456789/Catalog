@@ -8,6 +8,7 @@ import { clock, Slide, Strip, Tools, type Tool } from "@/app/components/studio/P
 import { buzz } from "@/lib/haptics";
 import { lengthOf, type Edit, type Item, type Source, type Stroke } from "@/lib/studio/edit";
 import { boxOf, finishedSize, loadFonts, Painter, sizeOf, type Picture } from "@/lib/studio/paint";
+import { MAX_VIDEO_SECONDS } from "@/lib/video";
 import { Reel } from "@/lib/studio/reel";
 
 const names = {
@@ -419,7 +420,7 @@ export function Finish({
                   onChange={(event) => seek(Number(event.target.value))}
                   className="h-11 min-w-0 flex-1 accent-tab"
                 />
-                <span className="shrink-0 text-[12.5px] tabular-nums">{clock((edit.to - edit.from) / edit.speed)}</span>
+                <span className="shrink-0 text-[12.5px] tabular-nums">{clock(Math.min(MAX_VIDEO_SECONDS, (edit.to - edit.from) / edit.speed))}</span>
               </>
             ) : (
               <span className="flex-1" />

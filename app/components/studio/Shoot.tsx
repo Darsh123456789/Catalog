@@ -90,7 +90,12 @@ export function Shoot({
         const side = track.getSettings().facingMode;
         // Laptops don't say which way their camera faces. It's at you.
         setFront(side ? side === "user" : facing === "user" || !matchMedia("(pointer: coarse)").matches);
-        track.addEventListener("ended", () => !gone && setRound((n) => n + 1));
+        // Taken away by a call or another app. Starts again by itself.
+        track.addEventListener("ended", () => {
+          if (gone) return;
+          setState("opening");
+          setRound((n) => n + 1);
+        });
         if (video.current) {
           video.current.srcObject = mine;
           await video.current.play().catch(() => {});
@@ -107,6 +112,7 @@ export function Shoot({
       gone = true;
       if (recorder.current?.state === "recording") recorder.current.stop();
       mine?.getTracks().forEach((track) => track.stop());
+      stream.current = null;
     };
   }, [facing, wantsSound, round]);
 
@@ -145,9 +151,12 @@ export function Shoot({
     [onShot],
   );
 
+  const taking = useRef(false);
   async function take() {
     const from = video.current;
-    if (!from?.videoWidth) return;
+    // A second tap before the first photo is ready does nothing.
+    if (!from?.videoWidth || taking.current) return;
+    taking.current = true;
     buzz("sent");
     const whole = document.createElement("canvas");
     whole.width = from.videoWidth;
@@ -156,10 +165,11 @@ export function Shoot({
     const blob = await new Promise<Blob | null>((resolve) => whole.toBlob(resolve, "image/jpeg", 0.95));
     if (blob) onShot({ kind: "photo", blob }, { zoom, mirror: flipped });
     else setProblem("That didn't work. Try again.");
+    taking.current = false;
   }
 
   function film() {
-    if (!stream.current) return;
+    if (!stream.current || recorder.current) return;
     if (typeof MediaRecorder === "undefined") return setProblem("This browser can't film. Updating it usually helps.");
     buzz("open");
     setProblem(undefined);
@@ -180,7 +190,11 @@ export function Shoot({
       setElapsed(0);
       if (lengthOf(all) >= MAX_VIDEO_SECONDS - 0.5) finish(all);
     };
-    tape.start();
+    try {
+      tape.start();
+    } catch {
+      return setProblem("The camera wasn't ready. Try again.");
+    }
     recorder.current = tape;
     setElapsed(0);
     setRecording(true);
@@ -360,6 +374,9 @@ export function Shoot({
                   aria-pressed={mode === id}
                   disabled={id === "photo" && clips.length > 0}
                   onClick={() => {
+                    if (id === mode) return;
+                    // The camera starts again with or without sound.
+                    setState("opening");
                     setMode(id);
                     setProblem(undefined);
                   }}
@@ -397,7 +414,10 @@ export function Shoot({
                   Next
                 </button>
               ) : (
-                <button type="button" aria-label="Switch cameras" title="Switch cameras" disabled={busy || state !== "ready"} onClick={() => setFacing(facing === "user" ? "environment" : "user")} className={round_}>
+                <button type="button" aria-label="Switch cameras" title="Switch cameras" disabled={busy || state !== "ready"} onClick={() => {
+                    setState("opening");
+                    setFacing(facing === "user" ? "environment" : "user");
+                  }} className={round_}>
                   <Icon name="flip" />
                 </button>
               )}

@@ -66,7 +66,7 @@ export function Tools({ tools, chosen, onPick }: { tools: Tool[]; chosen: string
 /** One tool, in a slim strip under the picture. */
 export function Strip({ label, onDone, children }: { label: string; onDone: () => void; children: ReactNode }) {
   return (
-    <section aria-label={label} className="strip-in relative z-10 text-ink">
+    <section aria-label={label} className="strip-in relative z-10 mx-auto w-full max-w-3xl text-ink">
       <div className="flex items-end justify-between pl-2.5">
         <Tab size="md" tone="paper">
           {label}
