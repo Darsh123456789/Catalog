@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { paths, type IconName } from "@/app/components/Icon";
 import { ask, shell } from "@/lib/app";
+import { savePhone } from "@/lib/push";
 
 const tabs: { id: string; title: string; icon: IconName; fills: boolean }[] = [
   { id: "/", title: "Drawer", icon: "drawer", fills: true },
@@ -122,6 +123,13 @@ export function NativeShell() {
       app.addListener("CatalogsBar", "pull", () => {
         router.refresh();
         setTimeout(() => void ask("CatalogsBar", "refreshed"), 900);
+      }),
+      // A tapped notification, or a shortcut on the app's icon.
+      app.addListener("CatalogsPhone", "open", ({ url }: { url: string }) => {
+        if (/^\/(?!\/)/.test(url)) router.push(url);
+      }),
+      app.addListener("CatalogsPhone", "token", (phone: Parameters<typeof savePhone>[0]) => {
+        void savePhone(phone).catch(() => {});
       }),
       // Android's back button and back swipe.
       app.addListener("App", "backButton", ({ canGoBack }: { canGoBack: boolean }) => {

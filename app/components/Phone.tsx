@@ -1,16 +1,17 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Avatar } from "@/app/components/Avatar";
 import { Icon } from "@/app/components/Icon";
+import { ask, shell } from "@/lib/app";
 import { buzz } from "@/lib/haptics";
 import { CallStage } from "@/app/components/CallStage";
 import type { LensName } from "@/lib/lens";
 import { Line, NO_PICTURE, ring, type LineState, type Picture } from "@/lib/line";
 import { announce, goLive, listen, type Caller } from "@/lib/live";
 import { displayName } from "@/lib/people";
-import { refreshPush } from "@/lib/push";
+import { phoneRings, refreshPush } from "@/lib/push";
 import { createClient } from "@/utils/supabase/client";
 
 type Call = { id: string | null; boothId: string; who: Caller; state: "ringing you" | LineState; video: boolean };
@@ -56,14 +57,16 @@ export function Phone({ userId }: { userId: string }) {
 
   /** Someone may be ringing already, for example if a notification opened the app. */
   const checkRinging = useCallback(async () => {
-    if (current.current) return;
+    if (current.current) return null;
     const { data } = await createClient().rpc("ringing");
     const caller = (data as { id: string; booth_id: string; who: Caller; video: boolean }[] | null)?.[0];
-    if (!caller || current.current) return;
+    if (!caller || current.current) return null;
     current.current = { id: caller.id };
     setNote(undefined);
-    setCall({ id: caller.id, boothId: caller.booth_id, who: caller.who, state: "ringing you", video: caller.video });
-    stopRing.current = ring(false);
+    const ringing: Call = { id: caller.id, boothId: caller.booth_id, who: caller.who, state: "ringing you", video: caller.video };
+    setCall(ringing);
+    if (!phoneRings()) stopRing.current = ring(false);
+    return ringing;
   }, []);
 
   const dial = useCallback(
@@ -153,15 +156,15 @@ export function Phone({ userId }: { userId: string }) {
     return () => document.documentElement.removeAttribute("data-onphone");
   }, [busy]);
 
-  async function answer(video: boolean) {
-    if (!call?.id) return;
-    const { id, boothId } = call;
+  async function answer(video: boolean, ringing = call) {
+    if (!ringing?.id || line.current) return;
+    const { id, boothId } = ringing;
     buzz("open");
     hush();
     const supabase = createClient();
     const phone = new Line(supabase, false, (state) => setCall((now) => now && { ...now, state }), setPicture);
     line.current = phone;
-    setCall({ ...call, state: "connecting" });
+    setCall({ ...ringing, state: "connecting" });
     try {
       await phone.openMic();
       if (video) await phone.cameraOn().catch((caught: Error) => setProblem(caught.message));
@@ -182,6 +185,45 @@ export function Phone({ userId }: { userId: string }) {
     putDown();
     if (id) void createClient().rpc("end_call", { p_call: id }).then(() => announce("sync", null));
   }
+
+  // The phone's own call screen, in the apps. It knows a call by the same id as here.
+  const pressed = useEffectEvent(async (did: { action: string; id: string; video?: boolean; muted?: boolean }) => {
+    if (did.action === "answer") {
+      const ringing = call?.id === did.id ? call : await checkRinging();
+      if (ringing?.id === did.id) await answer(Boolean(did.video), ringing);
+      else void ask("CatalogsPhone", "callEnded", { id: did.id });
+    } else if (did.action === "mute") {
+      line.current?.mute(Boolean(did.muted));
+      setMuted(Boolean(did.muted));
+    } else if (call?.id === did.id) hangUp();
+    else void createClient().rpc("end_call", { p_call: did.id }).then();
+  });
+  useEffect(() => {
+    const heard = shell()?.addListener("CatalogsPhone", "call", pressed);
+    return () => void heard?.remove();
+  }, []);
+  const state = call?.state;
+  useEffect(() => {
+    if (!callId) return;
+    return () => void ask("CatalogsPhone", "callEnded", { id: callId });
+  }, [callId]);
+  const told = useRef<string>(null);
+  const begun = useEffectEvent(() => {
+    if (!call?.id || state === "ringing you" || told.current === call.id) return;
+    told.current = call.id;
+    void ask("CatalogsPhone", "callStarted", {
+      id: call.id,
+      boothId: call.boothId,
+      name: displayName(call.who),
+      photo: call.who.avatar_url ?? "",
+      video: call.video,
+      outgoing: state === "waiting",
+    });
+  });
+  useEffect(() => begun(), [callId, state]);
+  useEffect(() => {
+    if (talking && callId) void ask("CatalogsPhone", "callConnected", { id: callId });
+  }, [talking, callId]);
 
   if (!call) {
     return note ? (

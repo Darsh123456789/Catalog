@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Icon } from "@/app/components/Icon";
+import { shell } from "@/lib/app";
 import { buzz, hapticsOn, setHaptics } from "@/lib/haptics";
 import { dropPhotos } from "@/lib/keep";
 import { getPushState, turnOffPush, turnOnPush, type PushState } from "@/lib/push";
@@ -83,6 +84,10 @@ export function PushAsk() {
       } catch {}
       const now = await getPushState();
       if (now !== "off" && now !== "install") return;
+      if (shell()) {
+        if (now === "off" && !gone) setState(now);
+        return;
+      }
       const { key } = (await fetch("/api/push").then((response) => response.json())) as { key: string | null };
       if (key && !gone) setState(now);
     }

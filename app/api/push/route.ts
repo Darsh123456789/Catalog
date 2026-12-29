@@ -2,6 +2,7 @@ import { createECDH } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { connection } from "next/server";
 import { type PushSubscription, sendNotification, WebPushError } from "web-push";
+import { type PhoneDevice, type PhoneNews, sendToPhone } from "@/lib/phones";
 import { GROUPS, newsHref, newsLine, newsLook } from "@/lib/news";
 import type { NotificationKind } from "@/types/database";
 
@@ -25,8 +26,8 @@ export async function GET() {
   return Response.json({ key: keys()?.publicKey ?? null });
 }
 
-type Job = { devices: PushSubscription[]; who: string | null } & (
-  | { kind: "call"; booth_id: string; video?: boolean }
+type Job = { devices: PushSubscription[]; phones?: PhoneDevice[]; badge?: number; who: string | null } & (
+  | { kind: "call"; id?: string; booth_id: string; video?: boolean; photo?: string | null }
   | { kind: "slip"; booth_id: string; booth: string | null; is_group: boolean; text: string | null; photo: boolean; video?: boolean; voice: boolean; card: boolean }
   | {
       kind: NotificationKind;
@@ -39,6 +40,25 @@ type Job = { devices: PushSubscription[]; who: string | null } & (
       time_zone: string;
     }
 );
+
+type Hangup = { kind: "hangup"; id: string; phones?: PhoneDevice[] };
+
+function forPhone(job: Job): PhoneNews | null {
+  if (job.kind !== "call") {
+    const { title, body, url, tag } = compose(job);
+    return { kind: "news", title, body: body.slice(0, 500), url, tag, badge: String(job.badge ?? 0) };
+  }
+  if (!job.id) return null;
+  return {
+    kind: "call",
+    id: job.id,
+    booth: job.booth_id,
+    name: job.who ?? "Someone",
+    photo: job.photo ?? "",
+    video: job.video ? "1" : "0",
+    sent: String(Date.now()),
+  };
+}
 
 function compose(job: Job) {
   const who = job.who ?? "Someone";
@@ -68,7 +88,6 @@ export async function POST(request: Request) {
   const { id, token } = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   if (typeof id !== "string" || typeof token !== "string") return new Response(null, { status: 400 });
   const vapid = keys();
-  if (!vapid) return new Response(null, { status: 503 });
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
@@ -77,11 +96,24 @@ export async function POST(request: Request) {
   const { data, error } = await supabase.rpc("take_push", { p_id: id, p_token: token });
   if (error || !data) return new Response(null, { status: 404 });
 
-  const job = data as Job;
+  const job = data as Job | Hangup;
+  const news = job.kind === "hangup" ? { kind: job.kind, id: job.id } : forPhone(job);
+  const phones = (news && job.phones ? job.phones : []).map(async (phone) => {
+    try {
+      if (await sendToPhone(phone, news!)) await supabase.rpc("drop_phone", { p_id: id, p_token: token, p_phone: phone.token });
+    } catch (caught) {
+      console.error("Phone push failed:", (caught as Error).message);
+    }
+  });
+  if (job.kind === "hangup" || !vapid) {
+    await Promise.all(phones);
+    return new Response(null, { status: 204 });
+  }
   const message = compose(job);
   const urgent = job.kind === "call" || job.kind === "slip";
-  await Promise.all(
-    job.devices.map(async (device) => {
+  await Promise.all([
+    ...phones,
+    ...job.devices.map(async (device) => {
       try {
         await sendNotification(device, JSON.stringify(message), {
           vapidDetails: { subject: "https://catabooklog.vercel.app", ...vapid },
@@ -98,6 +130,6 @@ export async function POST(request: Request) {
         }
       }
     }),
-  );
+  ]);
   return new Response(null, { status: 204 });
 }
