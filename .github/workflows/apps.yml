@@ -36,7 +36,7 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk ../Catalogs.apk
       - name: Build one that opens the test copy
         run: |
-          CATALOGS_URL=http://localhost:3120/api/in npx cap sync android
+          CATALOGS_URL=http://localhost:3120 npx cap sync android
           cd android && ./gradlew assembleDebug --console=plain >> ../build.log 2>&1
       - name: Start the test copy
         run: PATH=$(ls -d /usr/lib/postgresql/*/bin | tail -1):$PATH bash try/start.sh > start.log 2>&1
@@ -67,7 +67,7 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: "**/package-lock.json" }
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
-      - run: npm ci && CATALOGS_URL=http://localhost:3120/api/in npx cap sync ios
+      - run: npm ci && CATALOGS_URL=http://localhost:3120 npx cap sync ios
       - name: Build
         run: |
           plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true,"NSAllowsArbitraryLoads":true}' ios/App/App/Info.plist
@@ -83,7 +83,7 @@ jobs:
           xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl launch booted com.catabooklog.catalogs
           sleep 15; xcrun simctl io booted screenshot 0-open.png
-          mkdir -p shots && cd shots && timeout 900 ~/.maestro/bin/maestro test ../try/flow.yaml > ../flow.log 2>&1 || true
+          mkdir -p shots && cd shots && ~/.maestro/bin/maestro test ../try/flow.yaml > ../flow.log 2>&1 || true
           cd .. && xcrun simctl ui booted appearance dark; sleep 2; xcrun simctl io booted screenshot 8-dark.png
       - name: Share the result
         if: always()
