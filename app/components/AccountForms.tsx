@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { PasswordField } from "@/app/components/PasswordField";
 import { changePassword, provePassword, type AuthState } from "@/lib/auth";
 import { keepValues } from "@/lib/forms";
+import { dropPhotos } from "@/lib/keep";
 import { turnOffPush } from "@/lib/push";
 import { createClient } from "@/utils/supabase/client";
 
@@ -106,7 +107,7 @@ export function DeleteAccount() {
           const problem = await provePassword(password);
           if (problem) return setError(problem);
           try {
-            await turnOffPush().catch(() => {});
+            await Promise.all([turnOffPush(), dropPhotos()]).catch(() => {});
             await deleteFiles();
             const supabase = createClient();
             const { error: failed } = await supabase.rpc("delete_account");

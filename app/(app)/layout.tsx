@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { BoothDot } from "@/app/components/BoothDot";
+import { Fresh } from "@/app/components/Fresh";
 import { Icon } from "@/app/components/Icon";
 import { Logo } from "@/app/components/Logo";
 import { Links, NavLinks } from "@/app/components/Nav";
 import { Phone } from "@/app/components/Phone";
 import { StreakTabs } from "@/app/components/StreakTabs";
 import { Wordmark } from "@/app/components/Wordmark";
-import { getMember } from "@/lib/member";
+import { getFrame, getMember } from "@/lib/member";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const requests = (
@@ -22,6 +23,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   );
   return (
     <div className="md:grid md:grid-cols-[88px_minmax(0,1fr)] lg:grid-cols-[200px_minmax(0,1fr)]">
+      <Suspense>
+        <Fresh />
+      </Suspense>
       <Suspense>
         <OnThePhone />
       </Suspense>
@@ -90,34 +94,20 @@ async function OnThePhone() {
 }
 
 async function Booths() {
-  const member = await getMember();
-  if (!member?.settings) return null;
-  const { data } = await member.supabase.rpc("booths_waiting");
-  return <BoothDot start={(data as number | null) ?? 0} me={member.userId} />;
+  const frame = await getFrame();
+  return frame ? <BoothDot start={frame.booths} me={frame.userId} /> : null;
 }
 
 async function RequestDot() {
-  const member = await getMember();
-  if (!member) return null;
-  const { count } = await member.supabase
-    .from("connections")
-    .select("requester_id", { count: "exact", head: true })
-    .eq("addressee_id", member.userId)
-    .eq("status", "pending");
+  const count = (await getFrame())?.requests ?? 0;
   return <Dot count={count} label={count === 1 ? "friend request" : "friend requests"} />;
 }
 
 async function UnreadDot() {
-  const member = await getMember();
-  if (!member) return null;
-  const { count } = await member.supabase
-    .from("notifications")
-    .select("id", { count: "exact", head: true })
-    .is("read_at", null);
-  return <Dot count={count} label="new" />;
+  return <Dot count={(await getFrame())?.unread ?? 0} label="new" />;
 }
 
-function Dot({ count, label }: { count: number | null; label: string }) {
+function Dot({ count, label }: { count: number; label: string }) {
   if (!count) return null;
   return (
     <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border border-ink bg-tab">

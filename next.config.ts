@@ -34,6 +34,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Lets the main tabs load ahead of time. See lib/ahead.ts.
+  experimental: { prepareNavigation: true },
   async headers() {
     return [
       { source: "/:path*", headers },

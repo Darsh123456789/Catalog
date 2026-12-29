@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { Icon } from "@/app/components/Icon";
 import { buzz, hapticsOn, setHaptics } from "@/lib/haptics";
+import { dropPhotos } from "@/lib/keep";
 import { getPushState, turnOffPush, turnOnPush, type PushState } from "@/lib/push";
 
 function usePushState() {
@@ -161,8 +162,10 @@ export function SignOutButton({ action }: { action: () => Promise<void> }) {
       className="btn btn-quiet"
       onClick={() =>
         start(async () => {
-          await turnOffPush().catch(() => {});
+          await Promise.all([turnOffPush(), dropPhotos()]).catch(() => {});
           await action();
+          // A full load, so no page of yours is left in memory for whoever signs in next.
+          location.replace("/login");
         })
       }
     >
