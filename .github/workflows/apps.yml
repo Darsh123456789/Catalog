@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [app]
-    paths: ["native/**", ".github/workflows/apps.yml"]
+    paths: ["native/**", "app/components/NativeShell.tsx", "lib/app.ts", ".github/workflows/apps.yml"]
 permissions:
   contents: write
 defaults:
