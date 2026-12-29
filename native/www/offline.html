@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catalogs</title>
+<style>
+:root { color-scheme: light dark; --ink: #1b2420; --paper: #fff; }
+@media (prefers-color-scheme: dark) { :root { --ink: #eef1ec; --paper: #121816; } }
+body { margin: 0; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; box-sizing: border-box; text-align: center; font: 17px/1.45 -apple-system, Roboto, sans-serif; background: var(--paper); color: var(--ink); }
+p { margin: 0; }
+button { font: inherit; font-weight: 500; min-height: 48px; padding: 0 20px; border: 0; border-radius: 0; background: #cfdd8b; color: #1b2420; }
+</style>
+</head>
+<body>
+<svg viewBox="2 0 62 62" width="76" fill="currentColor"><path d="M42.48 38.60L53.82 47.42Q56.36 49.53 53.77 51.41L43.74 58.70Q41.15 60.58 39.92 57.52L35.04 44.01Z"/><path d="M35.37 43.92L37.90 58.06Q38.37 61.33 35.19 60.99L22.85 59.70Q19.67 59.36 20.82 56.26L26.22 42.96Z"/><path d="M26.53 43.11L18.94 55.31Q17.11 58.06 14.97 55.68L6.67 46.46Q4.53 44.08 7.45 42.55L20.38 36.28Z"/><path d="M20.50 36.60L6.70 40.59Q3.50 41.40 3.50 38.20L3.50 25.80Q3.50 22.60 6.70 23.41L20.50 27.40Z"/><path d="M20.38 27.72L7.45 21.45Q4.53 19.92 6.67 17.54L14.97 8.32Q17.11 5.94 18.94 8.69L26.53 20.89Z"/><path d="M26.22 21.04L20.82 7.74Q19.67 4.64 22.85 4.30L35.19 3.01Q38.37 2.67 37.90 5.94L35.37 20.08Z"/><path d="M36.80 17.57L41.69 4.06Q42.91 0.99 45.50 2.87L55.53 10.16Q58.12 12.04 55.58 14.15L44.24 22.97Z" fill="#cfdd8b"/></svg>
+<p>You're offline. Catalogs opens again when your connection is back.</p>
+<button id="again">Try again</button>
+<script>
+const again = () => location.replace("https://catabooklog.vercel.app");
+document.getElementById("again").onclick = again;
+addEventListener("online", again);
+</script>
+</body>
+</html>

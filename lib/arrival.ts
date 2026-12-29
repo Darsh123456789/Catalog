@@ -9,8 +9,8 @@ const LIFT = 34;
 const middle = (box: DOMRect) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
 
 /**
- * After the right password: everything else fades, "Catalog" and its caption slide to
- * the middle, and the seven letters curl round into the logo's seven tabs. The next
+ * After the right password: everything else fades, "Catalogs" and its caption slide to
+ * the middle, and the letters curl round into the logo's seven tabs. The next
  * page opens on that same picture and fades it away.
  *
  * Pistachio: the letters follow each other round the wheel.
@@ -47,19 +47,23 @@ export async function arrive() {
   logo.style.visibility = "visible";
   const tabs = [...logo.querySelectorAll("path")];
   const scale = LOGO_SIZE / 62;
-  const landings = tabs.map((tab, i) => {
+  const last = tabs.length - 1;
+  const landings = letters.map((letter, i) => {
+    // There's one letter more than there are tabs. The s goes in behind the g.
+    const tab = tabs[Math.min(i, last)];
     const home = middle(tab.getBoundingClientRect());
     const dx = home.x - spots[i].x;
     const dy = home.y - spots[i].y;
     const deal = accent === "yellow";
-    const delay = deal ? (tabs.length - 1 - i) * 55 : i * 55;
+    const delay = deal ? (letters.length - 1 - i) * 55 : i * 55;
     const spin = deal ? (i % 2 ? 200 : -200) : 0;
     const timing = { duration: 560, delay, easing: EASE, fill: "both" as const };
-    letters[i].style.display = "inline-block";
-    letters[i].animate(
+    letter.style.display = "inline-block";
+    const flight = letter.animate(
       { transform: ["none", `translate(${dx}px, ${dy}px) rotate(${spin}deg) scale(0.35)`], opacity: [1, 1, 0] },
       timing,
     );
+    if (i > last) return flight;
     tab.style.transformBox = "fill-box";
     tab.style.transformOrigin = "center";
     // Path transforms count in the drawing's own units, not in pixels.

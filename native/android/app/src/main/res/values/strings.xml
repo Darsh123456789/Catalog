@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Catalogs</string>
+    <string name="title_activity_main">Catalogs</string>
+    <string name="package_name">com.catabooklog.catalogs</string>
+    <string name="custom_url_scheme">com.catabooklog.catalogs</string>
+</resources>

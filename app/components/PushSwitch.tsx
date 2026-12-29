@@ -35,18 +35,18 @@ export function PushSwitch() {
     <div>
       {state === "install" ? (
         <p>
-          On iPhone and iPad, notifications work once Catalog is on your Home Screen. Tap Share in
-          Safari, then Add to Home Screen. Open Catalog from there and come back to this page.
+          On iPhone and iPad, notifications work once Catalogs is on your Home Screen. Tap Share in
+          Safari, then Add to Home Screen. Open Catalogs from there and come back to this page.
         </p>
       ) : state === "unsupported" ? (
         <p>This browser can&apos;t show notifications.</p>
       ) : state === "blocked" ? (
-        <p>Notifications are blocked for Catalog. Allow them in your browser or phone settings, then come back.</p>
+        <p>Notifications are blocked for Catalogs. Allow them in your browser or phone settings, then come back.</p>
       ) : state === "not ready" ? (
-        <p>Phone notifications aren&apos;t switched on for Catalog yet. Try again later.</p>
+        <p>Phone notifications aren&apos;t switched on for Catalogs yet. Try again later.</p>
       ) : (
         <div className="flex items-center justify-between gap-4">
-          <p>{state === "on" ? "On for this device." : "Get told even when Catalog is closed."}</p>
+          <p>{state === "on" ? "On for this device." : "Get told even when Catalogs is closed."}</p>
           <button
             type="button"
             disabled={pending || state === "loading"}
@@ -103,7 +103,7 @@ export function PushAsk() {
       <Icon name="bell" />
       <p className="min-w-0 flex-1">
         {state === "install"
-          ? "To get notifications on iPhone, tap Share, then Add to Home Screen, and open Catalog from there."
+          ? "To get notifications on iPhone, tap Share, then Add to Home Screen, and open Catalogs from there."
           : "Know when friends post, write or call."}
       </p>
       {state === "off" ? (

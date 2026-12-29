@@ -12,9 +12,9 @@ export function Wordmark({
     <Tab size={size} loose={letters}>
       {letters ? (
         <>
-          <span className="sr-only">Catalog</span>
+          <span className="sr-only">Catalogs</span>
           <span aria-hidden="true">
-            {[..."Catalog"].map((letter, i) => (
+            {[..."Catalogs"].map((letter, i) => (
               <span key={i} data-letter="">
                 {letter}
               </span>
@@ -22,7 +22,7 @@ export function Wordmark({
           </span>
         </>
       ) : (
-        "Catalog"
+        "Catalogs"
       )}
     </Tab>
   );

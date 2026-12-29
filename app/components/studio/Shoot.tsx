@@ -15,7 +15,7 @@ const names = { filter: "Filters", adjust: "Adjust", zoom: "Zoom", shape: "Shape
 type Name = keyof typeof names;
 
 const WHY: Record<string, string> = {
-  NotAllowedError: "Catalog can't use your camera. Allow it in your browser's settings for this site, then try again.",
+  NotAllowedError: "Catalogs can't use your camera. Allow it in your browser's settings for this site, then try again.",
   NotFoundError: "There's no camera on this device.",
   NotReadableError: "Something else is using your camera. Close it and try again.",
 };

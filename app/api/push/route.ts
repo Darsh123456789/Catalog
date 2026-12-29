@@ -43,7 +43,7 @@ type Job = { devices: PushSubscription[]; who: string | null } & (
 function compose(job: Job) {
   const who = job.who ?? "Someone";
   if (job.kind === "call") {
-    return { title: `${who} is ${job.video ? "video calling" : "calling"}`, body: "Open Catalog to answer.", url: `/booth/${job.booth_id}`, tag: `call-${job.booth_id}`, call: true };
+    return { title: `${who} is ${job.video ? "video calling" : "calling"}`, body: "Open Catalogs to answer.", url: `/booth/${job.booth_id}`, tag: `call-${job.booth_id}`, call: true };
   }
   if (job.kind === "slip") {
     const said = job.text || (job.video ? "Sent a video" : job.photo ? "Sent a photo" : job.voice ? "Sent a voice note" : "Shared a card");

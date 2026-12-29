@@ -72,7 +72,7 @@ export class Line {
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
     } catch {
-      throw new Error("Catalog needs your microphone for calls. Allow it in your browser's settings.");
+      throw new Error("Catalogs needs your microphone for calls. Allow it in your browser's settings.");
     }
     if (this.closed) this.mic.getTracks().forEach((track) => track.stop());
   }

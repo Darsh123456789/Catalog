@@ -89,7 +89,11 @@ export function AuthForm({ mode }: { mode: keyof typeof forms }) {
           Forgot your password?
         </Link>
       ) : mode === "signup" ? (
-        <p className="text-muted">You need to be 13 or older to use Catalog.</p>
+        <p className="text-muted">
+          You need to be 13 or older to use Catalogs. By signing up you agree to the{" "}
+          <Link href="/rules" className="underline hover:text-ink">Rules</Link> and{" "}
+          <Link href="/privacy" className="underline hover:text-ink">Privacy</Link> page.
+        </p>
       ) : null}
     </form>
   );

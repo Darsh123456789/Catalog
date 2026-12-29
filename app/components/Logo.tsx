@@ -1,5 +1,5 @@
 /**
- * Seven catalog tabs on a wheel, one for each letter of Catalog, making a C. The
+ * Seven catalog tabs on a wheel, making a C. The
  * last one stands a little proud, in the chosen color: the card you've just pulled.
  */
 const TABS = [

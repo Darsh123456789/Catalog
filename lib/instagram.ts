@@ -57,7 +57,7 @@ export async function readExport(files: File[]) {
       });
       if (!seconds || found.length === 0) continue;
       const caption = fixText(post.title || media[0]?.title || "").slice(0, 2200);
-      // Instagram allows more photos per post than Catalog, so long ones are split up.
+      // Instagram allows more photos per post than Catalogs, so long ones are split up.
       for (let i = 0; i < found.length; i += 10) {
         posts.push({
           caption: i === 0 ? caption : "",

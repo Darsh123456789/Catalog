@@ -209,7 +209,7 @@ function frame(ctx: CanvasRenderingContext2D, edit: Edit, W: number, H: number) 
     ctx.fillRect(0, top - line, W, line);
     const height = top * 0.72;
     ctx.font = fontAt("plain", height * 0.56);
-    const text = edit.frameText.trim() || "Catalog";
+    const text = edit.frameText.trim() || "Catalogs";
     const width = Math.min(W * 0.8, ctx.measureText(text).width + height * 1.15);
     tabShape(ctx, unit * 0.04, top, width, height);
     ctx.fill();

@@ -1,4 +1,4 @@
-// Shows notifications when Catalog is closed, and keeps photos you've already seen on this
+// Shows notifications when Catalogs is closed, and keeps photos you've already seen on this
 // phone. It touches no other requests.
 const KEPT = "photos-1";
 const PHOTOS = "/storage/v1/object/sign/post-media/";
@@ -54,7 +54,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     (async () => {
       const url = news.url || "/notifications";
-      await self.registration.showNotification(news.title || "Catalog", {
+      await self.registration.showNotification(news.title || "Catalogs", {
         body: news.body || "Something new",
         icon: "/icon-192.png",
         badge: "/badge.png",

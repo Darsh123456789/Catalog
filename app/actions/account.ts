@@ -17,7 +17,7 @@ export async function finishSetup(_: FormState, form: FormData): Promise<FormSta
   const { error } = await supabase
     .from("account_settings")
     .insert({ user_id: userId, birth_date: birthDate });
-  if (error?.code === "42501") return { error: "You need to be 13 or older to use Catalog." };
+  if (error?.code === "42501") return { error: "You need to be 13 or older to use Catalogs." };
   if (error && error.code !== "23505") return { error: "That didn't save. Try again." };
 
   await supabase.from("profiles").update({ full_name: name }).eq("id", userId);

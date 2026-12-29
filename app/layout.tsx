@@ -4,8 +4,8 @@ import { lookScript } from "@/lib/look";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Catalog", template: "%s | Catalog" },
-  appleWebApp: { capable: true, title: "Catalog", statusBarStyle: "default" },
+  title: { default: "Catalogs", template: "%s | Catalogs" },
+  appleWebApp: { capable: true, title: "Catalogs", statusBarStyle: "default" },
   description: "A drawer full of your friends. Photos, words, and the occasional phone call.",
 };
 

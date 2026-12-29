@@ -55,7 +55,7 @@ async function SettingsView() {
         <ProfileLookForm person={me} />
       </section>
       <section>
-        <h2 className="subtitle mb-3">How Catalog looks to you</h2>
+        <h2 className="subtitle mb-3">How Catalogs looks to you</h2>
         <LookPicker drawer={(await cookies()).get(DRAWER_COOKIE)?.value === "grid" ? "grid" : "cards"} />
       </section>
       <section>
@@ -143,6 +143,11 @@ async function SettingsView() {
           <DeleteAccount />
         </div>
       </section>
+      <nav aria-label="About Catalogs" className="flex gap-5 pb-4 text-muted">
+        <Link href="/rules" className="py-2 hover:text-ink hover:underline">Rules</Link>
+        <Link href="/privacy" className="py-2 hover:text-ink hover:underline">Privacy</Link>
+        <Link href="/support" className="py-2 hover:text-ink hover:underline">Support</Link>
+      </nav>
     </div>
   );
 }
