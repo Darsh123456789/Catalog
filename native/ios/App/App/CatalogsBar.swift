@@ -139,6 +139,8 @@ public class CatalogsBarPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
 class CatalogsViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(CatalogsBarPlugin())
+        bridge?.registerPluginInstance(CatalogsPhonePlugin())
+        bridge?.registerPluginInstance(CatalogsSharePlugin())
         webView?.allowsBackForwardNavigationGestures = true
         webView?.allowsLinkPreview = false
     }

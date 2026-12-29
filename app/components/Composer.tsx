@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Studio } from "@/app/components/studio/Studio";
 import { AudiencePicker } from "@/app/components/AudiencePicker";
 import { buzz } from "@/lib/haptics";
@@ -14,10 +14,12 @@ import { Sheet } from "@/app/components/Sheet";
 import { Tab } from "@/app/components/Tab";
 import { CATALOG_COLUMNS, isSealed } from "@/lib/catalog";
 import { errorText, MAX_PHOTOS, preparePhoto, publishPost, type ReadyPhoto } from "@/lib/photos";
+import { shell } from "@/lib/app";
 import { lettered, PLAIN } from "@/lib/paper";
 import { displayName } from "@/lib/people";
 import { PAPERS } from "@/lib/stickies";
 import type { Made } from "@/lib/studio/edit";
+import { takeShared } from "@/lib/shared";
 import { isVideoFile, prepareVideo } from "@/lib/video";
 import type { Audience, Catalog, Profile } from "@/types/database";
 import { createClient } from "@/utils/supabase/client";
@@ -105,6 +107,31 @@ export function Composer({
     setShrinking(undefined);
     setStatus("idle");
   }
+
+  // Photos, videos or words shared into Catalogs from another app start a card.
+  const takeIn = useEffectEvent(async () => {
+    try {
+      const shared = await takeShared();
+      if (!shared) return;
+      if (shared.text) setText((now) => [now, shared.text].filter(Boolean).join("\n").slice(0, 2200));
+      if (shared.files.length) {
+        setKind("photos");
+        await addPhotos(shared.files);
+      } else setKind("words");
+    } catch (caught) {
+      setError((caught as Error).message);
+    }
+  });
+  useEffect(() => {
+    const app = shell();
+    if (!app) return;
+    const timer = setTimeout(() => void takeIn());
+    const heard = app.addListener("CatalogsShare", "arrived", () => void takeIn());
+    return () => {
+      clearTimeout(timer);
+      void heard.remove();
+    };
+  }, []);
 
   function keepMade(ready: ReadyPhoto, made: Made) {
     const old = studio === "new" ? null : studio;

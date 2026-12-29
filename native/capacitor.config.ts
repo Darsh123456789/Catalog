@@ -13,6 +13,9 @@ const config: CapacitorConfig = {
   server: { url, cleartext: url.startsWith("http:"), errorPath: "offline.html" },
   ios: { contentInset: "never", allowsLinkPreview: false, preferredContentMode: "mobile" },
   plugins: {
+    // On by default, though nothing here uses them. Without them, a bad script has less to reach for.
+    CapacitorHttp: { disabled: true },
+    CapacitorCookies: { disabled: true },
     SplashScreen: { launchAutoHide: false, launchFadeOutDuration: 220, backgroundColor: "#ffffff", showSpinner: false },
     Keyboard: { resize: "native", resizeOnFullScreen: true },
   },

@@ -11,7 +11,7 @@ import type { LensName } from "@/lib/lens";
 import { Line, NO_PICTURE, ring, type LineState, type Picture } from "@/lib/line";
 import { announce, goLive, listen, type Caller } from "@/lib/live";
 import { displayName } from "@/lib/people";
-import { phoneRings, refreshPush } from "@/lib/push";
+import { phoneRings, refreshPush, savePhone } from "@/lib/push";
 import { createClient } from "@/utils/supabase/client";
 
 type Call = { id: string | null; boothId: string; who: Caller; state: "ringing you" | LineState; video: boolean };
@@ -166,7 +166,12 @@ export function Phone({ userId }: { userId: string }) {
     line.current = phone;
     setCall({ ...ringing, state: "connecting" });
     try {
-      await phone.openMic();
+      // The phone's own call screen can hold on to the microphone for a moment after you answer.
+      await phone.openMic().catch(async (caught) => {
+        if (!shell()) throw caught;
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        await phone.openMic();
+      });
       if (video) await phone.cameraOn().catch((caught: Error) => setProblem(caught.message));
       if (line.current !== phone) return;
       const { error } = await supabase.rpc("answer_call", { p_call: id });
@@ -199,9 +204,24 @@ export function Phone({ userId }: { userId: string }) {
     else void createClient().rpc("end_call", { p_call: did.id }).then();
   });
   useEffect(() => {
-    const heard = shell()?.addListener("CatalogsPhone", "call", pressed);
-    return () => void heard?.remove();
-  }, []);
+    // The app keeps these until someone is signed in to hear them.
+    const app = shell();
+    if (!app) return;
+    const heard = [
+      app.addListener("CatalogsPhone", "call", pressed),
+      // A tapped notification or link, or a shortcut on the app's icon.
+      app.addListener("CatalogsPhone", "open", ({ url }: { url: string }) => {
+        if (/^\/(?!\/)/.test(url)) router.push(url);
+      }),
+      app.addListener("CatalogsPhone", "token", (phone: Parameters<typeof savePhone>[0]) => {
+        void savePhone(phone).catch(() => {});
+      }),
+      app.addListener("CatalogsShare", "arrived", () => {
+        if (location.pathname !== "/create") router.push("/create");
+      }),
+    ];
+    return () => heard.forEach((one) => void one.remove());
+  }, [router]);
   const state = call?.state;
   useEffect(() => {
     if (!callId) return;

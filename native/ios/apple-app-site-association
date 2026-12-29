@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAMID.com.catabooklog.catalogs"],
+        "components": [
+          { "/": "/auth/*", "exclude": true, "comment": "Finishes signing in, in the browser it started in" },
+          { "/": "/api/*", "exclude": true },
+          { "/": "/_next/*", "exclude": true },
+          { "/": "*" }
+        ]
+      }
+    ]
+  }
+}

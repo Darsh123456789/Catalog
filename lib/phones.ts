@@ -116,14 +116,15 @@ async function toApple(phone: PhoneDevice, news: PhoneNews) {
     "apns-topic": ringing ? `${APP}.voip` : APP,
     "apns-push-type": ringing ? "voip" : "alert",
     "apns-priority": "10",
-    "apns-expiration": String(seconds() + LATER[news.kind]),
+    // A ringing call is worth nothing late, so Apple shouldn't hold on to it.
+    "apns-expiration": ringing ? "0" : String(seconds() + LATER.news),
     // The same tag replaces the earlier one. Apple allows 64 letters.
     ...(ringing ? {} : { "apns-collapse-id": news.tag.slice(0, 64) }),
   };
   const body = JSON.stringify({
     ...news,
     ...(ringing
-      ? {}
+      ? { aps: {} }
       : { aps: { alert: { title: news.title, body: news.body }, sound: "default", badge: Number(news.badge) || 0, "thread-id": news.tag } }),
   });
   let answer = await ask("https://api.push.apple.com", token, headers, body);

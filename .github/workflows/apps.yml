@@ -13,8 +13,8 @@ defaults:
   run:
     working-directory: native
 env:
-  GH_TOKEN: ${{ github.token }}
   MAESTRO_CLI_NO_ANALYTICS: 1
+  MAESTRO_VERSION: 2.9.0
 jobs:
   android:
     runs-on: ubuntu-24.04
@@ -22,6 +22,7 @@ jobs:
     concurrency: { group: android, cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v5
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm, cache-dependency-path: "**/package-lock.json" }
       - uses: actions/setup-java@v5
@@ -45,7 +46,7 @@ jobs:
           echo "$HOME/.maestro/bin" >> $GITHUB_PATH
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@e93c997dcab69054e999e3924af3d21c4a736e13 # v2.9.0
         continue-on-error: true
         with:
           api-level: 36
@@ -56,6 +57,7 @@ jobs:
           script: bash try/android.sh
       - name: Share the result
         if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: bash try/share.sh android Catalogs.apk
   iphone:
     runs-on: macos-26
@@ -63,11 +65,14 @@ jobs:
     concurrency: { group: iphone, cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v5
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm, cache-dependency-path: "**/package-lock.json" }
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci && CATALOGS_URL=http://localhost:3120 npx cap sync ios
+      # Adds our files and the share extension to the Xcode project. Changes nothing the second time.
+      - run: gem install xcodeproj --no-document > /dev/null && ruby ios/add-to-project.rb && cp ios/App/App.xcodeproj/project.pbxproj project.log
       - name: Build
         run: |
           plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true,"NSAllowsArbitraryLoads":true}' ios/App/App/Info.plist
@@ -87,4 +92,5 @@ jobs:
           cd .. && xcrun simctl ui booted appearance dark; sleep 2; xcrun simctl io booted screenshot 8-dark.png
       - name: Share the result
         if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: bash try/share.sh iphone
