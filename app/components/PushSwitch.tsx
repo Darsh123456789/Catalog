@@ -134,8 +134,8 @@ export function HapticsSwitch() {
       <span>
         <span className="block font-medium">Vibration</span>
         <span className="block text-muted">
-          A small tap when you react, post, send or add a friend. Works on Android. Newer iPhones
-          don&apos;t let websites vibrate.
+          A small tap when you react, post, send or add a friend.
+          <span className="web-only"> Works on Android. Newer iPhones don&apos;t let websites vibrate.</span>
         </span>
       </span>
       <input

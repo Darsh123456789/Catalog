@@ -31,7 +31,7 @@ export function BoothDot({ start, me }: { start: number; me: string }) {
   }, [me]);
   if (!count) return null;
   return (
-    <span className="absolute -right-2 -top-1.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-ink px-1 text-[11px] font-medium leading-none tabular-nums text-paper">
+    <span data-count={count} className="absolute -right-2 -top-1.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-ink px-1 text-[11px] font-medium leading-none tabular-nums text-paper">
       {count}
       <span className="sr-only"> with something new</span>
     </span>

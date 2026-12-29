@@ -1,3 +1,4 @@
+import { shell } from "@/lib/app";
 import { createClient } from "@/utils/supabase/client";
 
 export type PushState = "loading" | "unsupported" | "install" | "blocked" | "off" | "on" | "not ready";
@@ -13,6 +14,8 @@ async function subscription() {
 }
 
 export async function getPushState(): Promise<PushState> {
+  // The apps get theirs from Apple and Google, which comes in a later version.
+  if (shell()) return "not ready";
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
     // iPhones only allow notifications for apps on the Home Screen.
     return isApple() && !isInstalled() ? "install" : "unsupported";

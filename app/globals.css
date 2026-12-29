@@ -395,6 +395,46 @@
   }
 }
 
+/* Inside the iPhone and Android apps. The phone draws the bar along the bottom. The one here
+   stays in place unseen, because the phone's bar reads it and presses it. */
+:root {
+  --above-page: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+}
+:root[data-app] {
+  -webkit-tap-highlight-color: transparent;
+}
+:root[data-app] .web-only {
+  display: none;
+}
+:root[data-app]:not([data-onphone]) body {
+  padding-top: var(--above-page);
+}
+/* Keeps the page from showing behind the clock. */
+:root[data-app] body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--above-page);
+  background: var(--paper);
+  z-index: 35;
+}
+:root[data-app] :is(a, button, img, summary, label) {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+:root[data-app] :is(button, summary, .site-header) {
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (max-width: 47.99rem) {
+  :root[data-app] .site-nav {
+    visibility: hidden;
+  }
+  :root[data-app]:not([data-onphone]) .booth-frame {
+    padding-top: var(--above-page);
+  }
+}
+
 /* Moving between pages. The frame around them stays put and only the page itself moves. */
 /* Naming it gives it a layer of its own, so it has to say that it's above the page. */
 .site-header {

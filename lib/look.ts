@@ -1,3 +1,4 @@
+import { appScript } from "@/lib/app";
 import { ARRIVAL_KEY } from "@/lib/arrival";
 
 /** The accent colors. Each is a tab and its darker shade, in globals.css under `data-accent`. */
@@ -24,7 +25,7 @@ const PAPER = { light: "#ffffff", dark: "#121816" };
  * Runs before the first paint, so the page never flashes the wrong colors, or skips the
  * welcome. Also follows the phone when it goes dark, for people who chose that.
  */
-export const lookScript = `try{var d=document.documentElement,q=matchMedia("(prefers-color-scheme: dark)"),r=function(){try{return JSON.parse(localStorage.getItem("${LOOK_KEY}")||"{}")}catch(e){return{}}},t=function(){var l=r();d.dataset.theme=l.theme==="dark"||(l.theme==="auto"&&q.matches)?"dark":"light"},l=r();t();q.addEventListener("change",t);if(/^[a-z]+$/.test(l.accent||""))d.dataset.accent=l.accent;if(/^[a-z]+$/.test(l.size||""))d.dataset.size=l.size;if(sessionStorage.getItem("${ARRIVAL_KEY}")){sessionStorage.removeItem("${ARRIVAL_KEY}");d.dataset.arriving=""}}catch(e){}`;
+export const lookScript = `try{var d=document.documentElement,q=matchMedia("(prefers-color-scheme: dark)"),r=function(){try{return JSON.parse(localStorage.getItem("${LOOK_KEY}")||"{}")}catch(e){return{}}},t=function(){var l=r();d.dataset.theme=l.theme==="dark"||(l.theme==="auto"&&q.matches)?"dark":"light"},l=r();t();${appScript}q.addEventListener("change",t);if(/^[a-z]+$/.test(l.accent||""))d.dataset.accent=l.accent;if(/^[a-z]+$/.test(l.size||""))d.dataset.size=l.size;if(sessionStorage.getItem("${ARRIVAL_KEY}")){sessionStorage.removeItem("${ARRIVAL_KEY}");d.dataset.arriving=""}}catch(e){}`;
 
 export function readLook(): Look {
   let saved: Partial<Look> = {};

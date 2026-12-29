@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { NativeShell } from "@/app/components/NativeShell";
 import { Splash } from "@/app/components/Splash";
 import { lookScript } from "@/lib/look";
 import "./globals.css";
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         {children}
         <Splash />
+        <NativeShell />
       </body>
     </html>
   );

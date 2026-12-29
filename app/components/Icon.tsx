@@ -1,4 +1,4 @@
-const paths = {
+export const paths = {
   drawer: "M3 6H21V19H3ZM3 11H21M9.500 15H14.500",
   add: "M12 4V20M4 12H20",
   regulars:

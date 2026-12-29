@@ -1,5 +1,6 @@
-# Builds both apps on GitHub's machines. The Android file and pictures from the simulated
-# phones go on the "test-build" release. Nothing here needs a store account or a secret.
+# Builds both apps on GitHub's machines. The Android file, and pictures of both apps on
+# simulated phones showing a made-up Catalogs (see native/try), go on the "test-build"
+# release. Nothing here needs a store account or a secret.
 name: Apps
 on:
   workflow_dispatch:
@@ -8,55 +9,82 @@ on:
     paths: ["native/**", ".github/workflows/apps.yml"]
 permissions:
   contents: write
-concurrency:
-  group: apps-${{ github.ref }}
-  cancel-in-progress: true
 defaults:
   run:
     working-directory: native
 env:
   GH_TOKEN: ${{ github.token }}
+  MAESTRO_CLI_NO_ANALYTICS: 1
 jobs:
   android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 50
+    concurrency: { group: android, cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
-        with: { node-version: 24, cache: npm, cache-dependency-path: native/package-lock.json }
+        with: { node-version: 24, cache: npm, cache-dependency-path: "**/package-lock.json" }
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21, cache: gradle }
       # The same signing key every time, so a new build installs over the old one.
       - uses: actions/cache@v5
         with: { path: ~/.android/debug.keystore, key: debug-key-1 }
       - run: npm ci && npx cap sync android
-      - run: ./gradlew assembleDebug --console=plain > ../build.log 2>&1
-        working-directory: native/android
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk Catalogs.apk
+      - name: Build
+        run: |
+          cd android && ./gradlew assembleDebug --console=plain > ../build.log 2>&1
+          cp app/build/outputs/apk/debug/app-debug.apk ../Catalogs.apk
+      - name: Build one that opens the test copy
+        run: |
+          CATALOGS_URL=http://localhost:3120/api/in npx cap sync android
+          cd android && ./gradlew assembleDebug --console=plain >> ../build.log 2>&1
+      - name: Start the test copy
+        run: PATH=$(ls -d /usr/lib/postgresql/*/bin | tail -1):$PATH bash try/start.sh > start.log 2>&1
+      - run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash > /dev/null
+          echo "$HOME/.maestro/bin" >> $GITHUB_PATH
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          working-directory: native
+          script: bash try/android.sh
       - name: Share the result
         if: always()
-        run: |
-          [ -f build.log ] && tail -c 60000 build.log > android.log || true
-          gh release view test-build >/dev/null 2>&1 || gh release create test-build --prerelease --title "Catalogs test build" --notes "For trying the Android app. Open Catalogs.apk on an Android phone." || true
-          for f in Catalogs.apk android.log; do [ -f $f ] && gh release upload test-build $f --clobber; done; true
+        run: bash try/share.sh android Catalogs.apk
   iphone:
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 70
+    concurrency: { group: iphone, cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
-        with: { node-version: 24, cache: npm, cache-dependency-path: native/package-lock.json }
-      - run: npm ci && npx cap sync ios
-      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1
+        with: { node-version: 24, cache: npm, cache-dependency-path: "**/package-lock.json" }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && CATALOGS_URL=http://localhost:3120/api/in npx cap sync ios
+      - name: Build
+        run: |
+          plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true,"NSAllowsArbitraryLoads":true}' ios/App/App/Info.plist
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1
+      - name: Start the test copy
+        run: |
+          brew install postgresql@17 > /dev/null
+          PATH=$(brew --prefix postgresql@17)/bin:$PATH bash try/start.sh > start.log 2>&1
       - name: Pictures
         run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash > /dev/null
           xcrun simctl boot "iPhone 17 Pro"; xcrun simctl bootstatus "iPhone 17 Pro"
           xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl launch booted com.catabooklog.catalogs
-          sleep 25; xcrun simctl io booted screenshot iphone-1.png
+          sleep 15; xcrun simctl io booted screenshot 0-open.png
+          mkdir -p shots && cd shots && timeout 900 ~/.maestro/bin/maestro test ../try/flow.yaml > ../flow.log 2>&1 || true
+          cd .. && xcrun simctl ui booted appearance dark; sleep 2; xcrun simctl io booted screenshot 8-dark.png
       - name: Share the result
         if: always()
-        run: |
-          [ -f build.log ] && grep -E "error:|warning: .*deprecat|BUILD" build.log | head -200 > iphone.log && tail -c 30000 build.log >> iphone.log || true
-          gh release view test-build >/dev/null 2>&1 || gh release create test-build --prerelease --title "Catalogs test build" --notes "For trying the Android app. Open Catalogs.apk on an Android phone." || true
-          for f in iphone-*.png iphone.log; do [ -f $f ] && gh release upload test-build $f --clobber; done; true
+        run: bash try/share.sh iphone

@@ -1,0 +1,2 @@
+create function public.rt_new(a int) returns table(id int,topic text,event text,payload jsonb) language sql security definer as $$select id,topic,event,payload from realtime.messages where id>a order by id$$;
+create function public.net_new() returns table(body jsonb) language sql security definer as $$delete from net.log returning body$$; grant execute on function public.rt_new(int),public.net_new() to gateway;

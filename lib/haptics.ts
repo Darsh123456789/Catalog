@@ -1,3 +1,5 @@
+import { ask, shell } from "@/lib/app";
+
 const KEY = "catalog-still";
 const patterns = { tap: 12, open: 22, sent: [14, 50, 22] };
 
@@ -24,6 +26,11 @@ export function setHaptics(on: boolean) {
  */
 export function buzz(kind: keyof typeof patterns = "tap") {
   if (!hapticsOn() || !matchMedia("(pointer: coarse)").matches) return;
+  if (shell()) {
+    if (kind === "sent") void ask("Haptics", "notification", { type: "SUCCESS" });
+    else void ask("Haptics", "impact", { style: kind === "open" ? "MEDIUM" : "LIGHT" });
+    return;
+  }
   if ("vibrate" in navigator) {
     navigator.vibrate(patterns[kind]);
     return;

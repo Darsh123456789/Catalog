@@ -1,0 +1,1 @@
+create function public.handle_new_user() returns trigger language plpgsql security definer as $f$ begin insert into public.profiles (id, username, full_name, avatar_url) values ( new.id, coalesce(new.raw_user_meta_data->>'username', 'user_' || substr(new.id::text, 1, 8)), new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'avatar_url' ); return new; end; $f$;

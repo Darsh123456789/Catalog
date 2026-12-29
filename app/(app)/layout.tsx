@@ -110,7 +110,7 @@ async function UnreadDot() {
 function Dot({ count, label }: { count: number; label: string }) {
   if (!count) return null;
   return (
-    <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border border-ink bg-tab">
+    <span data-count={count} className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border border-ink bg-tab">
       <span className="sr-only">
         , {count} {label}
       </span>

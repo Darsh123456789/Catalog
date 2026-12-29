@@ -20,6 +20,16 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>To take photos and videos for your cards, and for video calls with friends.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>For calls, voice messages and the sound in your videos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>To put photos and videos you pick on a card.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>To save photos and videos from Catalogs to your library.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
@@ -31,7 +41,7 @@
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
