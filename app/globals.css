@@ -278,6 +278,24 @@
   }
 }
 
+/* A phone on its side: the menu beside the page has to fit a very short screen. */
+@media (min-width: 768px) and (max-height: 540px) {
+  .site-header {
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding-top: 10px;
+  }
+  .site-header > a > span > :not(:first-child) {
+    display: none;
+  }
+  .site-header .site-nav {
+    margin-top: 6px;
+  }
+  .site-header .site-nav a {
+    height: 52px;
+  }
+}
+
 /* Moving between pages. The frame around them stays put and only the page itself moves. */
 /* Naming it gives it a layer of its own, so it has to say that it's above the page. */
 .site-header {
