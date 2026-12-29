@@ -25,5 +25,7 @@ export async function GET() {
   );
   const { error } = await supabase.rpc("drawer", { p_limit: 1 });
   results.push(["007", !error || error.code === "42501" ? "ok" : (error.code ?? "unreachable")]);
+  const { error: faster } = await supabase.rpc("my_frame");
+  results.push(["010", !faster || faster.code === "42501" ? "ok" : (faster.code ?? "unreachable")]);
   return Response.json(Object.fromEntries(results));
 }
