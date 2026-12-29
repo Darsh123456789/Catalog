@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Icon } from "@/app/components/Icon";
 import { TimeZoneSync } from "@/app/components/TimeZoneSync";
-import { requireMember } from "@/lib/member";
+import { startMember } from "@/lib/member";
 import { getMyPasses, yourMove } from "@/lib/passes";
 
 /** Passes that are waiting for you. Your streak lives in the top bar. */
 export async function Today() {
-  const { supabase, userId, settings } = await requireMember();
-  const passes = await getMyPasses(supabase);
+  const { supabase, userId, ready } = await startMember();
+  const [passes, { settings }] = await Promise.all([getMyPasses(supabase), ready]);
   const waiting = passes.flatMap((pass) => {
     const move = yourMove(pass, userId);
     return move ? [{ ...pass, move }] : [];

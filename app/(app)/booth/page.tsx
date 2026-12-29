@@ -6,7 +6,7 @@ import { Icon } from "@/app/components/Icon";
 import { Loading, Narrow } from "@/app/components/Page";
 import { PushAsk } from "@/app/components/PushSwitch";
 import { getBooths } from "@/lib/booth";
-import { requireMember } from "@/lib/member";
+import { startMember } from "@/lib/member";
 
 export const metadata: Metadata = { title: "The Booth" };
 
@@ -29,8 +29,8 @@ export default function BoothPage() {
 }
 
 async function Booths() {
-  const { supabase, userId } = await requireMember();
-  const booths = await getBooths(supabase);
+  const { supabase, userId, ready } = await startMember();
+  const [booths] = await Promise.all([getBooths(supabase), ready]);
   if (booths.length) return <BoothList booths={booths} me={userId} />;
   return (
     <div className="px-3 pt-2">

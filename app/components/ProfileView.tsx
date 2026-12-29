@@ -12,10 +12,10 @@ import { Together } from "@/app/components/Together";
 import { Shelf } from "@/app/components/Shelf";
 import { CATALOG_COLUMNS } from "@/lib/catalog";
 import { getMyCatalogs, getShelf } from "@/lib/catalogs";
-import { requireMember } from "@/lib/member";
+import { startMember } from "@/lib/member";
 import { monthIn } from "@/lib/months";
-import { displayName, getFriendships } from "@/lib/people";
-import { hydratePosts, POST_COLUMNS, PROFILE_COLUMNS } from "@/lib/posts";
+import { displayName, standing, type Connection } from "@/lib/people";
+import { hydratePosts, type CardDetails } from "@/lib/posts";
 import type { Catalog, FullProfile, PostRow, Streak } from "@/types/database";
 
 async function sitDown(personId: string) {
@@ -23,66 +23,63 @@ async function sitDown(personId: string) {
   await sitWith(personId);
 }
 
+/** What `open_profile` gathers in one trip. */
+type Opened = {
+  person: FullProfile;
+  connection: Connection | null;
+  blocked: boolean;
+  quieted: boolean;
+  streak: Streak | null;
+  stats: { cards: number; friends: number | null; mutual: number; since: string | null } | null;
+  score: { correct: number; total: number } | null;
+  pages: number | null;
+  rows: PostRow[];
+  details: CardDetails | null;
+};
+
 /** Someone's profile, or your own when there's no username. */
 export async function ProfileView({ username, show }: { username?: string; show?: string | string[] }) {
   if (username !== undefined && !/^[\w.%-]{1,40}$/.test(username)) notFound();
-  const { supabase, userId, settings } = await requireMember();
-  const lookup = supabase.from("profiles").select(`${PROFILE_COLUMNS}, cover_url, link, now_line`);
-  const { data, error } = await (username === undefined
-    ? lookup.eq("id", userId)
-    : lookup.eq("username", username)
-  ).maybeSingle();
+  const section = (["together", "catalogs"] as const).find((id) => id === show) ?? "cards";
+  const { supabase, userId, ready } = await startMember();
+  const mine = username === undefined ? getMyCatalogs(supabase, userId) : null;
+  mine?.catch(() => {}); // Awaited below, where a failure is reported.
+  const [{ data, error }, { settings }] = await Promise.all([
+    supabase.rpc("open_profile", { p_username: username ?? null, p_show: section }),
+    ready,
+  ]);
   if (error) throw new Error(error.message);
   if (!data) notFound();
-  const person = data as unknown as FullProfile;
+  const found = data as Opened;
+  const { person, stats, streak, score, quieted } = found;
+  const pages = found.pages ?? 0;
   const isMe = person.id === userId;
   const name = displayName(person);
+  const friendship = found.blocked ? "blocked" : found.connection ? standing(found.connection, userId) : "none";
 
-  // "With friends" shows other people's cards that this person is on.
-  const onThem =
-    show === "together"
-      ? await supabase.from("post_people").select("post_id").eq("user_id", person.id).eq("joined", true).limit(60)
-      : null;
-  const cards = supabase.from("posts").select(POST_COLUMNS);
-
-  const [friendships, { data: block }, { data: quieted }, catalogs, posts, { data: streaks }, { data: numbers }] = await Promise.all([
-    getFriendships(supabase, userId),
-    supabase.from("blocks").select("blocked_id").eq("blocked_id", person.id).maybeSingle(),
-    supabase.from("quieted").select("person_id").eq("person_id", person.id).maybeSingle(),
+  const [catalogs, cards] = await Promise.all([
     isMe
-      ? getMyCatalogs(supabase, userId)
-      : supabase
-          .from("catalogs")
-          .select(CATALOG_COLUMNS)
-          .eq("user_id", person.id)
-          .eq("kind", "catalog")
-          .order("created_at", { ascending: false })
-          .then((result) => ({ mine: (result.data ?? []) as Catalog[], joined: [], invited: [] })),
-    (onThem ? cards.in("id", (onThem.data ?? []).map((row) => row.post_id)) : cards.eq("user_id", person.id))
-      .order("created_at", { ascending: false })
-      .limit(60)
-      .then((result) => {
-        if (result.error) throw new Error(result.error.message);
-        return hydratePosts(supabase, userId, result.data as PostRow[]);
-      })
-      .then((posts) => [...posts.filter((post) => post.pinned), ...posts.filter((post) => !post.pinned)]),
-    supabase.rpc("get_streak", { person: person.id }),
-    supabase.rpc("profile_stats", { p_person: person.id }),
+      ? (mine ?? getMyCatalogs(supabase, userId))
+      : section === "catalogs"
+        ? supabase
+            .from("catalogs")
+            .select(CATALOG_COLUMNS)
+            .eq("user_id", person.id)
+            .eq("kind", "catalog")
+            .order("created_at", { ascending: false })
+            .then((result) => ({ mine: (result.data ?? []) as Catalog[], joined: [], invited: [] }))
+        : { mine: [], joined: [], invited: [] },
+    hydratePosts(supabase, userId, found.rows, { size: "s", details: found.details }),
   ]);
+  const posts = [...cards.filter((post) => post.pinned), ...cards.filter((post) => !post.pinned)];
   const inside = [...catalogs.mine, ...catalogs.joined];
-  const [shelf, { data: scores }, { data: filled }] = await Promise.all([
-    getShelf(supabase, userId, inside.filter((catalog) => catalog.kind === "catalog")),
-    supabase.rpc("guess_score", { person: person.id }),
-    supabase.rpc("pages_filled", { p_people: [person.id] }),
-  ]);
-  const score = (scores as { correct: number; total: number }[] | null)?.[0];
-  const pages = (filled as { filled: number }[] | null)?.[0]?.filled ?? 0;
-  const streak = (streaks as Streak[] | null)?.[0];
-  const friendship = block ? "blocked" : (friendships.get(person.id) ?? "none");
+  // Covers only matter on the tab that shows them.
+  const shelf =
+    section === "catalogs"
+      ? await getShelf(supabase, userId, inside.filter((catalog) => catalog.kind === "catalog"))
+      : [];
 
-  const stats = numbers as { cards: number; friends: number | null; mutual: number; since: string | null } | null;
   const root = isMe ? "/me" : `/u/${encodeURIComponent(person.username)}`;
-  const section = (["together", "catalogs"] as const).find((id) => id === show) ?? "cards";
   const sees = isMe || friendship === "friends" || friendship === "received";
   const facts = [
     stats && sees ? [stats.cards, stats.cards === 1 ? "card" : "cards"] : null,
@@ -122,7 +119,7 @@ export async function ProfileView({ username, show }: { username?: string; show?
               ) : (
                 <FriendButton personId={person.id} name={name} friendship={friendship} />
               )}
-              {isMe ? null : <PersonMenu person={person} name={name} friendship={friendship} quieted={Boolean(quieted)} />}
+              {isMe ? null : <PersonMenu person={person} name={name} friendship={friendship} quieted={quieted} />}
             </div>
           </div>
           <h1 className="title mt-2 break-words">{name}</h1>

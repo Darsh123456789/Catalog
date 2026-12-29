@@ -9,7 +9,7 @@ import { PostTimestamp } from "@/app/components/PostTimestamp";
 import { PushAsk } from "@/app/components/PushSwitch";
 import { ReactionIcon } from "@/app/components/ReactionIcon";
 import { Pills } from "@/app/components/Pills";
-import { requireMember } from "@/lib/member";
+import { startMember } from "@/lib/member";
 import { GROUPS, newsHref, newsLine, newsLook, type Group } from "@/lib/news";
 import { displayName } from "@/lib/people";
 import { getSortCards, PROFILE_COLUMNS } from "@/lib/posts";
@@ -52,12 +52,15 @@ const kindsIn = (group: Group) =>
 async function Notifications({ searchParams }: Pick<PageProps<"/notifications">, "searchParams">) {
   const { show } = await searchParams;
   const group = typeof show === "string" && show in GROUPS ? (show as Group) : null;
-  const { supabase, settings } = await requireMember();
+  const { supabase, userId, ready } = await startMember();
   let query = supabase
     .from("notifications")
     .select("id, actor_id, kind, post_id, catalog_id, created_at, read_at, detail");
   if (group) query = query.in("kind", kindsIn(group));
-  const { data, error } = await query.order("created_at", { ascending: false }).limit(60);
+  const [{ data, error }, { settings }] = await Promise.all([
+    query.order("created_at", { ascending: false }).limit(60),
+    ready,
+  ]);
   if (error) throw new Error(error.message);
   const rows = data as Row[];
   const ids = (key: "actor_id" | "catalog_id" | "post_id") => [...new Set(rows.flatMap((row) => row[key] ?? []))];
@@ -68,7 +71,7 @@ async function Notifications({ searchParams }: Pick<PageProps<"/notifications">,
   ]);
   const people = new Map(((profiles ?? []) as Profile[]).map((person) => [person.id, person]));
   const titles = new Map((catalogs ?? []).map((c) => [c.id as string, c.title as string]));
-  const cards = new Map((await getSortCards(supabase, posts ?? [])).map((card) => [card.id, card]));
+  const cards = new Map((await getSortCards(supabase, userId, posts ?? [])).map((card) => [card.id, card]));
   const isNew = rows.filter((row) => !row.read_at);
   const seen = rows.filter((row) => row.read_at);
 

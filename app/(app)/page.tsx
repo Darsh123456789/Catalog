@@ -8,8 +8,8 @@ import { StickyRow } from "@/app/components/Stickies";
 import { Today } from "@/app/components/Today";
 import { Loading } from "@/app/components/Page";
 import { PostList } from "@/app/components/PostCard";
-import { requireMember } from "@/lib/member";
-import { hydratePosts, PROFILE_COLUMNS } from "@/lib/posts";
+import { startMember } from "@/lib/member";
+import { hydratePosts, PROFILE_COLUMNS, type CardDetails } from "@/lib/posts";
 import { getStickies } from "@/lib/stickies";
 import type { PostRow, Profile } from "@/types/database";
 
@@ -41,10 +41,11 @@ export default function Home({ searchParams }: PageProps<"/">) {
 }
 
 async function Pinned() {
-  const { supabase, userId } = await requireMember();
+  const { supabase, userId, ready } = await startMember();
   const [piles, { data: me }] = await Promise.all([
     getStickies(supabase, userId),
     supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", userId).single(),
+    ready,
   ]);
   return me ? <StickyRow piles={piles} me={me as Profile} /> : null;
 }
@@ -60,25 +61,21 @@ const SHOWS = { all: "Everything", catalogs: "Catalogs", mine: "Yours", added: "
 async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   const { before, show } = await searchParams;
   const which = typeof show === "string" && show in SHOWS ? (show as keyof typeof SHOWS) : "all";
-  const { supabase, userId } = await requireMember();
+  const { supabase, userId, ready } = await startMember();
   const cursor = typeof before === "string" && !isNaN(Date.parse(before)) ? before : null;
 
   // The database decides what belongs here: your cards, your friends', and shared catalogs'.
-  const [{ data, error }, { count: added }] = await Promise.all([
-    supabase.rpc("drawer", { p_before: cursor, p_limit: PAGE_SIZE + 1, p_show: which }),
-    // People who added you, whom you haven't added back. Their cards wait in a place of their own.
-    supabase
-      .from("connections")
-      .select("requester_id", { count: "exact", head: true })
-      .eq("addressee_id", userId)
-      .eq("status", "pending")
-      .eq("agreed", true),
+  // `added` counts people who added you, whom you haven't added back. Their cards wait in a
+  // place of their own.
+  const [{ data, error }] = await Promise.all([
+    supabase.rpc("open_drawer", { p_before: cursor, p_limit: PAGE_SIZE, p_show: which }),
+    ready,
   ]);
   if (error) throw new Error(error.message);
 
-  const rows = data as PostRow[];
+  const { rows, added, details } = data as { rows: PostRow[]; added: number; details: CardDetails };
   const page = rows.slice(0, PAGE_SIZE);
-  const posts = await hydratePosts(supabase, userId, page);
+  const posts = await hydratePosts(supabase, userId, page, { details });
   const older =
     rows.length > PAGE_SIZE
       ? `/?${new URLSearchParams({ ...(which !== "all" && { show: which }), before: page[page.length - 1].created_at })}`
@@ -95,7 +92,7 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
               href: id === "all" ? "/" : `/?show=${id}`,
               label: SHOWS[id],
               on: which === id,
-              count: id === "added" ? (added ?? 0) : undefined,
+              count: id === "added" ? added : undefined,
             }))}
         />
       </div>

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Loading, Narrow, PageTitle } from "@/app/components/Page";
 import { PersonRow } from "@/app/components/PersonRow";
 import { PostTimestamp } from "@/app/components/PostTimestamp";
-import { requireMember, type Supabase } from "@/lib/member";
+import { startMember, type Supabase } from "@/lib/member";
 import { getFriendships } from "@/lib/people";
 import { PROFILE_COLUMNS } from "@/lib/posts";
 import type { Friendship, Profile } from "@/types/database";
@@ -27,8 +27,8 @@ async function FriendsView({ searchParams }: { searchParams: PageProps<"/friends
   const typed = typeof raw === "string" ? raw.slice(0, 60) : "";
   // Keep only characters that can't change the meaning of the filter below.
   const term = typed.replace(/[^\p{L}\p{N}._ -]/gu, "").trim();
-  const { supabase, userId } = await requireMember();
-  const friendships = await getFriendships(supabase, userId);
+  const { supabase, userId, ready } = await startMember();
+  const [friendships] = await Promise.all([getFriendships(supabase, userId), ready]);
 
   const [connected, found] = await Promise.all([
     supabase.from("profiles").select(PROFILE_COLUMNS).in("id", [...friendships.keys()]),

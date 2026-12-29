@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import type { Streak } from "@/types/database";
 import { createClient } from "@/utils/supabase/server";
 
 export type Settings = {
@@ -17,22 +18,52 @@ export type Settings = {
   time_zone: string;
 };
 
-// Cached per request, because the page and several of its parts all ask.
-const load = cache(async () => {
+// All cached per request, because the page and several of its parts ask for the same things.
+const session = cache(async () => {
   await connection();
   const supabase = await createClient();
+  // Checked against Supabase's public key right here, so this isn't a trip anywhere.
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
-  if (!userId) return null;
-  const { data: settings, error } = await supabase
+  return userId ? { supabase, userId } : null;
+});
+
+const load = cache(async () => {
+  const who = await session();
+  if (!who) return null;
+  const { data: settings, error } = await who.supabase
     .from("account_settings")
     .select(
       "birth_date, discoverable, ask_first, notify_posts, notify_likes, notify_comments, push_booth, push_calls, push_news, streak_target, time_zone",
     )
-    .eq("user_id", userId)
+    .eq("user_id", who.userId)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  return { supabase, userId, settings: settings as Settings | null };
+  return { ...who, settings: settings as Settings | null };
+});
+
+/**
+ * Who is signed in, without waiting for their settings, so a page can fetch its own things
+ * at the same time. Await `ready` before showing anything: it sends people who haven't
+ * finished signing up to the step they still need.
+ */
+export async function startMember() {
+  const who = await session();
+  if (!who) redirect("/login");
+  const ready = requireMember();
+  // Whoever awaits it hears about a failure or a redirect. Nobody else should.
+  ready.catch(() => {});
+  return { ...who, ready };
+}
+
+export type Frame = { booths: number; requests: number; unread: number; streak: Streak | null };
+
+/** The dots, the Booth count and the streak that sit around every page. */
+export const getFrame = cache(async () => {
+  const member = await load();
+  if (!member?.settings) return null;
+  const { data } = await member.supabase.rpc("my_frame");
+  return data ? { ...(data as Frame), userId: member.userId } : null;
 });
 
 /** The signed-in member, or a redirect to whatever step they still need. */

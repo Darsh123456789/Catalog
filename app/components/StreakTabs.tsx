@@ -1,13 +1,9 @@
 import Link from "next/link";
-import { getMember } from "@/lib/member";
-import type { Streak } from "@/types/database";
+import { getFrame } from "@/lib/member";
 
 /** Today's posts as small tabs, one for each your streak needs. */
 export async function StreakTabs({ words = false }: { words?: boolean }) {
-  const member = await getMember();
-  if (!member?.settings) return null;
-  const { data } = await member.supabase.rpc("get_streak", { person: member.userId });
-  const streak = (data as Streak[] | null)?.[0];
+  const streak = (await getFrame())?.streak;
   if (!streak) return null;
   const { days, today, target } = streak;
   return (

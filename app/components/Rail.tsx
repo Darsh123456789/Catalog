@@ -4,20 +4,23 @@ import { FriendButton } from "@/app/components/FriendButton";
 import { Icon } from "@/app/components/Icon";
 import { Tab } from "@/app/components/Tab";
 import { getMyCatalogs } from "@/lib/catalogs";
-import { requireMember } from "@/lib/member";
+import { startMember } from "@/lib/member";
 import { displayName, getFriendships } from "@/lib/people";
 import { PROFILE_COLUMNS } from "@/lib/posts";
 import type { Profile } from "@/types/database";
 
 /** Beside the Drawer on a laptop: people waiting on you, and the way into your catalogs. */
 export async function Rail() {
-  const { supabase, userId } = await requireMember();
+  const { supabase, userId, ready } = await startMember();
   const [friendships, { mine, joined, invited }] = await Promise.all([
     getFriendships(supabase, userId),
     getMyCatalogs(supabase, userId),
+    ready,
   ]);
   const waiting = [...friendships].filter(([, kind]) => kind === "received" || kind === "requested").slice(0, 3);
-  const { data } = await supabase.from("profiles").select(PROFILE_COLUMNS).in("id", waiting.map(([id]) => id));
+  const { data } = waiting.length
+    ? await supabase.from("profiles").select(PROFILE_COLUMNS).in("id", waiting.map(([id]) => id))
+    : { data: [] };
   const people = (data ?? []) as Profile[];
   const catalogs = [...mine, ...joined].slice(0, 7);
 
