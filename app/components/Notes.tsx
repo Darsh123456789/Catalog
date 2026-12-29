@@ -67,7 +67,7 @@ function NoteItem({ note, post, onReply }: { note: Note; post: FeedPost; onReply
             <PostTimestamp iso={note.createdAt} />
           </span>
         </p>
-        {note.body ? <p className="whitespace-pre-line break-words">{note.body}</p> : null}
+        {note.body ? <p className="read whitespace-pre-line break-words">{note.body}</p> : null}
         {note.photo ? (
           <a href={note.photo.url} target="_blank" rel="noreferrer" className="mt-1.5 block w-fit">
             {/* eslint-disable-next-line @next/next/no-img-element */}

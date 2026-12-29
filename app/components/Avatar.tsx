@@ -9,11 +9,14 @@ const sizes = {
 export function Avatar({
   person,
   size = "sm",
+  shape: cut = null,
 }: {
   person: { full_name: string | null; username: string; avatar_url: string | null };
   size?: keyof typeof sizes;
+  /** Round, unless its owner chose otherwise for their profile. */
+  shape?: "square" | "tab" | null;
 }) {
-  const shape = `${sizes[size]} shrink-0 rounded-full`;
+  const shape = `${sizes[size]} shrink-0 ${cut === "tab" ? "[clip-path:polygon(17%_0,83%_0,100%_100%,0_100%)]" : cut ? "" : "rounded-full"}`;
   return person.avatar_url ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={person.avatar_url} alt="" className={`${shape} bg-wash object-cover`} />

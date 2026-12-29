@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Explore } from "@/app/components/Explore";
@@ -7,7 +8,9 @@ import { Rail } from "@/app/components/Rail";
 import { StickyRow } from "@/app/components/Stickies";
 import { Today } from "@/app/components/Today";
 import { Loading } from "@/app/components/Page";
+import { PostGrid } from "@/app/components/PostGrid";
 import { PostList } from "@/app/components/PostCard";
+import { DRAWER_COOKIE } from "@/lib/look";
 import { startMember } from "@/lib/member";
 import { hydratePosts, PROFILE_COLUMNS, type CardDetails } from "@/lib/posts";
 import { getStickies } from "@/lib/stickies";
@@ -75,7 +78,8 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
 
   const { rows, added, details } = data as { rows: PostRow[]; added: number; details: CardDetails };
   const page = rows.slice(0, PAGE_SIZE);
-  const posts = await hydratePosts(supabase, userId, page, { details });
+  const grid = (await cookies()).get(DRAWER_COOKIE)?.value === "grid";
+  const posts = await hydratePosts(supabase, userId, page, { details, size: grid ? "s" : "m" });
   const older =
     rows.length > PAGE_SIZE
       ? `/?${new URLSearchParams({ ...(which !== "all" && { show: which }), before: page[page.length - 1].created_at })}`
@@ -102,7 +106,13 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
         </p>
       ) : null}
       {posts.length ? (
-        <PostList posts={posts} />
+        grid ? (
+          <div className="mx-auto max-w-2xl">
+            <PostGrid posts={posts} faces />
+          </div>
+        ) : (
+          <PostList posts={posts} />
+        )
       ) : (
         <div className="mx-auto max-w-2xl px-3 py-8">
           <h2 className="title">{cursor ? "Nothing older than this." : EMPTY[which][0]}</h2>

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Color } from "@/lib/look";
 import { displayName } from "@/lib/people";
 import { signPhotos, signVideos } from "@/lib/posts";
 import type { ReactionKind } from "@/lib/reactions";
@@ -11,6 +12,10 @@ export type Seat = {
   avatar_url: string | null;
   read_at: string;
 };
+
+export const BACKDROPS = { lines: "Lines", dots: "Dots", squares: "Squares" } as const;
+/** How a booth looks to you. The others see their own. */
+export type Table = { color: Color | null; backdrop: keyof typeof BACKDROPS | null };
 
 export type Booth = {
   id: string;

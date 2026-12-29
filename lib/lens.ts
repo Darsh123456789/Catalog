@@ -8,16 +8,22 @@ export const LENSES = {
   pop: "Pop",
   soft: "Soft",
   comic: "Comic",
+  dusk: "Dusk",
+  rose: "Rose",
+  meadow: "Meadow",
+  faded: "Faded",
+  noir: "Midnight",
+  print: "Two-color print",
 } as const;
 export type LensName = keyof typeof LENSES;
 
-const VERTEX = `
+export const VERTEX = `
 attribute vec2 at;
 varying vec2 uv;
 void main() { uv = vec2(at.x, 1.0 - at.y); gl_Position = vec4(at * 2.0 - 1.0, 0.0, 1.0); }`;
 
 // Each filter is a few lines that change `c`, the color of one dot.
-const LOOKS: Record<Exclude<LensName, "none">, string> = {
+export const LOOKS: Record<Exclude<LensName, "none">, string> = {
   warm: "c = grade(c, 1.12, 1.03); c *= vec3(1.10, 1.02, 0.84); c += vec3(0.03, 0.015, 0.0);",
   cool: "c = grade(c, 0.82, 1.06); c *= vec3(0.86, 0.98, 1.16);",
   mono: "c = vec3(luma(c)); c = (c - 0.5) * 1.18 + 0.5;",
@@ -26,10 +32,18 @@ const LOOKS: Record<Exclude<LensName, "none">, string> = {
   pop: "c = grade(c, 1.75, 1.14);",
   soft: "vec3 b = vec3(0.0); for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) b += texture2D(pic, uv + vec2(float(x), float(y)) * 1.8 / size).rgb; b /= 25.0; c = mix(c, b, 0.62) * 1.04 + 0.025;",
   comic: "float gx = luma(near(-1.0, 0.0)) - luma(near(1.0, 0.0)); float gy = luma(near(0.0, -1.0)) - luma(near(0.0, 1.0)); c = grade(c, 1.5, 1.1); c = floor(c * 5.0 + 0.5) / 5.0; c *= 1.0 - smoothstep(0.12, 0.3, length(vec2(gx, gy)));",
+  dusk: "c = grade(c, 0.95, 1.05); c = mix(c * vec3(0.86, 0.84, 1.12), c * vec3(1.18, 0.98, 0.88), smoothstep(0.25, 0.8, luma(c)));",
+  rose: "c = grade(c, 0.92, 0.98); c *= vec3(1.08, 0.96, 0.99); c += vec3(0.035, 0.005, 0.018);",
+  meadow: "c = grade(c, 1.1, 1.02); c *= vec3(0.98, 1.05, 0.9); c += vec3(0.0, 0.015, 0.02) * (1.0 - luma(c));",
+  faded: "c = grade(c, 0.78, 0.8); c = c * 0.88 + vec3(0.10, 0.095, 0.085);",
+  noir: "float l = (luma(c) - 0.5) * 1.6 + 0.46; c = vec3(l) + (noise(uv + fract(time)) - 0.5) * 0.07; c *= vignette(0.75);",
+  print: "float l = smoothstep(0.12, 0.86, luma(c)); l = floor(l * 6.0 + 0.5) / 6.0; c = mix(vec3(0.106, 0.141, 0.125), vec3(0.83, 0.89, 0.58), l); c = mix(c, vec3(1.0), smoothstep(0.86, 1.0, l));",
 };
 
-const fragment = (look: string) => `
+/** `look` changes `c`. Anything in `inputs` is declared before it. */
+export const fragment = (look: string, inputs = "") => `
 precision mediump float;
+${inputs}
 varying vec2 uv;
 uniform sampler2D pic;
 uniform vec2 size;

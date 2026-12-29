@@ -8,7 +8,7 @@ import { MyPasses } from "@/app/components/MyPasses";
 import { Pills } from "@/app/components/Pills";
 import { PersonMenu } from "@/app/components/PersonMenu";
 import { PostGrid } from "@/app/components/PostGrid";
-import { Together } from "@/app/components/Together";
+import { FriendshipPages, Together } from "@/app/components/Together";
 import { Shelf } from "@/app/components/Shelf";
 import { CATALOG_COLUMNS } from "@/lib/catalog";
 import { getMyCatalogs, getShelf } from "@/lib/catalogs";
@@ -30,7 +30,7 @@ type Opened = {
   blocked: boolean;
   quieted: boolean;
   streak: Streak | null;
-  stats: { cards: number; friends: number | null; mutual: number; since: string | null } | null;
+  stats: { cards: number | null; friends: number | null; mutual: number; since: string | null } | null;
   score: { correct: number; total: number } | null;
   pages: number | null;
   rows: PostRow[];
@@ -82,7 +82,7 @@ export async function ProfileView({ username, show }: { username?: string; show?
   const root = isMe ? "/me" : `/u/${encodeURIComponent(person.username)}`;
   const sees = isMe || friendship === "friends" || friendship === "received";
   const facts = [
-    stats && sees ? [stats.cards, stats.cards === 1 ? "card" : "cards"] : null,
+    stats?.cards != null && sees ? [stats.cards, stats.cards === 1 ? "card" : "cards"] : null,
     stats?.friends != null ? [stats.friends, stats.friends === 1 ? "regular" : "regulars"] : null,
     stats && !isMe && stats.mutual ? [stats.mutual, "in common"] : null,
     streak?.days ? [streak.days, "day streak"] : null,
@@ -90,7 +90,7 @@ export async function ProfileView({ username, show }: { username?: string; show?
   ].filter((fact): fact is [string | number, string] => fact !== null);
 
   return (
-    <div className="mx-auto max-w-2xl pb-6 md:pt-4 lg:max-w-3xl">
+    <div data-accent={person.color ?? undefined} className="mx-auto max-w-2xl pb-6 md:pt-4 lg:max-w-3xl">
       <header>
         <div className="relative h-28 border-b-2 border-tab bg-track md:h-44">
           {person.cover_url ? (
@@ -100,8 +100,8 @@ export async function ProfileView({ username, show }: { username?: string; show?
         </div>
         <div className="px-3">
           <div className="flex items-end justify-between gap-3">
-            <span className="relative -mt-9 rounded-full ring-4 ring-paper md:-mt-11">
-              <Avatar person={person} size="lg" />
+            <span className={`relative -mt-9 md:-mt-11 ${person.photo_shape === "tab" ? "" : "ring-4 ring-paper"} ${person.photo_shape ? "" : "rounded-full"}`}>
+              <Avatar person={person} size="lg" shape={person.photo_shape} />
             </span>
             <div className="flex min-h-14 flex-wrap items-center justify-end gap-2 pt-3">
               {isMe ? (
@@ -131,7 +131,7 @@ export async function ProfileView({ username, show }: { username?: string; show?
             </p>
           ) : null}
           {person.bio ? (
-            <p className="mt-2 whitespace-pre-line break-words">{person.bio}</p>
+            <p className="read mt-2 whitespace-pre-line break-words">{person.bio}</p>
           ) : isMe ? (
             <Link href="/settings" className="mt-2 block text-muted hover:underline">
               Add a line about yourself
@@ -206,8 +206,8 @@ export async function ProfileView({ username, show }: { username?: string; show?
                 pages={pages}
                 month={monthIn(settings!.time_zone)}
                 lastMonth={monthIn(settings!.time_zone, -1)}
-                friendships={inside.filter((catalog) => catalog.kind === "friendship")}
               />
+              <FriendshipPages pages={inside.filter((catalog) => catalog.kind === "friendship")} />
               <MyPasses />
             </>
           ) : friendship === "friends" ? (
@@ -225,7 +225,7 @@ export async function ProfileView({ username, show }: { username?: string; show?
           <section aria-label="Cards with friends" className="mt-6">
             <h2 className="subtitle mb-2 px-3">{isMe ? "Cards you're on" : `Cards ${name.split(" ")[0]} is on`}</h2>
             {posts.length ? (
-              <PostGrid posts={posts} />
+              <PostGrid posts={posts} across={person.grid} />
             ) : (
               <p className="px-3 text-muted">
                 {isMe ? "When a friend puts you on their card and you say yes, it shows up here." : "None yet."}
@@ -238,7 +238,7 @@ export async function ProfileView({ username, show }: { username?: string; show?
       {section === "cards" ? (
         <section aria-label="Cards">
           {posts.length ? (
-            <PostGrid posts={posts} />
+            <PostGrid posts={posts} across={person.grid} />
           ) : (
             <p className="px-3 text-muted">
               {isMe

@@ -2,18 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { addToBooth, leaveBooth, muteBooth, nameBooth } from "@/app/actions/booth";
+import { addToBooth, leaveBooth, muteBooth, nameBooth, setTable } from "@/app/actions/booth";
 import { Icon } from "@/app/components/Icon";
 import { PostTimestamp } from "@/app/components/PostTimestamp";
 import { FriendChecks } from "@/app/components/FriendChecks";
 import { Confirm, MenuButton, Row } from "@/app/components/MenuParts";
 import { PersonLink } from "@/app/components/PersonRow";
+import { Choice, Swatches } from "@/app/components/Swatches";
 import { Sheet } from "@/app/components/Sheet";
-import { getSlips, gist, type Booth, type Slip } from "@/lib/booth";
+import { BACKDROPS, getSlips, gist, type Booth, type Slip, type Table } from "@/lib/booth";
 import type { FormState, Profile } from "@/types/database";
 import { createClient } from "@/utils/supabase/client";
 
-type View = "menu" | "search" | "media" | "carved" | "people" | "add" | "name" | "leave";
+type View = "menu" | "search" | "media" | "carved" | "people" | "add" | "name" | "table" | "leave";
 const labels: Record<View, string> = {
   menu: "This booth",
   search: "Search",
@@ -22,6 +23,7 @@ const labels: Record<View, string> = {
   people: "Who's here",
   add: "Add people",
   name: "Name the booth",
+  table: "Your table",
   leave: "This booth",
 };
 
@@ -30,11 +32,13 @@ export function BoothMenu({
   friends,
   nameOf,
   onJump,
+  table,
 }: {
   booth: Booth;
   friends: Profile[];
   nameOf: (id: string) => string;
   onJump: (slip: Slip) => void;
+  table: Table;
 }) {
   const sheet = useRef<HTMLDialogElement>(null);
   const router = useRouter();
@@ -202,6 +206,22 @@ export function BoothMenu({
               Save
             </button>
           </form>
+        ) : view === "table" ? (
+          <form
+            className="flex flex-col gap-4 overflow-y-auto px-3 py-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const form = new FormData(event.currentTarget);
+              run(() => setTable(booth.id, { color: (form.get("color") || null) as Table["color"], backdrop: (form.get("backdrop") || null) as Table["backdrop"] }))();
+            }}
+          >
+            <p className="text-muted">Only you see this.</p>
+            <Swatches label="Color" name="color" none="Same as the app" start={table.color ?? ""} />
+            <Choice legend="Tablecloth" name="backdrop" options={[["", "Plain"], ...Object.entries(BACKDROPS)] as [string, string][]} start={table.backdrop ?? ""} />
+            <button type="submit" disabled={pending} className="btn btn-main self-start">
+              Save
+            </button>
+          </form>
         ) : view === "leave" ? (
           <Confirm
             question="Leave this booth? You won't see it any more unless someone adds you again."
@@ -229,6 +249,7 @@ export function BoothMenu({
             >
               What&apos;s carved in the table
             </Row>
+            <Row onClick={() => setView("table")}>Change your table</Row>
             <Row disabled={pending} onClick={run(() => muteBooth(booth.id, !booth.muted))}>
               {booth.muted ? "Unmute" : "Mute: no notifications from here"}
             </Row>

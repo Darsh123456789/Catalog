@@ -8,6 +8,7 @@ import {
   joinCatalog,
   removeMember,
 } from "@/app/actions/catalogs";
+import { Swatches } from "@/app/components/Swatches";
 import { Avatar } from "@/app/components/Avatar";
 import { keepValues } from "@/lib/forms";
 import { displayName } from "@/lib/people";
@@ -36,6 +37,8 @@ export function NewCatalogForm({ friends }: { friends: Profile[] }) {
         </span>
         <textarea name="description" rows={2} maxLength={500} className="field" />
       </label>
+
+      <Swatches label="Color" name="color" none="Default" />
 
       <fieldset>
         <legend className="mb-1 font-bold">Who can add to it?</legend>
@@ -130,6 +133,7 @@ export function EditCatalogForm({ catalog }: { catalog: Catalog }) {
         <span className="font-bold">Description</span>
         <textarea name="description" defaultValue={catalog.description ?? ""} rows={3} maxLength={500} className="field" />
       </label>
+      <Swatches label="Color" name="color" none="Default" start={catalog.color ?? ""} />
       <div className="flex items-center gap-3">
         <button type="submit" disabled={pending} className="btn btn-main">
           Save

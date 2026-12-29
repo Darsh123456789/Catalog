@@ -4,7 +4,7 @@ import type { ReactionKind } from "@/lib/reactions";
 const FACE = "M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17z";
 
 /** `fill` takes the accent color, `line` is drawn on top. */
-const art: Record<Exclude<ReactionKind, "nod">, { fill: string; line?: string }> = {
+export const art: Record<Exclude<ReactionKind, "nod">, { fill: string; line?: string }> = {
   love: { fill: "M12 20.300C5.500 15.800 3.500 12.500 3.500 9.200A4.400 4.400 0 0 1 12 7.400 4.400 4.400 0 0 1 20.500 9.200C20.500 12.500 18.500 15.800 12 20.300z" },
   haha: { fill: FACE, line: "M7.300 10.300q1.300-1.900 2.600 0M14.100 10.300q1.300-1.900 2.600 0M7.700 13.200h8.600a4.300 4.300 0 0 1-8.600 0z" },
   whoa: { fill: FACE, line: "M8.900 9.900v.01M15.100 9.900v.01M12 17.300a1.900 2.200 0 1 0 0-4.400 1.900 2.200 0 0 0 0 4.400z" },

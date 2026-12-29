@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { BACKDROPS, type Table } from "@/lib/booth";
+import { isColor } from "@/lib/look";
 import { requireMember } from "@/lib/member";
 import type { FormState } from "@/types/database";
 
@@ -50,6 +52,20 @@ export async function muteBooth(boothId: string, muted: boolean): Promise<FormSt
   const { error } = await supabase
     .from("booth_members")
     .update({ muted })
+    .eq("booth_id", boothId)
+    .eq("user_id", userId);
+  revalidatePath("/booth", "layout");
+  return say(error, "That didn't save. Try again.");
+}
+
+export async function setTable(boothId: string, table: Table): Promise<FormState> {
+  const { supabase, userId } = await requireMember();
+  const { error } = await supabase
+    .from("booth_members")
+    .update({
+      color: isColor(table.color) ? table.color : null,
+      backdrop: table.backdrop && table.backdrop in BACKDROPS ? table.backdrop : null,
+    })
     .eq("booth_id", boothId)
     .eq("user_id", userId);
   revalidatePath("/booth", "layout");

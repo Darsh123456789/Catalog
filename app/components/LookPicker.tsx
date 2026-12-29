@@ -1,7 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { applyLook, readLook, type Look } from "@/lib/look";
+import { useRouter } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
+import { Choice, Swatches } from "@/app/components/Swatches";
+import { applyLook, DRAWER_COOKIE, readLook, type Look } from "@/lib/look";
 
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -9,67 +11,46 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 // A string, so React can tell when the choice has really changed.
-const current = () => Object.values(readLook()).join(" ");
+const current = () => JSON.stringify(readLook());
 
-const themes = [
-  { value: "light", label: "Light", swatch: "bg-white" },
-  { value: "dark", label: "Dark", swatch: "bg-[#121816]" },
-] as const;
-const accents = [
-  { value: "pistachio", label: "Pistachio", swatch: "bg-[#cfdd8b]" },
-  { value: "yellow", label: "Yellow", swatch: "bg-[#ffcf24]" },
-] as const;
-
-export function LookPicker() {
+export function LookPicker({ drawer }: { drawer: "cards" | "grid" }) {
+  const router = useRouter();
   const saved = useSyncExternalStore(subscribe, current, () => "");
-  const [theme, accent] = saved.split(" ");
+  const [laid, setLaid] = useState(drawer);
+  const look: Partial<Look> = saved ? JSON.parse(saved) : {};
   const change = (next: Partial<Look>) => {
     applyLook({ ...readLook(), ...next });
     listeners.forEach((listener) => listener());
   };
   return (
-    <div className="flex flex-col gap-4">
-      <Choice legend="Mode" name="theme" options={themes} chosen={theme} onChange={(value) => change({ theme: value })} />
-      <Choice legend="Color" name="accent" options={accents} chosen={accent} onChange={(value) => change({ accent: value })} />
+    <div className="flex flex-col gap-5">
+      <Choice
+        legend="Mode"
+        name="theme"
+        options={[["light", "Light"], ["dark", "Dark"], ["auto", "Match my phone"]] as const}
+        value={look.theme}
+        onChange={(theme) => change({ theme })}
+      />
+      <Swatches label="Your color" name="accent" value={look.accent} onChange={(accent) => accent && change({ accent })} />
+      <Choice
+        legend="Size of the words on cards, notes and slips"
+        name="size"
+        options={[["regular", "Regular"], ["large", "Large"], ["largest", "Largest"]] as const}
+        value={look.size}
+        onChange={(size) => change({ size })}
+      />
+      <Choice
+        legend="Your Drawer"
+        name="drawer"
+        options={[["cards", "One card at a time"], ["grid", "Grid"]] as const}
+        value={laid}
+        onChange={(next) => {
+          setLaid(next);
+          document.cookie = `${DRAWER_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+          router.refresh();
+        }}
+      />
       <p className="text-muted">Saved on this device.</p>
     </div>
-  );
-}
-
-function Choice<T extends string>({
-  legend,
-  name,
-  options,
-  chosen,
-  onChange,
-}: {
-  legend: string;
-  name: string;
-  options: readonly { value: T; label: string; swatch: string }[];
-  chosen: string | undefined;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <fieldset>
-      <legend className="mb-2">{legend}</legend>
-      <div className="grid grid-cols-2 gap-2">
-        {options.map(({ value, label, swatch }) => (
-          <label
-            key={value}
-            className="flex min-h-12 cursor-pointer items-center gap-3 border border-line px-3 hover:border-ink has-checked:border-ink has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
-          >
-            <input
-              type="radio"
-              name={name}
-              checked={chosen === value}
-              onChange={() => onChange(value)}
-              className="sr-only"
-            />
-            <span aria-hidden="true" className={`size-6 rounded-full border border-muted ${swatch}`} />
-            {label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
   );
 }

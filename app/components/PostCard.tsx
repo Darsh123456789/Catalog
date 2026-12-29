@@ -9,6 +9,8 @@ import { PostMenu } from "@/app/components/PostMenu";
 import { PostTimestamp } from "@/app/components/PostTimestamp";
 import { Tab } from "@/app/components/Tab";
 import { displayName } from "@/lib/people";
+import { lettered } from "@/lib/paper";
+import { PAPERS } from "@/lib/stickies";
 import type { FeedPost, Profile } from "@/types/database";
 
 function Head({ post }: { post: FeedPost }) {
@@ -67,6 +69,10 @@ function With({ people }: { people: Profile[] }) {
 export function PostCard({ post, whole = false }: { post: FeedPost; whole?: boolean }) {
   const hands = post.poll?.options.reduce((sum, option) => sum + option.votes, 0) ?? 0;
   const photos = post.photos.length > 0;
+  const long = (post.caption?.length ?? 0) > 280;
+  const paper = post.poll ? null : post.paper;
+  // A card in a catalog takes on its color.
+  const color = post.catalog?.color ?? undefined;
   const actions = (
     <div className="flex shrink-0 items-start">
       <React post={post} />
@@ -84,7 +90,7 @@ export function PostCard({ post, whole = false }: { post: FeedPost; whole?: bool
         />
       </div>
       <div className="flex items-start pl-3 pr-1">
-        <p className="min-w-0 flex-1 whitespace-pre-line break-words pr-2 pt-3 md:text-base">{post.caption}</p>
+        <p className="read min-w-0 flex-1 whitespace-pre-line break-words pr-2 pt-3 md:text-base">{post.caption}</p>
         {actions}
       </div>
       {post.poll ? (
@@ -97,15 +103,11 @@ export function PostCard({ post, whole = false }: { post: FeedPost; whole?: bool
     <>
       <div className={post.catalog ? "md:border-t-2 md:border-tab" : ""}>
         <p
-          className={`whitespace-pre-line break-words px-3 ${post.catalog ? "pt-3 lg:pt-4" : "pt-1"} ${
-            post.poll
-              ? "pb-1.5 text-[19px] leading-tight tracking-[-0.015em] lg:text-[22px] lg:font-light"
-              : (post.caption?.length ?? 0) > 280
-                ? "text-base"
-                : "text-[25px] font-light leading-[1.24] tracking-[-0.02em] lg:text-[28px]"
-          }`}
+          className={`whitespace-pre-line break-words ${
+            paper ? `${PAPERS[paper].style} ${long ? "p-5 md:p-7" : "grid min-h-56 place-items-center px-6 py-10 text-center md:min-h-72 md:px-10"}` : `px-3 ${post.catalog ? "pt-3 lg:pt-4" : "pt-1"}`
+          } ${post.poll ? "pb-1.5 text-[19px] leading-tight tracking-[-0.015em] lg:text-[22px] lg:font-light" : lettered(post.lettering, long)}`}
         >
-          {post.caption}
+          <span className="read block">{post.caption}</span>
         </p>
         {post.poll ? (
           <div className="px-3">
@@ -124,7 +126,7 @@ export function PostCard({ post, whole = false }: { post: FeedPost; whole?: bool
 
   if (!whole) {
     return (
-      <article>
+      <article data-accent={color}>
         <Head post={post} />
         <CardQuestion post={post} />
         {body}
@@ -133,7 +135,7 @@ export function PostCard({ post, whole = false }: { post: FeedPost; whole?: bool
     );
   }
   return (
-    <article className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start xl:grid-cols-[minmax(0,1fr)_380px]">
+    <article data-accent={color} className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start xl:grid-cols-[minmax(0,1fr)_380px]">
       <div className="min-w-0">
         <Head post={post} />
         <CardQuestion post={post} />

@@ -85,6 +85,7 @@ export async function getShelf(
     return {
       id: catalog.id,
       title: catalog.title,
+      color: catalog.color,
       cover: covered
         ? (urls.get(paths.get(covered.id)!) ?? null)
         : (cards.find((post) => post.image_url?.startsWith("http"))?.image_url ?? null),

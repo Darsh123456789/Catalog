@@ -8,12 +8,10 @@ export function Together({
   pages,
   month,
   lastMonth,
-  friendships,
 }: {
   pages: number;
   month: string;
   lastMonth: string;
-  friendships: Catalog[];
 }) {
   const row = "flex min-h-14 items-center gap-3 border-b border-line px-3 py-2 hover:bg-wash";
   return (
@@ -33,22 +31,42 @@ export function Together({
         <span className="flex-1 font-medium">{monthName(lastMonth)} issue</span>
         <span className="text-muted">Out now</span>
       </Link>
-      {friendships.map((page) => (
-        <Link key={page.id} href={`/catalog/${page.id}`} className={row}>
-          <Icon name="pair" filled />
-          <span className="min-w-0 flex-1 truncate font-medium">{page.title}</span>
-          <span className="text-muted">Friendship page</span>
-        </Link>
-      ))}
       <Link href="/kept" className={row}>
         <Icon name="keep" />
         <span className="flex-1 font-medium">Kept cards</span>
         <span className="text-muted">Only you see these</span>
       </Link>
-      <Link href="/friendship/new" className={row}>
-        <Icon name="pair" />
-        <span className="flex-1">Start a friendship page</span>
-      </Link>
+    </section>
+  );
+}
+
+/** Friendship pages, apart from the rest: each is a place you share with someone. */
+export function FriendshipPages({ pages }: { pages: Catalog[] }) {
+  return (
+    <section aria-labelledby="friendship-pages" className="mt-6 px-3">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 id="friendship-pages" className="subtitle">
+          Friendship pages
+        </h2>
+        <Link href="/friendship/new" className="link">
+          Start one
+        </Link>
+      </div>
+      {pages.length ? (
+        <ul className="divide-y divide-line border-y border-line">
+          {pages.map((page) => (
+            <li key={page.id}>
+              <Link href={`/catalog/${page.id}`} className="flex min-h-12 items-center gap-3 py-2 hover:bg-wash">
+                <Icon name="pair" filled />
+                <span className="min-w-0 flex-1 truncate font-medium">{page.title}</span>
+                <Icon name="right" className="size-5 text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted">A page you and a friend fill together, about the two of you.</p>
+      )}
     </section>
   );
 }

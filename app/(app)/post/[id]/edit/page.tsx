@@ -25,10 +25,10 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, userId } = await requireMember();
   if (!isUuid(id)) notFound();
-  const [{ data: post }, { mine, joined }, friends, { data: rule }, { data: people }] = await Promise.all([
+  const [{ data: post }, { mine, joined }, friends, { data: rule }, { data: people }, { data: media }, { data: polls }] = await Promise.all([
     supabase
       .from("posts")
-      .select("id, caption, catalog_id")
+      .select("id, caption, catalog_id, only_me, paper, lettering")
       .eq("id", id)
       .eq("user_id", userId)
       .maybeSingle(),
@@ -36,6 +36,8 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
     getFriends(supabase, userId),
     supabase.from("post_rules").select("mode").eq("post_id", id).maybeSingle(),
     supabase.from("post_rule_people").select("user_id").eq("post_id", id),
+    supabase.from("post_media").select("position").eq("post_id", id).limit(1),
+    supabase.from("poll_options").select("position").eq("post_id", id).limit(1),
   ]);
   if (!post) notFound();
   const options = [...mine, ...joined];
@@ -54,7 +56,8 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
       fixed={fixed}
       inPass={inPass}
       friends={friends}
-      audience={rule?.mode ?? "everyone"}
+      audience={post.only_me ? "me" : (rule?.mode ?? "everyone")}
+      words={media?.length || polls?.length ? null : { paper: post.paper, lettering: post.lettering }}
       people={(people ?? []).map((row) => row.user_id)}
     />
   );

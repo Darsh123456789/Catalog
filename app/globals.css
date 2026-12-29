@@ -1,5 +1,9 @@
 @import "tailwindcss";
 @import "@fontsource-variable/atkinson-hyperlegible-next";
+/* For words people write on photos and cards. A phone only loads one it needs. */
+@import "@fontsource-variable/caveat";
+@import "@fontsource/courier-prime";
+@import "@fontsource-variable/newsreader";
 
 :root {
   color-scheme: light;
@@ -15,9 +19,41 @@
   --tab: #cfdd8b;
   --tab-deep: #bfd070;
 }
-:root[data-accent="yellow"] {
+/* On the whole app it's your choice. On a profile, a catalog or a booth it's that one's own. */
+[data-accent="pistachio"] {
+  --tab: #cfdd8b;
+  --tab-deep: #bfd070;
+}
+[data-accent="yellow"] {
   --tab: #ffcf24;
   --tab-deep: #f2bd00;
+}
+[data-accent="sky"] {
+  --tab: #a9d3ee;
+  --tab-deep: #8ec3e6;
+}
+[data-accent="rose"] {
+  --tab: #f3b8c4;
+  --tab-deep: #eb9fae;
+}
+[data-accent="lilac"] {
+  --tab: #cdbdf0;
+  --tab-deep: #b8a4e6;
+}
+[data-accent="apricot"] {
+  --tab: #f8bd8f;
+  --tab-deep: #f2a86f;
+}
+[data-accent="mint"] {
+  --tab: #a3dcc5;
+  --tab-deep: #86ceb2;
+}
+/* Bigger words to read, without moving the buttons around them. */
+:root[data-size="large"] {
+  --read: 1.15;
+}
+:root[data-size="largest"] {
+  --read: 1.32;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -187,6 +223,33 @@
       clip-path: inset(0);
     }
   }
+  .read {
+    zoom: var(--read, 1);
+  }
+  .hand {
+    font-family: "Caveat Variable", cursive;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .type {
+    font-family: "Courier Prime", monospace;
+    letter-spacing: -0.02em;
+  }
+  .book {
+    font-family: "Newsreader Variable", serif;
+  }
+  /* What a booth's table is covered with. */
+  .table-lines {
+    background-image: repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px);
+  }
+  .table-dots {
+    background-image: radial-gradient(var(--rule) 1.5px, transparent 1.6px);
+    background-size: 18px 18px;
+  }
+  .table-squares {
+    background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
   .link {
     @apply font-medium underline decoration-tab-deep decoration-2 underline-offset-4 hover:decoration-ink;
   }
@@ -236,6 +299,32 @@
   }
   .viewer-in {
     animation: fade-in 0.18s ease-out;
+  }
+  /* The camera. Its tools drop out of the corner, and one at a time sits under the picture. */
+  .tools {
+    transform-origin: top right;
+    animation: tools-in 0.2s var(--ease-drawer);
+  }
+  @keyframes tools-in {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  .strip-in {
+    animation: strip-in 0.24s var(--ease-drawer);
+  }
+  @keyframes strip-in {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+  .count-in {
+    text-shadow: 0 2px 18px rgb(0 0 0 / 0.5);
+    animation: pop-in 0.25s var(--ease-drawer);
   }
   /* The heart on a note gives a little jump. */
   .like-in {

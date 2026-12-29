@@ -138,7 +138,7 @@ export function SlipRow({
             </Link>
           ) : null}
           {slip.body ? (
-            <p className={`whitespace-pre-line break-words text-[15px] leading-snug ${picture ? "mt-1.5" : ""}`}>{slip.body}</p>
+            <p className={`read whitespace-pre-line break-words text-[15px] leading-snug ${picture ? "mt-1.5" : ""}`}>{slip.body}</p>
           ) : null}
           {slip.carved ? (
             <span className="absolute -top-2 right-1 grid size-5 place-items-center rounded-full bg-ink text-paper">

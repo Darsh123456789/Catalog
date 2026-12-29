@@ -72,7 +72,7 @@ async function CatalogView({
   const count = (waiting?.data as number | null) ?? 0;
 
   return (
-    <>
+    <div data-accent={catalog.color ?? undefined}>
       <header className="mx-auto mb-3 max-w-2xl md:pt-3">
         <h1 className={`flex border-b-2 pl-2.5 pt-3 ${sealed ? "border-seal" : "border-tab"}`}>
           <Tab size="lg" tone={sealed ? "seal" : "tab"}>
@@ -173,7 +173,7 @@ async function CatalogView({
           />
         </div>
       ) : null}
-    </>
+    </div>
   );
 }
 

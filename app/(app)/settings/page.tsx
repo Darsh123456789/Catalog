@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DeleteAccount, PasswordForm, SignOutOthers } from "@/app/components/AccountForms";
@@ -7,7 +8,8 @@ import { Loading, Narrow, PageTitle } from "@/app/components/Page";
 import { LookPicker } from "@/app/components/LookPicker";
 import { PersonRow } from "@/app/components/PersonRow";
 import { HapticsSwitch, PushSwitch, SignOutButton } from "@/app/components/PushSwitch";
-import { AvatarPicker, CoverPicker, ProfileForm, StreakPicker, Switch } from "@/app/components/SettingsForms";
+import { AvatarPicker, CoverPicker, ProfileForm, ProfileLookForm, StreakPicker, Switch } from "@/app/components/SettingsForms";
+import { DRAWER_COOKIE } from "@/lib/look";
 import { isAdult, requireMember } from "@/lib/member";
 import { PROFILE_COLUMNS } from "@/lib/posts";
 import type { FullProfile, Profile } from "@/types/database";
@@ -28,7 +30,7 @@ export default function SettingsPage() {
 async function SettingsView() {
   const { supabase, userId, settings } = await requireMember();
   const [{ data: profile, error }, { data: blocks }, { data: moderator }] = await Promise.all([
-    supabase.from("profiles").select(`${PROFILE_COLUMNS}, cover_url, link, now_line`).eq("id", userId).single(),
+    supabase.from("profiles").select(`${PROFILE_COLUMNS}, cover_url, link, now_line, color, photo_shape, grid, hidden`).eq("id", userId).single(),
     supabase.from("blocks").select("blocked_id"),
     supabase.rpc("is_moderator"),
   ]);
@@ -48,8 +50,13 @@ async function SettingsView() {
         <ProfileForm person={me} />
       </section>
       <section>
-        <h2 className="subtitle mb-3">Look</h2>
-        <LookPicker />
+        <h2 className="subtitle mb-1">How your profile looks</h2>
+        <p className="mb-4 text-muted">Everyone who opens it sees this.</p>
+        <ProfileLookForm person={me} />
+      </section>
+      <section>
+        <h2 className="subtitle mb-3">How Catalog looks to you</h2>
+        <LookPicker drawer={(await cookies()).get(DRAWER_COOKIE)?.value === "grid" ? "grid" : "cards"} />
       </section>
       <section>
         <h2 className="subtitle mb-3">Who can see you</h2>

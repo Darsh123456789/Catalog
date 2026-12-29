@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useActionState, useOptimistic, useState, useTransition } from "react";
-import { saveProfile, setStreakTarget, setSwitch, type SwitchName } from "@/app/actions/account";
+import { saveProfile, saveProfileLook, setStreakTarget, setSwitch, type SwitchName } from "@/app/actions/account";
 import { keepValues } from "@/lib/forms";
+import { Choice, Swatches } from "@/app/components/Swatches";
 import { Avatar } from "@/app/components/Avatar";
 import { errorText, preparePhoto } from "@/lib/photos";
 import type { FullProfile, Profile } from "@/types/database";
@@ -33,6 +34,36 @@ export function ProfileForm({ person }: { person: FullProfile }) {
         <span className="font-medium">Link</span>
         <input name="link" key={person.link} defaultValue={person.link ?? ""} maxLength={200} inputMode="url" autoCapitalize="none" placeholder="example.com" autoComplete="off" className="field" />
       </label>
+      <div className="flex items-center gap-3">
+        <button type="submit" disabled={pending} className="btn btn-main">
+          Save
+        </button>
+        <p role="status" className={state.error ? "text-alert" : ""}>
+          {pending ? "" : (state.error ?? (state.saved ? "Saved" : ""))}
+        </p>
+      </div>
+    </form>
+  );
+}
+
+const facts = [["cards", "How many cards"], ["friends", "How many regulars"], ["streak", "Your streak"], ["score", "Predictions you got right"]] as const;
+
+export function ProfileLookForm({ person }: { person: FullProfile }) {
+  const [state, action, pending] = useActionState(saveProfileLook, {});
+  return (
+    <form action={action} onSubmit={keepValues(action)} className="flex flex-col gap-5">
+      <Swatches label="Color" name="color" none="Default" start={person.color ?? ""} />
+      <Choice legend="Your photo" name="shape" options={[["round", "Round"], ["square", "Square"], ["tab", "Tab"]] as const} start={person.photo_shape ?? "round"} />
+      <Choice legend="Cards across" name="grid" options={[["3", "Three"], ["2", "Two, bigger"]] as const} start={person.grid === 2 ? "2" : "3"} />
+      <fieldset>
+        <legend className="mb-1 font-medium">Show on your profile</legend>
+        {facts.map(([id, label]) => (
+          <label key={id} className="flex min-h-11 cursor-pointer items-center justify-between gap-4">
+            {label}
+            <input type="checkbox" role="switch" name="shown" value={id} defaultChecked={!person.hidden.includes(id)} className="switch !mt-0" />
+          </label>
+        ))}
+      </fieldset>
       <div className="flex items-center gap-3">
         <button type="submit" disabled={pending} className="btn btn-main">
           Save

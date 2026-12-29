@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Color } from "@/lib/look";
 import type { Supabase } from "@/lib/member";
 import type { ReactionKind } from "@/lib/reactions";
-import type { FeedPost, Photo, PostRow, Profile } from "@/types/database";
+import type { FeedPost, Lettering, Paper, Photo, PostRow, Profile } from "@/types/database";
 
 export const POST_COLUMNS = "id, user_id, catalog_id, caption, image_url, created_at, notes_off, pinned_at, only_me, replies_off, note_likes_off, returned_from";
 export const PROFILE_COLUMNS = "id, username, full_name, avatar_url, bio";
@@ -86,7 +87,8 @@ type Media = {
 };
 /** What `card_details` gathers for a set of cards, already limited to what you may see. */
 export type CardDetails = {
-  catalogs: { id: string; title: string }[];
+  catalogs: { id: string; title: string; color: Color | null }[];
+  papers: { post_id: string; paper: Paper | null; lettering: Lettering | null }[];
   media: Media[];
   options: { id: string; post_id: string; position: number; label: string }[];
   votes: { post_id: string; option_id: string; user_id: string }[];
@@ -135,7 +137,7 @@ export async function hydratePosts(
   const canWrite = new Set(known.writable);
   const keeps = new Set(known.keeps);
   const liked = new Map(known.note_likes.map((row) => [row.note_id, row]));
-  const titles = new Map(known.catalogs.map((c) => [c.id, c.title]));
+  const titles = new Map(known.catalogs.map((c) => [c.id, c]));
 
   return rows.flatMap((row) => {
     const author = authors.get(row.user_id);
@@ -163,7 +165,8 @@ export async function hydratePosts(
     const postOptions = options.filter((option) => option.post_id === row.id);
     const postLikes = likes.filter((like) => like.post_id === row.id);
     const prediction = predictions.find((item) => item.post_id === row.id);
-    const title = row.catalog_id ? titles.get(row.catalog_id) : undefined;
+    const catalog = row.catalog_id ? titles.get(row.catalog_id) : undefined;
+    const paper = known.papers.find((item) => item.post_id === row.id);
 
     return [
       {
@@ -173,7 +176,9 @@ export async function hydratePosts(
         isMine: row.user_id === userId,
         caption: row.caption,
         createdAt: row.created_at,
-        catalog: title ? { id: row.catalog_id!, title } : null,
+        catalog: catalog ?? null,
+        paper: paper?.paper ?? null,
+        lettering: paper?.lettering ?? null,
         photos,
         poll: postOptions.length
           ? {

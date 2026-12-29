@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
+import { isColor } from "@/lib/look";
 import { requireMember } from "@/lib/member";
 import { removeFiles } from "@/lib/photos";
 import type { FormState } from "@/types/database";
@@ -32,6 +33,7 @@ export async function createCatalog(_: FormState, form: FormData): Promise<FormS
       user_id: userId,
       title,
       description: description || null,
+      color: isColor(form.get("color")) ? form.get("color") : null,
       is_private: form.get("visibility") === "private",
       opens_at: form.get("sealed") ? opensAt : null,
     })
@@ -60,7 +62,7 @@ export async function editCatalog(_: FormState, form: FormData): Promise<FormSta
   if (description.length > 500) return { error: "Keep the description under 500 characters." };
   const { error } = await supabase
     .from("catalogs")
-    .update({ title, description: description || null })
+    .update({ title, description: description || null, color: isColor(form.get("color")) ? form.get("color") : null })
     .eq("id", id)
     .eq("user_id", userId);
   if (error) return { error: "Your changes didn't save. Try again." };

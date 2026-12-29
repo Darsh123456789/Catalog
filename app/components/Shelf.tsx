@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PostTimestamp } from "@/app/components/PostTimestamp";
+import type { Color } from "@/lib/look";
 import { Tab } from "@/app/components/Tab";
 
 export type ShelfItem = {
@@ -11,6 +12,7 @@ export type ShelfItem = {
   meta: string;
   cover: string | null;
   sealedUntil: string | null;
+  color: Color | null;
 };
 
 /** Catalogs in a drawer. Pull one and its cover slides open while the last one closes. */
@@ -22,7 +24,7 @@ export function Shelf({ items }: { items: ShelfItem[] }) {
         const open = pulled === item.id;
         const sealed = item.sealedUntil !== null;
         return (
-          <li key={item.id} className="relative">
+          <li key={item.id} data-accent={item.color ?? undefined} className="relative">
             <button
               type="button"
               aria-expanded={open}

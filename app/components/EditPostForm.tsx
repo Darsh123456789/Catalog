@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { editPost } from "@/app/actions/posts";
 import { AudiencePicker } from "@/app/components/AudiencePicker";
+import { PaperPicker } from "@/app/components/PaperPicker";
 import { keepValues } from "@/lib/forms";
-import type { Audience, Profile } from "@/types/database";
+import type { Audience, Lettering, Paper, Profile } from "@/types/database";
 
 export function EditPostForm({
   id,
@@ -17,6 +18,7 @@ export function EditPostForm({
   friends,
   audience,
   people,
+  words,
 }: {
   id: string;
   caption: string;
@@ -27,8 +29,12 @@ export function EditPostForm({
   friends: Profile[];
   audience: Audience;
   people: string[];
+  /** Set on cards that are only words. */
+  words: { paper: Paper | null; lettering: Lettering | null } | null;
 }) {
   const [state, action, pending] = useActionState(editPost, {});
+  const [paper, setPaper] = useState(words?.paper ?? null);
+  const [lettering, setLettering] = useState(words?.lettering ?? null);
   return (
     <form action={action} onSubmit={keepValues(action)} className="flex flex-col gap-5 px-3 md:px-0">
       <input type="hidden" name="postId" value={id} />
@@ -36,6 +42,14 @@ export function EditPostForm({
         <span className="font-bold">Caption</span>
         <textarea name="caption" defaultValue={caption} rows={5} maxLength={2200} className="field" />
       </label>
+      {words ? (
+        <div className="-mx-3 -mt-3">
+          <input type="hidden" name="words" value="1" />
+          <input type="hidden" name="paper" value={paper ?? ""} />
+          <input type="hidden" name="lettering" value={lettering ?? ""} />
+          <PaperPicker paper={paper} lettering={lettering} setPaper={setPaper} setLettering={setLettering} />
+        </div>
+      ) : null}
       {fixed ? (
         <input type="hidden" name="catalogId" value={catalogId} />
       ) : (

@@ -2,19 +2,24 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Studio } from "@/app/components/studio/Studio";
 import { AudiencePicker } from "@/app/components/AudiencePicker";
 import { buzz } from "@/lib/haptics";
 import { Avatar } from "@/app/components/Avatar";
 import { FriendChecks } from "@/app/components/FriendChecks";
 import { Icon } from "@/app/components/Icon";
+import { PaperPicker } from "@/app/components/PaperPicker";
 import { Sheet } from "@/app/components/Sheet";
 import { Tab } from "@/app/components/Tab";
 import { CATALOG_COLUMNS, isSealed } from "@/lib/catalog";
 import { errorText, MAX_PHOTOS, preparePhoto, publishPost, type ReadyPhoto } from "@/lib/photos";
+import { lettered } from "@/lib/paper";
 import { displayName } from "@/lib/people";
+import { PAPERS } from "@/lib/stickies";
+import type { Made } from "@/lib/studio/edit";
 import { isVideoFile, prepareVideo } from "@/lib/video";
-import type { Audience, Catalog, Profile } from "@/types/database";
+import type { Audience, Catalog, Lettering, Paper, Profile } from "@/types/database";
 import { createClient } from "@/utils/supabase/client";
 
 const NEW = "new";
@@ -24,7 +29,7 @@ const kinds = [
   { id: "hands", label: "Show of hands", hint: "What do you want to ask?" },
 ] as const;
 type Kind = (typeof kinds)[number]["id"];
-type Draft = ReadyPhoto & { id: string; preview: string };
+type Draft = ReadyPhoto & { id: string; preview: string; made?: Made };
 
 export function Composer({
   userId,
@@ -43,6 +48,8 @@ export function Composer({
   const [text, setText] = useState("");
   const [photos, setPhotos] = useState<Draft[]>([]);
   const [shown, setShown] = useState<string>();
+  /** "new" is the camera. Anything else is a photo being changed. */
+  const [studio, setStudio] = useState<Draft | "new" | null>(null);
   const [options, setOptions] = useState(["", "", ""]);
   const [catalogs, setCatalogs] = useState(initialCatalogs);
   const [catalogId, setCatalogId] = useState(startIn);
@@ -55,6 +62,8 @@ export function Composer({
   const [error, setError] = useState<string | null>(null);
   const [prediction, setPrediction] = useState(false);
   const [round, setRound] = useState(0);
+  const [paper, setPaper] = useState<Paper | null>(null);
+  const [lettering, setLettering] = useState<Lettering | null>(null);
 
   const choices = options.map((option) => option.trim()).filter(Boolean);
   const ready =
@@ -97,6 +106,17 @@ export function Composer({
     setStatus("idle");
   }
 
+  function keepMade(ready: ReadyPhoto, made: Made) {
+    const old = studio === "new" ? null : studio;
+    const draft = { ...ready, made, id: old?.id ?? crypto.randomUUID(), preview: URL.createObjectURL(ready.blob) };
+    setPhotos((current) => (old ? current.map((item) => (item.id === old.id ? draft : item)) : [...current, draft].slice(0, MAX_PHOTOS)));
+    if (old) URL.revokeObjectURL(old.preview);
+    setShown(draft.id);
+    setStudio(null);
+  }
+
+  const closeStudio = useCallback(() => setStudio(null), []);
+
   function removePhoto(photo: Draft) {
     URL.revokeObjectURL(photo.preview);
     setPhotos((current) => current.filter((item) => item.id !== photo.id));
@@ -130,7 +150,7 @@ export function Composer({
         setCatalogs((current) => [created, ...current]);
         setCatalogId(created.id);
       }
-      await publishPost(supabase, {
+      const id = await publishPost(supabase, {
         userId,
         caption: text,
         catalogId: target,
@@ -141,6 +161,8 @@ export function Composer({
         people,
         together: canInclude ? together : [],
       });
+      // Only looks. The card is already up, so it isn't worth an error if this fails.
+      if (kind === "words" && (paper || lettering)) await supabase.from("posts").update({ paper, lettering }).eq("id", id);
       // Next.js keeps this page's state for later visits, so clear it by hand.
       photos.forEach((photo) => URL.revokeObjectURL(photo.preview));
       setKind("photos");
@@ -148,6 +170,8 @@ export function Composer({
       setPhotos([]);
       setOptions(["", "", ""]);
       setPrediction(false);
+      setPaper(null);
+      setLettering(null);
       setAudience("everyone");
       setTogether([]);
       setCatalogId(startIn);
@@ -167,279 +191,319 @@ export function Composer({
     on ? "border-tab bg-tab text-on-tab" : "border-muted hover:bg-wash";
 
   return (
-    <form onSubmit={share} className="mx-auto max-w-2xl md:pt-2">
-      <div className="flex h-12 items-center justify-between px-1">
-        <Link href="/" aria-label="Close" className="grid size-11 place-items-center hover:bg-wash">
-          <Icon name="close" className="size-[22px]" />
-        </Link>
-        <div className="flex flex-1 justify-center" role="group" aria-label="Kind of card">
-          {kinds.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={kind === id}
-              onClick={() => setKind(id)}
-              className={`h-11 whitespace-nowrap px-[7px] sm:px-[9px] ${kind === id ? "font-medium" : "text-muted hover:text-ink"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <button
-          type="submit"
-          disabled={!ready || status !== "idle"}
-          className="mr-2 hidden h-9 bg-tab px-3.5 font-medium text-on-tab transition-colors duration-200 hover:bg-tab-deep disabled:bg-track disabled:text-muted md:block"
-        >
-          {status === "sharing" ? "Sharing…" : "Share"}
-        </button>
-      </div>
-
-      <div
-        aria-hidden="true"
-        className={`flex h-[27px] items-end justify-end overflow-hidden px-2.5 lg:h-[30px] ${tabName ? "" : "invisible"}`}
-      >
-        <div
-          className={`max-w-[60%] transition-transform duration-200 ease-out ${tabName ? "" : "translate-y-3.5"}`}
-        >
-          <Tab>{tabName || "Catalog"}</Tab>
-        </div>
-      </div>
-
-      {kind === "photos" ? (
-        <div className="border-t-2 border-tab">
-          {preview ? (
-            <div className="relative bg-wash">
-              {preview.video ? (
-                <DraftVideo key={preview.id} blob={preview.video.blob} poster={preview.preview} />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={preview.preview}
-                  alt="The photo you're adding"
-                  className="aspect-square max-h-[46dvh] w-full object-contain md:max-h-[60dvh]"
-                />
-              )}
+    <>
+      <form onSubmit={share} className="mx-auto max-w-2xl md:pt-2">
+        <div className="flex h-12 items-center justify-between px-1">
+          <Link href="/" aria-label="Close" className="grid size-11 place-items-center hover:bg-wash">
+            <Icon name="close" className="size-[22px]" />
+          </Link>
+          <div className="flex flex-1 justify-center" role="group" aria-label="Kind of card">
+            {kinds.map(({ id, label }) => (
               <button
+                key={id}
                 type="button"
-                onClick={() => removePhoto(preview)}
-                className="absolute left-0 top-0 min-h-11 bg-paper px-3 hover:bg-wash"
+                aria-pressed={kind === id}
+                onClick={() => setKind(id)}
+                className={`h-11 whitespace-nowrap px-[7px] sm:px-[9px] ${kind === id ? "font-medium" : "text-muted hover:text-ink"}`}
               >
-                Remove
+                {label}
               </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => picker.current?.click()}
-              className="flex aspect-square max-h-[50dvh] w-full flex-col items-center justify-center gap-2 bg-wash text-muted hover:bg-track"
-            >
-              <Icon name="camera" className="size-10 text-ink" />
-              {status === "reading" ? <Reading shrinking={shrinking} /> : "Add up to 10 photos and videos"}
-            </button>
-          )}
-          {photos.length ? (
-            <ul className="mt-0.5 grid grid-cols-5 gap-0.5">
-              {photos.map((photo, index) => (
-                <li key={photo.id}>
-                  <button
-                    type="button"
-                    aria-label={`Show ${photo.video ? "video" : "photo"} ${index + 1}`}
-                    aria-pressed={photo.id === preview?.id}
-                    onClick={() => setShown(photo.id)}
-                    className="relative block aspect-square w-full"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={photo.preview} alt="" className="size-full object-cover" />
-                    <span className="absolute right-0 top-0 grid size-6 place-items-center bg-tab text-[13px] font-medium text-on-tab">
-                      {index + 1}
-                    </span>
-                    {photo.video ? (
-                      <span className="absolute bottom-0 left-0 grid size-6 place-items-center bg-paper">
-                        <Icon name="play" className="size-3.5" />
-                      </span>
-                    ) : null}
-                  </button>
-                </li>
-              ))}
-              {photos.length < MAX_PHOTOS ? (
-                <li>
-                  <button
-                    type="button"
-                    aria-label="Add more"
-                    disabled={status !== "idle"}
-                    onClick={() => picker.current?.click()}
-                    className="grid aspect-square w-full place-items-center bg-track hover:bg-line"
-                  >
-                    {status === "reading" ? <Reading shrinking={shrinking} /> : <Icon name="add" />}
-                  </button>
-                </li>
-              ) : null}
-            </ul>
-          ) : null}
-          <input
-            ref={picker}
-            type="file"
-            accept="image/*,video/*"
-            multiple
-            hidden
-            aria-label="Choose photos or videos"
-            onChange={(event) => {
-              const files = [...(event.target.files ?? [])];
-              event.target.value = "";
-              void addPhotos(files);
-            }}
-          />
-        </div>
-      ) : null}
-
-      <div className={`border-b border-line px-3 ${kind === "photos" ? "" : "border-t-2 border-t-tab"}`}>
-        <textarea
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          aria-label={kinds.find((item) => item.id === kind)!.hint}
-          placeholder={kinds.find((item) => item.id === kind)!.hint}
-          rows={kind === "words" ? 6 : kind === "hands" ? 2 : 1}
-          maxLength={2200}
-          className={`bare block field-sizing-content resize-none py-3 ${
-            kind === "photos"
-              ? "min-h-[46px]"
-              : kind === "words"
-                ? "min-h-48 text-[25px] font-light leading-[1.24] tracking-[-0.02em]"
-                : "text-xl font-light leading-tight"
-          }`}
-        />
-      </div>
-
-      {kind === "hands" ? (
-        <div className="px-3">
-          {options.map((option, index) => (
-            <input
-              key={index}
-              value={option}
-              aria-label={`Choice ${index + 1}`}
-              placeholder={
-                ["First choice", "Second choice", "Third choice (optional)", "Fourth choice (optional)"][index]
-              }
-              maxLength={80}
-              onChange={(event) =>
-                setOptions(options.map((old, i) => (i === index ? event.target.value : old)))
-              }
-              className="bare h-[46px] border-b border-line"
-            />
-          ))}
-          {options.length < 4 ? (
-            <button type="button" className="min-h-11 text-muted hover:text-ink" onClick={() => setOptions([...options, ""])}>
-              Add a choice
-            </button>
-          ) : null}
-          <label className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-line">
-            <input
-              type="checkbox"
-              checked={prediction}
-              onChange={(event) => setPrediction(event.target.checked)}
-              className="size-5 shrink-0 accent-ink"
-            />
-            It&apos;s a prediction. I&apos;ll settle it later.
-          </label>
-        </div>
-      ) : null}
-
-      <div className="px-3 pt-3 md:hidden">
-        <button type="submit" disabled={!ready || status !== "idle"} className="btn btn-main min-h-12 w-full disabled:bg-track disabled:text-muted disabled:opacity-100">
-          {status === "sharing" ? "Sharing…" : "Share"}
-        </button>
-        {error ? (
-          <p role="alert" className="mt-2 text-alert">
-            {error}
-          </p>
-        ) : null}
-      </div>
-
-      <div role="group" aria-label="Catalog" className="flex h-14 items-center gap-1.5 overflow-x-auto px-3 [scrollbar-width:none]">
-        <span className="mr-0.5 shrink-0 text-muted">Catalog</span>
-        {catalogs.map((catalog) => (
+            ))}
+          </div>
           <button
-            key={catalog.id}
-            type="button"
-            aria-pressed={catalogId === catalog.id}
-            onClick={() => setCatalogId(catalogId === catalog.id ? "" : catalog.id)}
-            className={`${chip} ${chipTone(catalogId === catalog.id)}`}
+            type="submit"
+            disabled={!ready || status !== "idle"}
+            className="mr-2 hidden h-9 bg-tab px-3.5 font-medium text-on-tab transition-colors duration-200 hover:bg-tab-deep disabled:bg-track disabled:text-muted md:block"
           >
-            {catalog.title}
-            {isSealed(catalog) ? " (sealed)" : catalog.user_id !== userId ? " (shared)" : ""}
+            {status === "sharing" ? "Sharing…" : "Share"}
           </button>
-        ))}
-        <button
-          type="button"
-          aria-pressed={catalogId === NEW}
-          onClick={() => setCatalogId(catalogId === NEW ? "" : NEW)}
-          className={`${chip} ${chipTone(catalogId === NEW)}`}
-        >
-          New catalog
-        </button>
-      </div>
-      {catalogId === NEW ? (
-        <div className="border-b border-line px-3">
-          <input
-            value={newTitle}
-            onChange={(event) => setNewTitle(event.target.value)}
-            maxLength={80}
-            aria-label="Name of the new catalog"
-            placeholder="Name of the new catalog"
-            className="bare h-[46px]"
-          />
         </div>
-      ) : null}
 
-      <div className="px-3 pb-6 pt-3">
-        <AudiencePicker key={round} friends={friends} onChange={setAudience} />
-        {canInclude && friends.length ? (
-          <div className="mt-4">
-            <p className="mb-1 text-muted">Who&apos;s on it with you</p>
-            <button
-              type="button"
-              onClick={() => withSheet.current?.showModal()}
-              className="flex min-h-12 w-full items-center gap-2.5 border-y border-line text-left hover:bg-wash"
-            >
-              {beside.length ? (
-                <>
-                  <span className="flex -space-x-2">
-                    {beside.slice(0, 5).map((friend) => (
-                      <span key={friend.id} className="rounded-full ring-2 ring-paper">
-                        <Avatar person={friend} />
-                      </span>
-                    ))}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">{beside.map(displayName).join(", ")}</span>
-                </>
-              ) : (
-                <>
-                  <Icon name="regulars" />
-                  <span className="flex-1">Put friends on this card</span>
-                </>
-              )}
-              <Icon name="right" className="size-5 text-muted" />
-            </button>
-            <Sheet label="On this card" sheet={withSheet}>
-              <div className="overflow-y-auto px-3 pb-4 pt-3">
-                <p className="mb-2 text-muted">
-                  They&apos;re asked first. Once they say yes, their name is on it and their friends see it too.
-                </p>
-                <FriendChecks friends={friends} picked={together} onChange={(next) => setTogether(next.slice(0, 10))} />
-                <button type="button" className="btn btn-main mt-3" onClick={() => withSheet.current?.close()}>
-                  Done
-                </button>
+        <div
+          aria-hidden="true"
+          className={`flex h-[27px] items-end justify-end overflow-hidden px-2.5 lg:h-[30px] ${tabName ? "" : "invisible"}`}
+        >
+          <div
+            className={`max-w-[60%] transition-transform duration-200 ease-out ${tabName ? "" : "translate-y-3.5"}`}
+          >
+            <Tab>{tabName || "Catalog"}</Tab>
+          </div>
+        </div>
+
+        {kind === "photos" ? (
+          <div className="border-t-2 border-tab">
+            {preview ? (
+              <div className="relative bg-wash">
+                {preview.video ? (
+                  <DraftVideo key={preview.id} blob={preview.video.blob} poster={preview.preview} />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={preview.preview}
+                    alt="The photo you're adding"
+                    className="aspect-square max-h-[46dvh] w-full object-contain md:max-h-[60dvh]"
+                  />
+                )}
+                <div className="absolute left-0 top-0 flex">
+                  <button type="button" onClick={() => setStudio(preview)} className="flex min-h-11 items-center gap-1.5 bg-tab px-3 font-medium text-on-tab hover:bg-tab-deep">
+                    <Icon name="effects" className="size-5" />
+                    Edit
+                  </button>
+                  <button type="button" onClick={() => removePhoto(preview)} className="min-h-11 bg-paper px-3 hover:bg-wash">
+                    Remove
+                  </button>
+                </div>
               </div>
-            </Sheet>
+            ) : (
+              <div className="flex aspect-square max-h-[50dvh] w-full flex-col items-center justify-center gap-3 bg-wash">
+                {status === "reading" ? (
+                  <Reading shrinking={shrinking} />
+                ) : (
+                  <>
+                    <button type="button" onClick={() => setStudio("new")} className="btn btn-main min-h-12 min-w-56">
+                      <Icon name="camera" className="size-[22px]" />
+                      Open the camera
+                    </button>
+                    <button type="button" onClick={() => picker.current?.click()} className="btn btn-quiet min-h-12 min-w-56">
+                      <Icon name="photo" className="size-[22px]" />
+                      Choose from your phone
+                    </button>
+                    <p className="mt-1 text-muted">Up to 10 photos and videos</p>
+                  </>
+                )}
+              </div>
+            )}
+            {photos.length ? (
+              <ul className="mt-0.5 grid grid-cols-5 gap-0.5">
+                {photos.map((photo, index) => (
+                  <li key={photo.id}>
+                    <button
+                      type="button"
+                      aria-label={`Show ${photo.video ? "video" : "photo"} ${index + 1}`}
+                      aria-pressed={photo.id === preview?.id}
+                      onClick={() => setShown(photo.id)}
+                      className="relative block aspect-square w-full"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={photo.preview} alt="" className="size-full object-cover" />
+                      <span className="absolute right-0 top-0 grid size-6 place-items-center bg-tab text-[13px] font-medium text-on-tab">
+                        {index + 1}
+                      </span>
+                      {photo.video ? (
+                        <span className="absolute bottom-0 left-0 grid size-6 place-items-center bg-paper">
+                          <Icon name="play" className="size-3.5" />
+                        </span>
+                      ) : null}
+                    </button>
+                  </li>
+                ))}
+                {photos.length < MAX_PHOTOS ? (
+                  <li>
+                    <button
+                      type="button"
+                      aria-label="Take another"
+                      disabled={status !== "idle"}
+                      onClick={() => setStudio("new")}
+                      className="grid aspect-square w-full place-items-center bg-track hover:bg-line"
+                    >
+                      <Icon name="camera" />
+                    </button>
+                  </li>
+                ) : null}
+                {photos.length < MAX_PHOTOS ? (
+                  <li>
+                    <button
+                      type="button"
+                      aria-label="Add more"
+                      disabled={status !== "idle"}
+                      onClick={() => picker.current?.click()}
+                      className="grid aspect-square w-full place-items-center bg-track hover:bg-line"
+                    >
+                      {status === "reading" ? <Reading shrinking={shrinking} /> : <Icon name="add" />}
+                    </button>
+                  </li>
+                ) : null}
+              </ul>
+            ) : null}
+            <input
+              ref={picker}
+              type="file"
+              accept="image/*,video/*"
+              multiple
+              hidden
+              aria-label="Choose photos or videos"
+              onChange={(event) => {
+                const files = [...(event.target.files ?? [])];
+                event.target.value = "";
+                void addPhotos(files);
+              }}
+            />
           </div>
         ) : null}
-        {error ? (
-          <p role="alert" className="mt-4 text-alert max-md:hidden">
-            {error}
-          </p>
+
+        <div className={`border-b border-line px-3 ${kind === "photos" ? "" : "border-t-2 border-t-tab"} ${kind === "words" && paper ? `${PAPERS[paper].style} grid min-h-64 place-items-center` : ""}`}>
+          <textarea
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            aria-label={kinds.find((item) => item.id === kind)!.hint}
+            placeholder={kinds.find((item) => item.id === kind)!.hint}
+            rows={kind === "words" ? 6 : kind === "hands" ? 2 : 1}
+            maxLength={2200}
+            className={`bare block field-sizing-content resize-none py-3 ${
+              kind === "photos"
+                ? "min-h-[46px]"
+                : kind === "words"
+                  ? `${paper ? "text-center placeholder:text-current/70" : "min-h-48"} ${lettered(lettering, text.length > 280)}`
+                  : "text-xl font-light leading-tight"
+            }`}
+          />
+        </div>
+
+        {kind === "words" ? <PaperPicker paper={paper} lettering={lettering} setPaper={setPaper} setLettering={setLettering} /> : null}
+
+        {kind === "hands" ? (
+          <div className="px-3">
+            {options.map((option, index) => (
+              <input
+                key={index}
+                value={option}
+                aria-label={`Choice ${index + 1}`}
+                placeholder={
+                  ["First choice", "Second choice", "Third choice (optional)", "Fourth choice (optional)"][index]
+                }
+                maxLength={80}
+                onChange={(event) =>
+                  setOptions(options.map((old, i) => (i === index ? event.target.value : old)))
+                }
+                className="bare h-[46px] border-b border-line"
+              />
+            ))}
+            {options.length < 4 ? (
+              <button type="button" className="min-h-11 text-muted hover:text-ink" onClick={() => setOptions([...options, ""])}>
+                Add a choice
+              </button>
+            ) : null}
+            <label className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-line">
+              <input
+                type="checkbox"
+                checked={prediction}
+                onChange={(event) => setPrediction(event.target.checked)}
+                className="size-5 shrink-0 accent-ink"
+              />
+              It&apos;s a prediction. I&apos;ll settle it later.
+            </label>
+          </div>
         ) : null}
-      </div>
-    </form>
+
+        <div className="px-3 pt-3 md:hidden">
+          <button type="submit" disabled={!ready || status !== "idle"} className="btn btn-main min-h-12 w-full disabled:bg-track disabled:text-muted disabled:opacity-100">
+            {status === "sharing" ? "Sharing…" : "Share"}
+          </button>
+          {error ? (
+            <p role="alert" className="mt-2 text-alert">
+              {error}
+            </p>
+          ) : null}
+        </div>
+
+        <div role="group" aria-label="Catalog" className="flex h-14 items-center gap-1.5 overflow-x-auto px-3 [scrollbar-width:none]">
+          <span className="mr-0.5 shrink-0 text-muted">Catalog</span>
+          {catalogs.map((catalog) => (
+            <button
+              key={catalog.id}
+              type="button"
+              aria-pressed={catalogId === catalog.id}
+              onClick={() => setCatalogId(catalogId === catalog.id ? "" : catalog.id)}
+              className={`${chip} ${chipTone(catalogId === catalog.id)}`}
+            >
+              {catalog.title}
+              {isSealed(catalog) ? " (sealed)" : catalog.user_id !== userId ? " (shared)" : ""}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-pressed={catalogId === NEW}
+            onClick={() => setCatalogId(catalogId === NEW ? "" : NEW)}
+            className={`${chip} ${chipTone(catalogId === NEW)}`}
+          >
+            New catalog
+          </button>
+        </div>
+        {catalogId === NEW ? (
+          <div className="border-b border-line px-3">
+            <input
+              value={newTitle}
+              onChange={(event) => setNewTitle(event.target.value)}
+              maxLength={80}
+              aria-label="Name of the new catalog"
+              placeholder="Name of the new catalog"
+              className="bare h-[46px]"
+            />
+          </div>
+        ) : null}
+
+        <div className="px-3 pb-6 pt-3">
+          <AudiencePicker key={round} friends={friends} onChange={setAudience} />
+          {canInclude && friends.length ? (
+            <div className="mt-4">
+              <p className="mb-1 text-muted">Who&apos;s on it with you</p>
+              <button
+                type="button"
+                onClick={() => withSheet.current?.showModal()}
+                className="flex min-h-12 w-full items-center gap-2.5 border-y border-line text-left hover:bg-wash"
+              >
+                {beside.length ? (
+                  <>
+                    <span className="flex -space-x-2">
+                      {beside.slice(0, 5).map((friend) => (
+                        <span key={friend.id} className="rounded-full ring-2 ring-paper">
+                          <Avatar person={friend} />
+                        </span>
+                      ))}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{beside.map(displayName).join(", ")}</span>
+                  </>
+                ) : (
+                  <>
+                    <Icon name="regulars" />
+                    <span className="flex-1">Put friends on this card</span>
+                  </>
+                )}
+                <Icon name="right" className="size-5 text-muted" />
+              </button>
+              <Sheet label="On this card" sheet={withSheet}>
+                <div className="overflow-y-auto px-3 pb-4 pt-3">
+                  <p className="mb-2 text-muted">
+                    They&apos;re asked first. Once they say yes, their name is on it and their friends see it too.
+                  </p>
+                  <FriendChecks friends={friends} picked={together} onChange={(next) => setTogether(next.slice(0, 10))} />
+                  <button type="button" className="btn btn-main mt-3" onClick={() => withSheet.current?.close()}>
+                    Done
+                  </button>
+                </div>
+              </Sheet>
+            </div>
+          ) : null}
+          {error ? (
+            <p role="alert" className="mt-4 text-alert max-md:hidden">
+              {error}
+            </p>
+          ) : null}
+        </div>
+      </form>
+      {studio ? (
+        <Studio
+          videos
+          start={studio === "new" ? undefined : (studio.made ?? studio)}
+          onDone={keepMade}
+          onFiles={(files) => {
+            setStudio(null);
+            void addPhotos(files);
+          }}
+          onClose={closeStudio}
+        />
+      ) : null}
+    </>
   );
 }
 

@@ -77,6 +77,9 @@ export async function deleteNote(id: string): Promise<void> {
   refreshAll();
 }
 
+const papers = ["tab", "ink", "sky", "rose", "sand"];
+const letterings = ["hand", "type", "book"];
+
 export async function editPost(_: FormState, form: FormData): Promise<FormState> {
   const { supabase, userId } = await requireMember();
   const id = String(form.get("postId"));
@@ -104,7 +107,14 @@ export async function editPost(_: FormState, form: FormData): Promise<FormState>
 
   const { error } = await supabase
     .from("posts")
-    .update({ caption: caption || null, catalog_id: String(form.get("catalogId") ?? "") || null })
+    .update({
+      caption: caption || null,
+      catalog_id: String(form.get("catalogId") ?? "") || null,
+      ...(form.get("words") && {
+        paper: papers.includes(String(form.get("paper"))) ? form.get("paper") : null,
+        lettering: letterings.includes(String(form.get("lettering"))) ? form.get("lettering") : null,
+      }),
+    })
     .eq("id", id)
     .eq("user_id", userId);
   if (error) return { error: "Your changes didn't save. Try again." };

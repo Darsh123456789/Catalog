@@ -1,12 +1,12 @@
 import type { ReadyPhoto } from "@/lib/photos";
 
 export const MAX_VIDEO_SECONDS = 60;
-const SHORT_SIDE = 720;
-const MAX_BYTES = 50 * 1024 * 1024;
+export const SHORT_SIDE = 720;
+export const MAX_BYTES = 50 * 1024 * 1024;
 const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
 
 /** Something worth telling the person, in words they can use. */
-class Problem extends Error {}
+export class Problem extends Error {}
 
 export const isVideoFile = (file: File) => file.type.startsWith("video/") || /\.(mp4|mov|m4v|webm)$/i.test(file.name);
 

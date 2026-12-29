@@ -13,7 +13,7 @@ import { ReportForm } from "@/app/components/Report";
 import { Sheet } from "@/app/components/Sheet";
 import { SlipComposer, type Draft } from "@/app/components/SlipComposer";
 import { SlipRow } from "@/app/components/SlipRow";
-import { boothName, getSlips, SLIP_PAGE, type Booth, type SharedCard, type Slip } from "@/lib/booth";
+import { boothName, getSlips, SLIP_PAGE, type Booth, type SharedCard, type Slip, type Table } from "@/lib/booth";
 import { buzz } from "@/lib/haptics";
 import { announce, listen } from "@/lib/live";
 import { displayName } from "@/lib/people";
@@ -59,12 +59,14 @@ export function Conversation({
   me,
   friends,
   card,
+  table,
 }: {
   booth: Booth;
   first: Slip[];
   me: Profile;
   friends: Profile[];
   card: SharedCard | null;
+  table: Table;
 }) {
   const supabase = useMemo(() => createClient(), []);
   const frame = useVisibleHeight();
@@ -320,6 +322,7 @@ export function Conversation({
   return (
     <div
       ref={frame}
+      data-accent={table.color ?? undefined}
       className="booth-frame fixed inset-x-0 top-[var(--above,0px)] z-30 flex h-[var(--visible,100dvh)] flex-col bg-paper md:static md:-mb-16 md:h-dvh"
     >
       <header className="flex h-[58px] shrink-0 items-center gap-2 border-b border-line pr-1.5 md:h-[66px] md:pl-3">
@@ -357,11 +360,11 @@ export function Conversation({
             ))}
           </>
         ) : null}
-        <BoothMenu booth={booth} friends={friends} nameOf={nameOf} onJump={(slip) => void jump(slip)} />
+        <BoothMenu booth={booth} friends={friends} nameOf={nameOf} onJump={(slip) => void jump(slip)} table={table} />
       </header>
 
       {/* Reversed, so the newest slip stays in view without any scrolling code. */}
-      <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain" role="log" aria-label="Slips">
+      <div className={`flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain ${table.backdrop ? `table-${table.backdrop}` : ""}`} role="log" aria-label="Slips">
         <div>
           {more ? (
             <button type="button" onClick={() => void earlier()} className="mx-auto my-3 block min-h-11 px-4 text-muted hover:underline">

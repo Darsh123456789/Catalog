@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { isColor } from "@/lib/look";
 import { requireMember } from "@/lib/member";
 import type { FormState } from "@/types/database";
 
@@ -50,6 +51,25 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
     .update({ full_name: name, username, bio: bio || null, now_line: now || null, link: link || null })
     .eq("id", userId);
   if (error?.code === "23505") return { error: "That username is taken." };
+  if (error) return { error: "Your changes didn't save. Try again." };
+  revalidatePath("/", "layout");
+  return { saved: true };
+}
+
+export async function saveProfileLook(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, userId } = await requireMember();
+  const color = form.get("color");
+  const shape = form.get("shape");
+  const shown = form.getAll("shown");
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      color: isColor(color) ? color : null,
+      photo_shape: shape === "square" || shape === "tab" ? shape : null,
+      grid: form.get("grid") === "2" ? 2 : 3,
+      hidden: ["cards", "friends", "streak", "score"].filter((fact) => !shown.includes(fact)),
+    })
+    .eq("id", userId);
   if (error) return { error: "Your changes didn't save. Try again." };
   revalidatePath("/", "layout");
   return { saved: true };

@@ -1,10 +1,14 @@
 import Link from "next/link";
+import { Avatar } from "@/app/components/Avatar";
 import { Icon } from "@/app/components/Icon";
+import { displayName } from "@/lib/people";
+import { PAPERS } from "@/lib/stickies";
 import type { FeedPost } from "@/types/database";
 
-export function PostGrid({ posts }: { posts: FeedPost[] }) {
+/** `faces` says whose each one is, for grids with more than one person's cards. */
+export function PostGrid({ posts, across = 3, faces = false }: { posts: FeedPost[]; across?: 2 | 3; faces?: boolean }) {
   return (
-    <ul className="grid grid-cols-3 gap-0.5">
+    <ul className={`grid gap-0.5 ${across === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
       {posts.map((post) => {
         const photo = post.photos[0];
         return (
@@ -24,8 +28,8 @@ export function PostGrid({ posts }: { posts: FeedPost[] }) {
                   className="size-full object-cover"
                 />
               ) : (
-                <span className="line-clamp-6 break-words p-2.5 text-base font-light leading-snug tracking-[-0.01em] md:text-xl">
-                  {post.caption}
+                <span className={`block h-full ${post.paper ? PAPERS[post.paper].style : ""}`}>
+                  <span className={`line-clamp-6 break-words p-2.5 text-base leading-snug tracking-[-0.01em] md:text-xl ${post.lettering ?? "font-light"}`}>{post.caption}</span>
                 </span>
               )}
               {post.pinned ? (
@@ -34,8 +38,14 @@ export function PostGrid({ posts }: { posts: FeedPost[] }) {
                   <span className="sr-only">Pinned</span>
                 </span>
               ) : null}
+              {faces ? (
+                <span className="absolute bottom-1 left-1 rounded-full ring-2 ring-paper">
+                  <Avatar person={post.author} />
+                  <span className="sr-only">{displayName(post.author)}</span>
+                </span>
+              ) : null}
               {photo?.video ? (
-                <span className="absolute bottom-0 left-0 grid size-6 place-items-center bg-paper">
+                <span className={`absolute bottom-0 grid size-6 place-items-center bg-paper ${faces ? "right-0" : "left-0"}`}>
                   <Icon name="play" className="size-3.5" />
                   <span className="sr-only">Video</span>
                 </span>

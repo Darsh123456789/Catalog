@@ -1,3 +1,4 @@
+import type { Color } from "@/lib/look";
 import type { ReactionKind } from "@/lib/reactions";
 
 export type Profile = {
@@ -9,7 +10,16 @@ export type Profile = {
 };
 
 /** With the parts only a profile page shows. */
-export type FullProfile = Profile & { cover_url: string | null; link: string | null; now_line: string | null };
+export type FullProfile = Profile & {
+  cover_url: string | null;
+  link: string | null;
+  now_line: string | null;
+  color: Color | null;
+  photo_shape: "square" | "tab" | null;
+  /** How many cards go across. */
+  grid: 2 | 3;
+  hidden: string[];
+};
 
 export type Catalog = {
   id: string;
@@ -19,6 +29,7 @@ export type Catalog = {
   is_private: boolean;
   opens_at: string | null;
   kind: "catalog" | "pass" | "friendship";
+  color: Color | null;
 };
 
 export type Pass = {
@@ -91,7 +102,10 @@ export type FeedPost = {
   isMine: boolean;
   caption: string | null;
   createdAt: string;
-  catalog: { id: string; title: string } | null;
+  catalog: { id: string; title: string; color: Color | null } | null;
+  /** How a words card looks. */
+  paper: Paper | null;
+  lettering: Lettering | null;
   photos: Photo[];
   poll: Poll | null;
   reactions: Reaction[];
@@ -206,3 +220,6 @@ export type Issue = {
   busiest: number | null;
   top: string[];
 };
+
+/** Handwriting on cards. Without one, it's the app's own lettering. */
+export type Lettering = "hand" | "type" | "book";
