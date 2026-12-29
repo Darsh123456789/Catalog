@@ -14,12 +14,12 @@ import { Sheet } from "@/app/components/Sheet";
 import { Tab } from "@/app/components/Tab";
 import { CATALOG_COLUMNS, isSealed } from "@/lib/catalog";
 import { errorText, MAX_PHOTOS, preparePhoto, publishPost, type ReadyPhoto } from "@/lib/photos";
-import { lettered } from "@/lib/paper";
+import { lettered, PLAIN } from "@/lib/paper";
 import { displayName } from "@/lib/people";
 import { PAPERS } from "@/lib/stickies";
 import type { Made } from "@/lib/studio/edit";
 import { isVideoFile, prepareVideo } from "@/lib/video";
-import type { Audience, Catalog, Lettering, Paper, Profile } from "@/types/database";
+import type { Audience, Catalog, Profile } from "@/types/database";
 import { createClient } from "@/utils/supabase/client";
 
 const NEW = "new";
@@ -62,8 +62,8 @@ export function Composer({
   const [error, setError] = useState<string | null>(null);
   const [prediction, setPrediction] = useState(false);
   const [round, setRound] = useState(0);
-  const [paper, setPaper] = useState<Paper | null>(null);
-  const [lettering, setLettering] = useState<Lettering | null>(null);
+  const [words, setWords] = useState(PLAIN);
+  const { paper } = words;
 
   const choices = options.map((option) => option.trim()).filter(Boolean);
   const ready =
@@ -162,7 +162,9 @@ export function Composer({
         together: canInclude ? together : [],
       });
       // Only looks. The card is already up, so it isn't worth an error if this fails.
-      if (kind === "words" && (paper || lettering)) await supabase.from("posts").update({ paper, lettering }).eq("id", id);
+      if (kind === "words" && Object.values(words).some(Boolean)) {
+        await supabase.from("posts").update({ paper, lettering: words.lettering, text_size: words.size, text_align: words.align }).eq("id", id);
+      }
       // Next.js keeps this page's state for later visits, so clear it by hand.
       photos.forEach((photo) => URL.revokeObjectURL(photo.preview));
       setKind("photos");
@@ -170,8 +172,7 @@ export function Composer({
       setPhotos([]);
       setOptions(["", "", ""]);
       setPrediction(false);
-      setPaper(null);
-      setLettering(null);
+      setWords(PLAIN);
       setAudience("everyone");
       setTogether([]);
       setCatalogId(startIn);
@@ -353,13 +354,13 @@ export function Composer({
               kind === "photos"
                 ? "min-h-[46px]"
                 : kind === "words"
-                  ? `${paper ? "text-center placeholder:text-current/70" : "min-h-48"} ${lettered(lettering, text.length > 280)}`
+                  ? `${paper ? "placeholder:text-current/70" : "min-h-48"} ${paper && !words.align ? "text-center" : ""} ${lettered(words, text.length > 280)}`
                   : "text-xl font-light leading-tight"
             }`}
           />
         </div>
 
-        {kind === "words" ? <PaperPicker paper={paper} lettering={lettering} setPaper={setPaper} setLettering={setLettering} /> : null}
+        {kind === "words" ? <PaperPicker words={words} change={setWords} /> : null}
 
         {kind === "hands" ? (
           <div className="px-3">

@@ -6,6 +6,7 @@ import { FriendButton } from "@/app/components/FriendButton";
 import { Icon } from "@/app/components/Icon";
 import { MyPasses } from "@/app/components/MyPasses";
 import { Pills } from "@/app/components/Pills";
+import { PeopleCount } from "@/app/components/PeopleCount";
 import { PersonMenu } from "@/app/components/PersonMenu";
 import { PostGrid } from "@/app/components/PostGrid";
 import { FriendshipPages, Together } from "@/app/components/Together";
@@ -23,6 +24,15 @@ async function sitDown(personId: string) {
   await sitWith(personId);
 }
 
+function Fact({ value, label }: { value: string | number; label: string }) {
+  return (
+    <div className="flex flex-col-reverse">
+      <span className="text-[12.5px] text-muted">{label}</span>
+      <span className="text-[22px] font-light leading-tight tabular-nums">{value}</span>
+    </div>
+  );
+}
+
 /** What `open_profile` gathers in one trip. */
 type Opened = {
   person: FullProfile;
@@ -30,7 +40,7 @@ type Opened = {
   blocked: boolean;
   quieted: boolean;
   streak: Streak | null;
-  stats: { cards: number | null; friends: number | null; mutual: number; since: string | null } | null;
+  stats: { cards: number | null; friends: number | null; followers?: number | null; mutual: number; since: string | null } | null;
   score: { correct: number; total: number } | null;
   pages: number | null;
   rows: PostRow[];
@@ -82,8 +92,6 @@ export async function ProfileView({ username, show }: { username?: string; show?
   const root = isMe ? "/me" : `/u/${encodeURIComponent(person.username)}`;
   const sees = isMe || friendship === "friends" || friendship === "received";
   const facts = [
-    stats?.cards != null && sees ? [stats.cards, stats.cards === 1 ? "card" : "cards"] : null,
-    stats?.friends != null ? [stats.friends, stats.friends === 1 ? "regular" : "regulars"] : null,
     stats && !isMe && stats.mutual ? [stats.mutual, "in common"] : null,
     streak?.days ? [streak.days, "day streak"] : null,
     score?.total ? [`${score.correct}/${score.total}`, "predictions right"] : null,
@@ -105,7 +113,7 @@ export async function ProfileView({ username, show }: { username?: string; show?
             </span>
             <div className="flex min-h-14 flex-wrap items-center justify-end gap-2 pt-3">
               {isMe ? (
-                <Link href="/settings" className="btn btn-quiet">
+                <Link href="/settings#profile" className="btn btn-quiet">
                   <Icon name="settings" className="size-5" />
                   Edit
                 </Link>
@@ -133,7 +141,7 @@ export async function ProfileView({ username, show }: { username?: string; show?
           {person.bio ? (
             <p className="read mt-2 whitespace-pre-line break-words">{person.bio}</p>
           ) : isMe ? (
-            <Link href="/settings" className="mt-2 block text-muted hover:underline">
+            <Link href="/settings#profile" className="mt-2 block text-muted hover:underline">
               Add a line about yourself
             </Link>
           ) : null}
@@ -143,15 +151,23 @@ export async function ProfileView({ username, show }: { username?: string; show?
               <span className="truncate">{person.link.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "")}</span>
             </a>
           ) : null}
-          {facts.length ? (
-            <dl className="mt-4 flex flex-wrap gap-x-7 gap-y-2">
-              {facts.map(([value, label]) => (
-                <div key={label} className="flex flex-col-reverse">
-                  <dt className="text-[12.5px] text-muted">{label}</dt>
-                  <dd className="text-[22px] font-light leading-tight tabular-nums">{value}</dd>
+          {facts.length || stats?.friends != null || (stats?.cards != null && sees) ? (
+            <div className="mt-4 flex flex-wrap gap-x-7 gap-y-2">
+              {stats?.cards != null && sees ? <Fact value={stats.cards} label={stats.cards === 1 ? "card" : "cards"} /> : null}
+              {stats?.friends != null ? (
+                <div>
+                  <PeopleCount person={person.id} me={userId} name={name} kind="regulars" count={stats.friends} label={stats.friends === 1 ? "regular" : "regulars"} />
                 </div>
+              ) : null}
+              {stats?.followers != null ? (
+                <div>
+                  <PeopleCount person={person.id} me={userId} name={name} kind="followers" count={stats.followers} label={stats.followers === 1 ? "follower" : "followers"} />
+                </div>
+              ) : null}
+              {facts.map(([value, label]) => (
+                <Fact key={label} value={value} label={label} />
               ))}
-            </dl>
+            </div>
           ) : null}
           {friendship === "received" ? (
             <p className="mt-3 text-muted">{name} added you, so you see their cards. Add them back to share yours.</p>

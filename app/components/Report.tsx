@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { report, type ReportKind } from "@/app/actions/reports";
+import { Icon } from "@/app/components/Icon";
 import { Sheet } from "@/app/components/Sheet";
 import { REASONS } from "@/lib/reports";
 
@@ -85,20 +86,23 @@ export function ReportForm({ kind, id, onDone }: { kind: ReportKind; id: string;
   );
 }
 
-export function ReportButton({ kind, id }: { kind: ReportKind; id: string }) {
+/** `small` is a flag among a row of small icons. */
+export function ReportButton({ kind, id, small = false }: { kind: ReportKind; id: string; small?: boolean }) {
   const sheet = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   return (
     <>
       <button
         type="button"
-        className="min-h-7 hover:underline"
+        aria-label={small ? "Report" : undefined}
+        title={small ? "Report" : undefined}
+        className={small ? "grid size-8 place-items-center hover:text-alert" : "min-h-7 hover:underline"}
         onClick={() => {
           setOpen(true);
           sheet.current?.showModal();
         }}
       >
-        Report
+        {small ? <Icon name="flag" className="size-[15px]" /> : "Report"}
       </button>
       <Sheet label="Report" sheet={sheet} onClose={() => setOpen(false)}>
         {open ? <ReportForm kind={kind} id={id} onDone={() => sheet.current?.close()} /> : null}

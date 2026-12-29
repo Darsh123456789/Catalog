@@ -293,7 +293,7 @@ export function Shoot({
       <button type="button" aria-label="Close the camera" onClick={() => (clips.length && !leaving ? setLeaving(true) : onClose())} className="absolute left-0 top-0 z-20 mt-[env(safe-area-inset-top)] grid size-12 place-items-center bg-black/40 hover:bg-black/60">
         <Icon name="close" />
       </button>
-      {busy ? null : <Tools tools={tools} chosen={tool} onPick={(id) => setTool(id as Name)} />}
+      {busy ? null : <Tools tools={tools} chosen={tool} onPick={(id) => setTool(id as Name)} below={176} />}
 
       {mode === "video" && (recording || clips.length) ? (
         <div className="pointer-events-none absolute inset-x-14 top-[env(safe-area-inset-top)] flex h-12 flex-col items-center justify-center gap-1.5">

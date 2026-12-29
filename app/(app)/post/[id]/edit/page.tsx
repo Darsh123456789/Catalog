@@ -28,7 +28,7 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
   const [{ data: post }, { mine, joined }, friends, { data: rule }, { data: people }, { data: media }, { data: polls }] = await Promise.all([
     supabase
       .from("posts")
-      .select("id, caption, catalog_id, only_me, paper, lettering")
+      .select("id, caption, catalog_id, only_me, paper, lettering, text_size, text_align")
       .eq("id", id)
       .eq("user_id", userId)
       .maybeSingle(),
@@ -57,7 +57,7 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
       inPass={inPass}
       friends={friends}
       audience={post.only_me ? "me" : (rule?.mode ?? "everyone")}
-      words={media?.length || polls?.length ? null : { paper: post.paper, lettering: post.lettering }}
+      words={media?.length || polls?.length ? null : { paper: post.paper, lettering: post.lettering, size: post.text_size, align: post.text_align }}
       people={(people ?? []).map((row) => row.user_id)}
     />
   );

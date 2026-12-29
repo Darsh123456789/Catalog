@@ -138,6 +138,15 @@
   .subtitle {
     @apply text-[19px] font-normal leading-tight tracking-[-0.015em];
   }
+  .fold > summary::-webkit-details-marker {
+    display: none;
+  }
+  .fold[open] > summary {
+    @apply bg-wash;
+  }
+  .fold[open] > div {
+    animation: fade-in 0.2s ease-out;
+  }
   /* The Rules, Privacy and Support pages. */
   .info {
     @apply flex flex-col gap-3 leading-relaxed;
@@ -264,6 +273,88 @@
     @apply font-medium underline decoration-tab-deep decoration-2 underline-offset-4 hover:decoration-ink;
   }
 
+  /* Notes in the space beside a card. The card never moves or shrinks for them. */
+  .notes-beside {
+    @apply absolute inset-y-0 left-full hidden flex-col bg-paper xl:flex;
+    /* Up to the edge of the window, leaving the corner button its place. */
+    width: min(var(--notes, 320px), calc(50vw - 340px));
+    min-width: 240px;
+  }
+  .notes-edge {
+    @apply absolute inset-y-0 -right-[7px] z-10 w-[13px] cursor-col-resize touch-none outline-none;
+  }
+  .notes-edge::after {
+    content: "";
+    @apply absolute inset-y-0 left-[5px] w-[3px] bg-tab-deep opacity-0 transition-opacity duration-150;
+  }
+  .notes-edge:hover::after,
+  .notes-edge:active::after,
+  .notes-edge:focus-visible::after {
+    opacity: 1;
+  }
+
+  /* Your catalogs, from the side of the screen. */
+  .side {
+    @apply m-0 ml-auto h-dvh max-h-none w-[min(340px,88vw)] max-w-none bg-paper p-0 text-ink;
+    transform: translateX(100%);
+    transition:
+      transform 0.32s var(--ease-drawer),
+      overlay 0.32s allow-discrete,
+      display 0.32s allow-discrete;
+  }
+  .side[open] {
+    transform: none;
+  }
+  .side::backdrop {
+    background: #1b2420;
+    opacity: 0;
+    transition:
+      opacity 0.32s ease-out,
+      overlay 0.32s allow-discrete,
+      display 0.32s allow-discrete;
+  }
+  .side[open]::backdrop {
+    opacity: 0.32;
+  }
+  @starting-style {
+    .side[open] {
+      transform: translateX(100%);
+    }
+    .side[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* A list of people, in the middle of the screen. Ten fit without scrolling. */
+  .popup {
+    @apply m-auto w-[min(27rem,calc(100vw-1.5rem))] max-w-none bg-transparent p-0 text-ink;
+    max-height: calc(100dvh - 2rem);
+  }
+  .people-ten {
+    --row: clamp(36px, 5.4dvh, 46px);
+    height: calc(var(--row) * 10);
+    @apply overflow-y-auto overscroll-contain;
+  }
+  .people-ten > li {
+    @apply flex h-(--row) items-center;
+  }
+  .small-buttons .btn {
+    @apply min-h-8 px-2.5 text-[13.5px];
+  }
+  .popup[open] {
+    animation: pop-in 0.2s var(--ease-drawer);
+  }
+  .popup::backdrop {
+    background: #1b2420;
+    opacity: 0.45;
+    animation: dim-in 0.2s ease-out;
+  }
+  @keyframes dim-in {
+    from {
+      opacity: 0;
+    }
+  }
+
   /* Sheets rise from the bottom of the screen and drop away again. */
   .sheet {
     @apply m-0 mx-auto mt-auto w-full max-w-none bg-transparent p-0 md:max-w-lg;
@@ -310,18 +401,20 @@
   .viewer-in {
     animation: fade-in 0.18s ease-out;
   }
-  /* The camera. Its tools drop out of the corner, and one at a time sits under the picture. */
-  .tools {
-    transform-origin: top right;
-    animation: tools-in 0.2s var(--ease-drawer);
+  /* The camera. Its tools fan out from one button, and one at a time sits under the picture. */
+  .arc-item {
+    margin: -29px;
+    transform: translate(var(--x), var(--y));
+    animation: arc-out 0.3s var(--ease-drawer) backwards;
   }
-  @keyframes tools-in {
+  @keyframes arc-out {
     from {
-      clip-path: inset(0 0 100% 0);
+      opacity: 0;
+      transform: translate(0, 0) scale(0.4);
     }
-    to {
-      clip-path: inset(0);
-    }
+  }
+  .arc-dim {
+    animation: dim-in 0.2s ease-out;
   }
   .strip-in {
     animation: strip-in 0.24s var(--ease-drawer);

@@ -110,9 +110,13 @@ export async function editPost(_: FormState, form: FormData): Promise<FormState>
     .update({
       caption: caption || null,
       catalog_id: String(form.get("catalogId") ?? "") || null,
+      // Nobody else sees it until the choice of who can has gone through.
+      ...(audience && { only_me: true }),
       ...(form.get("words") && {
         paper: papers.includes(String(form.get("paper"))) ? form.get("paper") : null,
         lettering: letterings.includes(String(form.get("lettering"))) ? form.get("lettering") : null,
+        text_size: ["small", "big"].includes(String(form.get("size"))) ? form.get("size") : null,
+        text_align: ["left", "center"].includes(String(form.get("align"))) ? form.get("align") : null,
       }),
     })
     .eq("id", id)
@@ -124,7 +128,7 @@ export async function editPost(_: FormState, form: FormData): Promise<FormState>
       p_audience: audience,
       p_people: people,
     });
-    if (failed) return { error: "Who can see it didn't change. Try again." };
+    if (failed) return { error: "That didn't finish, so only you can see it for now. Try again." };
   }
   refreshAll();
   redirect(`/post/${id}`);

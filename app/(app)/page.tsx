@@ -22,8 +22,8 @@ export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
       <h1 className="sr-only">Drawer</h1>
-      <div className="xl:mx-auto xl:grid xl:max-w-[1040px] xl:grid-cols-[minmax(0,672px)_280px] xl:justify-between xl:gap-14">
-        <div className="min-w-0 md:pt-1">
+      <div className="relative xl:static xl:mx-auto xl:max-w-[1040px]">
+        <div className="min-w-0 md:pt-1 xl:w-[672px]">
           <Suspense fallback={<div className="h-[128px]" />}>
             <Pinned />
           </Suspense>
@@ -35,7 +35,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
             <Feed searchParams={searchParams} />
           </Suspense>
         </div>
-        <Suspense fallback={<div />}>
+        <Suspense>
           <Rail />
         </Suspense>
       </div>
@@ -111,7 +111,7 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
             <PostGrid posts={posts} faces />
           </div>
         ) : (
-          <PostList posts={posts} />
+          <PostList posts={posts} beside />
         )
       ) : (
         <div className="mx-auto max-w-2xl px-3 py-8">

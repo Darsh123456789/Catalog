@@ -6,7 +6,8 @@ import { editPost } from "@/app/actions/posts";
 import { AudiencePicker } from "@/app/components/AudiencePicker";
 import { PaperPicker } from "@/app/components/PaperPicker";
 import { keepValues } from "@/lib/forms";
-import type { Audience, Lettering, Paper, Profile } from "@/types/database";
+import { PLAIN } from "@/lib/paper";
+import type { Audience, Profile, Words } from "@/types/database";
 
 export function EditPostForm({
   id,
@@ -30,11 +31,10 @@ export function EditPostForm({
   audience: Audience;
   people: string[];
   /** Set on cards that are only words. */
-  words: { paper: Paper | null; lettering: Lettering | null } | null;
+  words: Words | null;
 }) {
   const [state, action, pending] = useActionState(editPost, {});
-  const [paper, setPaper] = useState(words?.paper ?? null);
-  const [lettering, setLettering] = useState(words?.lettering ?? null);
+  const [look, setLook] = useState(words ?? PLAIN);
   return (
     <form action={action} onSubmit={keepValues(action)} className="flex flex-col gap-5 px-3 md:px-0">
       <input type="hidden" name="postId" value={id} />
@@ -45,9 +45,11 @@ export function EditPostForm({
       {words ? (
         <div className="-mx-3 -mt-3">
           <input type="hidden" name="words" value="1" />
-          <input type="hidden" name="paper" value={paper ?? ""} />
-          <input type="hidden" name="lettering" value={lettering ?? ""} />
-          <PaperPicker paper={paper} lettering={lettering} setPaper={setPaper} setLettering={setLettering} />
+          <input type="hidden" name="paper" value={look.paper ?? ""} />
+          <input type="hidden" name="lettering" value={look.lettering ?? ""} />
+          <input type="hidden" name="size" value={look.size ?? ""} />
+          <input type="hidden" name="align" value={look.align ?? ""} />
+          <PaperPicker words={look} change={setLook} />
         </div>
       ) : null}
       {fixed ? (

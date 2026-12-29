@@ -8,7 +8,21 @@ export type ReadyPhoto = {
   height: number;
   /** Set on videos. `blob` is then the still that shows before it plays. */
   video?: { blob: Blob; seconds: number };
+  /** Goes up exactly as it is, so it keeps moving. */
+  gif?: true;
 };
+
+const GIF_LIMIT = 5 * 1024 * 1024;
+export async function prepareGif(file: Blob): Promise<ReadyPhoto> {
+  const start = await file.slice(0, 4).text();
+  if (start !== "GIF8") throw new Error("That isn't a GIF. Try another file.");
+  if (file.size > GIF_LIMIT) throw new Error("That GIF is over 5 MB. Try a smaller one.");
+  const still = await createImageBitmap(file).catch(() => null);
+  if (!still) throw new Error("This browser can't open that GIF.");
+  const { width, height } = still;
+  still.close();
+  return { blob: file, width, height, gif: true };
+}
 
 /** Shrinks a photo and re-encodes it, which also removes its location data. */
 export async function preparePhoto(file: Blob, maxSide = 1800): Promise<ReadyPhoto> {
@@ -119,8 +133,8 @@ export async function uploadPhotos<T>(
   photos: ReadyPhoto[],
   save: (saved: SavedPhoto[]) => Promise<T>,
 ): Promise<T> {
-  const saved = photos.map(({ width, height, video }): SavedPhoto => {
-    const still = `${userId}/${crypto.randomUUID()}.jpg`;
+  const saved = photos.map(({ width, height, video, gif }): SavedPhoto => {
+    const still = `${userId}/${crypto.randomUUID()}.${gif ? "gif" : "jpg"}`;
     if (!video) return { path: still, width, height };
     const end = video.blob.type === "video/webm" ? "webm" : "mp4";
     return { path: `${userId}/${crypto.randomUUID()}.${end}`, width, height, poster: still, seconds: video.seconds };
@@ -128,7 +142,8 @@ export async function uploadPhotos<T>(
   try {
     const results = await Promise.all(
       saved.flatMap(({ path, poster }, i) => {
-        const { blob, video } = photos[i];
+        const { blob, video, gif } = photos[i];
+        if (gif) return [supabase.storage.from("post-media").upload(path, blob, { contentType: "image/gif", cacheControl: "31536000" })];
         const still = uploadPhoto(supabase, poster ?? path, blob);
         if (!video) return [still];
         return [still, supabase.storage.from("videos").upload(path, video.blob, { contentType: video.blob.type, cacheControl: "31536000" })];

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/app/components/Avatar";
 import { Icon } from "@/app/components/Icon";
 import { CardQuestion } from "@/app/components/CardQuestion";
-import { LatestNotes, NotesButton, NotesPanel } from "@/app/components/Notes";
+import { LatestNotes, NotesBeside, NotesButton, NotesPanel } from "@/app/components/Notes";
 import { Photos } from "@/app/components/Photos";
 import { Hands, React } from "@/app/components/PostActions";
 import { PostMenu } from "@/app/components/PostMenu";
@@ -16,7 +16,7 @@ import type { FeedPost, Profile } from "@/types/database";
 function Head({ post }: { post: FeedPost }) {
   const name = displayName(post.author);
   return (
-    <div className="flex h-[50px] items-end justify-between gap-3 pr-2.5 lg:h-[54px]">
+    <div className="flex h-[50px] items-end justify-between gap-2 pr-1 lg:h-[54px]">
       <div className="flex h-12 min-w-0 items-center gap-[9px] pl-3 lg:h-[52px]">
         <Link href={`/u/${post.author.username}`} className="flex min-w-0 items-center gap-[9px] hover:underline">
           <Avatar person={post.author} />
@@ -42,11 +42,16 @@ function Head({ post }: { post: FeedPost }) {
           ) : null}
         </Link>
       </div>
-      {post.catalog ? (
-        <Link href={`/catalog/${post.catalog.id}`} className="flex h-11 min-w-0 max-w-[50%] shrink-0 items-end">
-          <Tab>{post.catalog.title}</Tab>
-        </Link>
-      ) : null}
+      <div className="flex min-w-0 max-w-[55%] shrink-0 items-end">
+        {post.catalog ? (
+          <Link href={`/catalog/${post.catalog.id}`} className="flex h-11 min-w-0 items-end">
+            <Tab>{post.catalog.title}</Tab>
+          </Link>
+        ) : null}
+        <span className="self-center">
+          <PostMenu post={post} />
+        </span>
+      </div>
     </div>
   );
 }
@@ -66,18 +71,17 @@ function With({ people }: { people: Profile[] }) {
 }
 
 /** `whole` is for a card on its own page: every note is open, beside it on a laptop. */
-export function PostCard({ post, whole = false }: { post: FeedPost; whole?: boolean }) {
+export function PostCard({ post, whole = false, beside = false }: { post: FeedPost; whole?: boolean; beside?: boolean }) {
   const hands = post.poll?.options.reduce((sum, option) => sum + option.votes, 0) ?? 0;
   const photos = post.photos.length > 0;
   const long = (post.caption?.length ?? 0) > 280;
-  const paper = post.poll ? null : post.paper;
+  const paper = post.poll ? null : post.words.paper;
   // A card in a catalog takes on its color.
   const color = post.catalog?.color ?? undefined;
   const actions = (
     <div className="flex shrink-0 items-start">
       <React post={post} />
       <NotesButton post={post} />
-      <PostMenu post={post} />
     </div>
   );
   const body = photos ? (
@@ -104,8 +108,12 @@ export function PostCard({ post, whole = false }: { post: FeedPost; whole?: bool
       <div className={post.catalog ? "md:border-t-2 md:border-tab" : ""}>
         <p
           className={`whitespace-pre-line break-words ${
-            paper ? `${PAPERS[paper].style} ${long ? "p-5 md:p-7" : "grid min-h-56 place-items-center px-6 py-10 text-center md:min-h-72 md:px-10"}` : `px-3 ${post.catalog ? "pt-3 lg:pt-4" : "pt-1"}`
-          } ${post.poll ? "pb-1.5 text-[19px] leading-tight tracking-[-0.015em] lg:text-[22px] lg:font-light" : lettered(post.lettering, long)}`}
+            !paper
+              ? `px-3 ${post.catalog ? "pt-3 lg:pt-4" : "pt-1"}`
+              : `${PAPERS[paper].style} ${
+                  long ? "p-5 md:p-7" : `grid min-h-56 place-items-center px-6 py-10 md:min-h-72 md:px-10 ${post.words.align ? "" : "text-center"}`
+                }`
+          } ${post.poll ? "pb-1.5 text-[19px] leading-tight tracking-[-0.015em] lg:text-[22px] lg:font-light" : lettered(post.words, long)}`}
         >
           <span className="read block">{post.caption}</span>
         </p>
@@ -130,7 +138,7 @@ export function PostCard({ post, whole = false }: { post: FeedPost; whole?: bool
         <Head post={post} />
         <CardQuestion post={post} />
         {body}
-        <LatestNotes post={post} />
+        <LatestNotes post={post} beside={beside} />
       </article>
     );
   }
@@ -151,20 +159,19 @@ export function PostCard({ post, whole = false }: { post: FeedPost; whole?: bool
   );
 }
 
-/** One card after another, the same width on every screen, each in its own frame. */
-export function PostList({ posts }: { posts: FeedPost[] }) {
+/**
+ * One card after another, the same width on every screen, each in its own frame. With
+ * `beside`, a laptop shows each card's notes in the empty space to its right.
+ */
+export function PostList({ posts, beside = false }: { posts: FeedPost[]; beside?: boolean }) {
   return (
     <ol className="mx-auto max-w-2xl md:flex md:flex-col md:gap-6">
       {posts.map((post) => (
-        <li
-          key={post.id}
-          className={`min-w-0 border-b border-line pb-3 md:border md:pb-1.5 ${
-            post.fresh ? "card-in" : ""
-          }`}
-        >
-          <div>
-            <PostCard post={post} />
+        <li key={post.id} className={`relative min-w-0 ${beside ? "xl:min-h-52" : ""} ${post.fresh ? "card-in" : ""}`}>
+          <div className="border-b border-line pb-3 md:border md:pb-1.5">
+            <PostCard post={post} beside={beside} />
           </div>
+          {beside ? <NotesBeside post={post} /> : null}
         </li>
       ))}
     </ol>

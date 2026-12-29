@@ -104,8 +104,8 @@ export type FeedPost = {
   createdAt: string;
   catalog: { id: string; title: string; color: Color | null } | null;
   /** How a words card looks. */
-  paper: Paper | null;
-  lettering: Lettering | null;
+  /** Paper, lettering, size and side, on cards that are only words. */
+  words: Words;
   photos: Photo[];
   poll: Poll | null;
   reactions: Reaction[];
@@ -221,5 +221,11 @@ export type Issue = {
   top: string[];
 };
 
+export type Words = {
+  paper: Paper | null;
+  lettering: Lettering | null;
+  size: "small" | "big" | null;
+  align: "left" | "center" | null;
+};
 /** Handwriting on cards. Without one, it's the app's own lettering. */
 export type Lettering = "hand" | "type" | "book";

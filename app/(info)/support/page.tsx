@@ -18,7 +18,7 @@ export default function SupportPage() {
 
       <h2 className="subtitle">Notifications don&apos;t arrive</h2>
       <p>
-        Open Settings, then On your phone, and check that it says &ldquo;On for this device.&rdquo; If
+        Open Settings, then Notifications, and check that it says &ldquo;On for this device.&rdquo; If
         your phone blocked them, allow notifications for Catalogs in the phone&apos;s own settings.
       </p>
 
@@ -33,7 +33,7 @@ export default function SupportPage() {
 
       <h2 className="subtitle">You want to leave</h2>
       <p>
-        Go to Settings, then Account, then Delete my account. <Link href="/privacy#delete" className="underline">What gets deleted</Link>
+        Go to Settings, then Delete my account. <Link href="/privacy#delete" className="underline">What gets deleted</Link>
       </p>
       <Contact about="Something else? Write to" />
     </>

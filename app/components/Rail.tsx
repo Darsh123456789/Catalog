@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/app/components/Avatar";
 import { FriendButton } from "@/app/components/FriendButton";
 import { Icon } from "@/app/components/Icon";
+import { SidePanel } from "@/app/components/SidePanel";
 import { Tab } from "@/app/components/Tab";
 import { getMyCatalogs } from "@/lib/catalogs";
 import { startMember } from "@/lib/member";
@@ -9,7 +10,7 @@ import { displayName, getFriendships } from "@/lib/people";
 import { PROFILE_COLUMNS } from "@/lib/posts";
 import type { Profile } from "@/types/database";
 
-/** Beside the Drawer on a laptop: people waiting on you, and the way into your catalogs. */
+/** Behind the button in the corner of the Drawer: your catalogs, and people waiting on you. */
 export async function Rail() {
   const { supabase, userId, ready } = await startMember();
   const [friendships, { mine, joined, invited }] = await Promise.all([
@@ -22,26 +23,10 @@ export async function Rail() {
     ? await supabase.from("profiles").select(PROFILE_COLUMNS).in("id", waiting.map(([id]) => id))
     : { data: [] };
   const people = (data ?? []) as Profile[];
-  const catalogs = [...mine, ...joined].slice(0, 7);
+  const catalogs = [...mine, ...joined].slice(0, 12);
 
   return (
-    <aside aria-label="Your things" className="sticky top-0 hidden max-h-dvh flex-col gap-8 overflow-y-auto pb-8 pt-4 [scrollbar-width:none] xl:flex">
-      {people.length ? (
-        <section>
-          <h2 className="subtitle mb-1">Added you</h2>
-          <ul>
-            {people.map((person) => (
-              <li key={person.id} className="border-b border-line py-3">
-                <Link href={`/u/${person.username}`} className="mb-2 flex items-center gap-2.5 hover:underline">
-                  <Avatar person={person} />
-                  <span className="truncate font-medium">{displayName(person)}</span>
-                </Link>
-                <FriendButton personId={person.id} name={displayName(person)} friendship={friendships.get(person.id)!} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+    <SidePanel label="Your catalogs" waiting={people.length + invited.length}>
       <section>
         <h2 className="subtitle mb-2">Your catalogs</h2>
         {invited.map((catalog) => (
@@ -68,6 +53,22 @@ export async function Rail() {
           New catalog
         </Link>
       </section>
+      {people.length ? (
+        <section>
+          <h2 className="subtitle mb-1">Added you</h2>
+          <ul>
+            {people.map((person) => (
+              <li key={person.id} className="border-b border-line py-3">
+                <Link href={`/u/${person.username}`} className="mb-2 flex items-center gap-2.5 hover:underline">
+                  <Avatar person={person} />
+                  <span className="truncate font-medium">{displayName(person)}</span>
+                </Link>
+                <FriendButton personId={person.id} name={displayName(person)} friendship={friendships.get(person.id)!} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section>
         <h2 className="subtitle mb-1">Made together</h2>
         {(
@@ -83,6 +84,6 @@ export async function Rail() {
           </Link>
         ))}
       </section>
-    </aside>
+    </SidePanel>
   );
 }

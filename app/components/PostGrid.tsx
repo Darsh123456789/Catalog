@@ -28,8 +28,8 @@ export function PostGrid({ posts, across = 3, faces = false }: { posts: FeedPost
                   className="size-full object-cover"
                 />
               ) : (
-                <span className={`block h-full ${post.paper ? PAPERS[post.paper].style : ""}`}>
-                  <span className={`line-clamp-6 break-words p-2.5 text-base leading-snug tracking-[-0.01em] md:text-xl ${post.lettering ?? "font-light"}`}>{post.caption}</span>
+                <span className={`block h-full ${post.words.paper ? PAPERS[post.words.paper].style : ""}`}>
+                  <span className={`line-clamp-6 break-words p-2.5 text-base leading-snug tracking-[-0.01em] md:text-xl ${post.words.lettering ?? "font-light"}`}>{post.caption}</span>
                 </span>
               )}
               {post.pinned ? (

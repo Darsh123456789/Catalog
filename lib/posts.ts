@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Color } from "@/lib/look";
 import type { Supabase } from "@/lib/member";
 import type { ReactionKind } from "@/lib/reactions";
-import type { FeedPost, Lettering, Paper, Photo, PostRow, Profile } from "@/types/database";
+import type { FeedPost, Photo, PostRow, Profile, Words } from "@/types/database";
 
 export const POST_COLUMNS = "id, user_id, catalog_id, caption, image_url, created_at, notes_off, pinned_at, only_me, replies_off, note_likes_off, returned_from";
 export const PROFILE_COLUMNS = "id, username, full_name, avatar_url, bio";
@@ -88,7 +88,7 @@ type Media = {
 /** What `card_details` gathers for a set of cards, already limited to what you may see. */
 export type CardDetails = {
   catalogs: { id: string; title: string; color: Color | null }[];
-  papers: { post_id: string; paper: Paper | null; lettering: Lettering | null }[];
+  papers: ({ post_id: string; text_size?: Words["size"]; text_align?: Words["align"] } & Pick<Words, "paper" | "lettering">)[];
   media: Media[];
   options: { id: string; post_id: string; position: number; label: string }[];
   votes: { post_id: string; option_id: string; user_id: string }[];
@@ -177,8 +177,12 @@ export async function hydratePosts(
         caption: row.caption,
         createdAt: row.created_at,
         catalog: catalog ?? null,
-        paper: paper?.paper ?? null,
-        lettering: paper?.lettering ?? null,
+        words: {
+          paper: paper?.paper ?? null,
+          lettering: paper?.lettering ?? null,
+          size: paper?.text_size ?? null,
+          align: paper?.text_align ?? null,
+        },
         photos,
         poll: postOptions.length
           ? {

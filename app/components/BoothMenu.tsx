@@ -262,7 +262,7 @@ export function BoothMenu({
                   Leave booth
                 </Row>
               </>
-            ) : booth.people[0] ? (
+            ) : booth.people[0] && booth.open ? (
               <Row href={`/u/${booth.people[0].username}`}>See their profile</Row>
             ) : null}
           </>

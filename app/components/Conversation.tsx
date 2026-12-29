@@ -332,7 +332,7 @@ export function Conversation({
         <BoothFace booth={booth} />
         <div className="min-w-0 flex-1 leading-tight">
           <h1 className="truncate text-[17px] font-medium">
-            {other ? (
+            {other && booth.open ? (
               <Link href={`/u/${other.username}`} className="hover:underline">
                 {name}
               </Link>
