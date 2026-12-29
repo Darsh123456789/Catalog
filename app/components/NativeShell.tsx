@@ -16,6 +16,13 @@ const tabs: { id: string; title: string; icon: IconName; fills: boolean }[] = [
 const COVERS = "dialog[open], .stage, .booth-frame";
 const SIZE = 25;
 
+/** Any color as #rrggbb, the one way of writing it that both phones read. */
+function hex(color: string) {
+  const pen = document.createElement("canvas").getContext("2d")!;
+  pen.fillStyle = color;
+  return pen.fillStyle;
+}
+
 /** One of the site's own icons as a small picture, which is what the phone's bar takes. */
 function draw(name: IconName, ink: string, fill: string | null, scale: number) {
   const canvas = document.createElement("canvas");
@@ -54,7 +61,7 @@ export function NativeShell() {
     const look = () => {
       queued = 0;
       const css = getComputedStyle(root);
-      const [ink, paper, tab] = ["--ink", "--paper", "--tab"].map((name) => css.getPropertyValue(name).trim());
+      const [ink, paper, tab] = ["--ink", "--paper", "--tab"].map((name) => hex(css.getPropertyValue(name).trim()));
       const dark = root.dataset.theme === "dark";
       if (drawn !== ink + tab) {
         drawn = ink + tab;
