@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { DeleteAccount, PasswordForm, SignOutOthers } from "@/app/components/AccountForms";
+import { addressOf, DeleteAccount, DownloadThings, EmailForm, HiddenCards, PasswordForm, SignOut, SignOutOthers } from "@/app/components/AccountForms";
 import { signOut } from "@/app/actions/auth";
 import { Fold } from "@/app/components/Fold";
 import { FriendButton } from "@/app/components/FriendButton";
@@ -10,11 +10,12 @@ import { Icon, type IconName } from "@/app/components/Icon";
 import { Loading, Narrow, PageTitle } from "@/app/components/Page";
 import { LookPicker } from "@/app/components/LookPicker";
 import { PersonRow } from "@/app/components/PersonRow";
-import { HapticsSwitch, PushSwitch, SignOutButton } from "@/app/components/PushSwitch";
+import { HapticsSwitch, PushSwitch } from "@/app/components/PushSwitch";
 import { AvatarPicker, CoverPicker, ProfileForm, ProfileLookForm, StreakPicker, Switch } from "@/app/components/SettingsForms";
 import { DRAWER_COOKIE } from "@/lib/look";
-import { isAdult, requireMember } from "@/lib/member";
-import { PROFILE_COLUMNS } from "@/lib/posts";
+import { isAdult, requireMember, type Supabase } from "@/lib/member";
+import { displayName } from "@/lib/people";
+import { getSortCards, PROFILE_COLUMNS } from "@/lib/posts";
 import type { FullProfile, Profile } from "@/types/database";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -32,10 +33,12 @@ export default function SettingsPage() {
 
 async function SettingsView() {
   const { supabase, userId, settings } = await requireMember();
-  const [{ data: profile, error }, { data: blocks }, { data: moderator }] = await Promise.all([
+  const [{ data: profile, error }, { data: blocks }, { data: moderator }, { data: account }, hidden] = await Promise.all([
     supabase.from("profiles").select(`${PROFILE_COLUMNS}, cover_url, link, now_line, color, photo_shape, grid, hidden`).eq("id", userId).single(),
     supabase.from("blocks").select("blocked_id"),
     supabase.rpc("is_moderator"),
+    supabase.auth.getUser(),
+    getHidden(supabase, userId),
   ]);
   if (error) throw new Error(error.message);
   const { data: blocked } = await supabase
@@ -45,6 +48,7 @@ async function SettingsView() {
   const me = profile as unknown as FullProfile;
 
   const gone = (blocks ?? []).filter((block) => !blocked?.some((person) => person.id === block.blocked_id));
+  const address = addressOf(account.user);
   const adult = isAdult(settings!.birth_date);
   return (
     <div className="flex flex-col gap-8 pb-4">
@@ -110,6 +114,9 @@ async function SettingsView() {
             )}
           </div>
         </Fold>
+        <Fold id="hidden" icon="handback" title="Hidden cards" about="Cards you've put out of sight. Nobody is told.">
+          <HiddenCards cards={hidden} />
+        </Fold>
         {blocks?.length ? (
           <Fold id="blocked" icon="close" title="Blocked people" about={`${blocks.length} ${blocks.length === 1 ? "person" : "people"}. They don't know.`}>
             <ul className="flex flex-col gap-1">
@@ -133,11 +140,15 @@ async function SettingsView() {
       <Group title="Account">
         {moderator ? <Go href="/reports" icon="flag" title="Reports" about="See what people have reported, and decide what happens." /> : null}
         <Go href="/import" icon="photo" title="Bring in Instagram photos" about="Turn your old Instagram posts into a catalog." />
-        <Fold id="account" icon="settings" title="Password and signing in" about="Change your password, or sign out other devices.">
+        <Fold id="account" icon="settings" title="Password and signing in" about={address.next ? `Waiting for you to confirm ${address.next}.` : "Change your email or password, or sign out other devices."}>
           <div className="flex flex-col items-start gap-3 [&>form]:w-full">
+            <EmailForm start={address} />
             <PasswordForm />
             <SignOutOthers />
           </div>
+        </Fold>
+        <Fold id="download" icon="page" title="Download your things" about="A copy of everything you've made here, in one file.">
+          <DownloadThings username={me.username} />
         </Fold>
         <Fold id="delete" icon="trash" title="Delete my account" about="Takes everything you've made with it, for good.">
           <DeleteAccount />
@@ -145,7 +156,7 @@ async function SettingsView() {
       </Group>
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-3 md:px-2">
-        <SignOutButton action={signOut} />
+        <SignOut action={signOut} />
         <nav aria-label="About Catalogs" className="flex gap-3 text-muted">
           <Link href="/rules" className="flex min-h-11 min-w-11 items-center hover:text-ink hover:underline">Rules</Link>
           <Link href="/privacy" className="flex min-h-11 min-w-11 items-center hover:text-ink hover:underline">Privacy</Link>
@@ -154,6 +165,23 @@ async function SettingsView() {
       </div>
     </div>
   );
+}
+
+/** Cards you've hidden and could still open. Any that aren't yours to see any more are left out, without a word. */
+async function getHidden(supabase: Supabase, userId: string) {
+  const { data: rows } = await supabase.from("hidden_posts").select("post_id").eq("user_id", userId).order("created_at", { ascending: false }).limit(100);
+  const ids = (rows ?? []).map((row) => row.post_id as string);
+  if (!ids.length) return [];
+  const { data: posts } = await supabase.from("posts").select("id, user_id, caption").in("id", ids);
+  const found = (posts ?? []).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  const [cards, { data: people }] = await Promise.all([
+    getSortCards(supabase, userId, found),
+    supabase.from("profiles").select("id, username, full_name").in("id", found.map((post) => post.user_id)),
+  ]);
+  return cards.flatMap(({ id, caption, photo }, i) => {
+    const author = people?.find((person) => person.id === found[i].user_id);
+    return author ? [{ id, caption, photo, by: displayName(author) }] : [];
+  });
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
