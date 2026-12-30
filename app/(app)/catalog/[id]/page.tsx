@@ -106,13 +106,13 @@ async function CatalogView({
           <p className="min-w-0 flex-1 text-muted">
             {joined.length
               ? `${joined.length + 1} people add to this.`
-              : `Kept by ${isOwner ? "you" : owner ? displayName(owner) : "a friend"}.`}
+              : `Kept by ${isOwner ? "you" : owner ? displayName(owner) : "someone"}.`}
             {friendship ? " A friendship page." : ""}
             {catalog.is_private ? " Only people invited can see it." : ""}
           </p>
         </div>
         {mine === "invited" ? (
-          <Invitation catalogId={id} userId={userId} from={owner ? displayName(owner) : "A friend"} />
+          <Invitation catalogId={id} userId={userId} from={owner ? displayName(owner) : "Someone"} />
         ) : null}
         {canAdd ? (
           <div className="mt-4 flex flex-wrap gap-2">
@@ -121,15 +121,15 @@ async function CatalogView({
             </Link>
             {isOwner || friendship ? (
               <Link href={`/catalog/${id}/manage`} className="btn btn-quiet">
-                {isOwner ? "Invite and edit" : "Invite friends"}
+                {isOwner ? "Invite and edit" : "Invite regulars"}
               </Link>
             ) : null}
           </div>
         ) : null}
         {isOwner && refused ? (
           <p role="status" className="mt-3 text-alert">
-            Some friends weren&apos;t invited. Adults can&apos;t share a catalog with someone under 18
-            unless they&apos;re friends with each other.
+            Some people weren&apos;t invited. Adults can&apos;t share a catalog with someone under 18
+            unless they&apos;ve added each other.
           </p>
         ) : null}
         </div>
@@ -191,7 +191,7 @@ async function NewFaces({ people }: { people: Profile[] }) {
   if (!strangers.length) return null;
   return (
     <section className="mx-auto mb-4 max-w-2xl px-3">
-      <h2 className="subtitle">Friends of friends here</h2>
+      <h2 className="subtitle">New faces here</h2>
       <ul className="lg:grid lg:grid-cols-2 lg:gap-x-6">
         {strangers.map((person) => (
           <li key={person.id}>

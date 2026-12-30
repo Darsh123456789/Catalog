@@ -72,7 +72,7 @@ export function FillPageForm({
       />
       <p className="text-muted">
         {name} sees that you filled a page, but not the photo until they open it. After that, they can
-        choose to show it to their friends.
+        choose to show it to their regulars.
       </p>
       {error ? (
         <p role="alert" className="text-alert">

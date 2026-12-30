@@ -65,7 +65,7 @@ export function PersonMenu({
           />
         ) : view === "block" ? (
           <Confirm
-            question={`Block ${name}? You'll stop being friends and won't see each other.`}
+            question={`Block ${name}? You'll stop being regulars and won't see each other.`}
             yes="Block"
             pending={pending}
             onYes={run(() => setBlocked(person.id, true))}

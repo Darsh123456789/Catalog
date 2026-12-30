@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "New booth" };
 export default function NewBoothPage({ searchParams }: PageProps<"/booth/new">) {
   return (
     <Narrow>
-      <PageTitle note="Pick one friend to talk to, or a few for a group.">Who&apos;s sitting down?</PageTitle>
+      <PageTitle note="Pick one of your regulars to talk to, or a few for a group.">Who&apos;s sitting down?</PageTitle>
       <Suspense fallback={<Loading as="rows" />}>
         <Pick searchParams={searchParams} />
       </Suspense>

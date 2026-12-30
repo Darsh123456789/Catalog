@@ -60,7 +60,7 @@ async function PassSection() {
             Pass the Camera
           </h2>
           <p className="mt-1 text-white/75">
-            Take one photo, then hand the camera to a friend. They get 24 hours to add theirs and pass it on.
+            Take one photo, then hand the camera to one of your regulars. They get 24 hours to add theirs and pass it on.
           </p>
         </div>
       </div>

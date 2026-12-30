@@ -44,7 +44,7 @@ export function NewCatalogForm({ friends }: { friends: Profile[] }) {
         <legend className="mb-1 font-bold">Who can add to it?</legend>
         {friends.length ? (
           <>
-            <p className="mb-2 text-muted">You can. Pick friends to invite, or do it later.</p>
+            <p className="mb-2 text-muted">You can. Pick regulars to invite, or do it later.</p>
             <ul className="-mx-2 max-h-72 overflow-y-auto">
               {friends.map((friend) => (
                 <li key={friend.id}>
@@ -58,7 +58,7 @@ export function NewCatalogForm({ friends }: { friends: Profile[] }) {
             </ul>
           </>
         ) : (
-          <p className="text-muted">Just you for now. Once you have friends here, you can invite them.</p>
+          <p className="text-muted">Just you for now. Once you have some regulars, you can invite them.</p>
         )}
       </fieldset>
 
@@ -67,7 +67,7 @@ export function NewCatalogForm({ friends }: { friends: Profile[] }) {
         <div className="-mx-2">
           <label className={checkRow}>
             <input type="radio" name="visibility" value="friends" defaultChecked className={checkBox} />
-            Friends, plus anyone invited
+            Regulars, plus anyone invited
           </label>
           <label className={checkRow}>
             <input type="radio" name="visibility" value="private" className={checkBox} />

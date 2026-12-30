@@ -21,6 +21,7 @@ const first = (person: { full_name: string | null; username: string }) => displa
 export function StickyRow({ piles, me }: { piles: StickyPile[]; me: Profile }) {
   const [open, setOpen] = useState<number | null>(null);
   const [seen, setSeen] = useState<string[]>([]);
+  const [stopped, setStopped] = useState(false);
   const mine = piles.find((pile) => pile.person.user_id === me.id);
 
   // Yours that fell off over a week ago don't need to take up space.
@@ -72,6 +73,7 @@ export function StickyRow({ piles, me }: { piles: StickyPile[]; me: Profile }) {
                 aria-label={`${own ? "Your" : `${displayName(pile.person)}'s`} stickies${fresh ? ", new" : ""}`}
                 onClick={() => {
                   buzz("open");
+                  setStopped(false);
                   setOpen(i);
                 }}
                 className={`${tile} ${PAPERS[last.paper].style} ${fresh ? "outline-2 outline-offset-2 outline-ink" : ""}`}
@@ -95,6 +97,9 @@ export function StickyRow({ piles, me }: { piles: StickyPile[]; me: Profile }) {
           key={open}
           pile={piles[open]}
           me={me.id}
+          seen={seen}
+          stopped={stopped}
+          onStop={() => setStopped(!stopped)}
           onSeen={(id) => setSeen((current) => [...current, id])}
           onNext={() => setOpen(open + 1 < piles.length ? open + 1 : null)}
           onBack={() => setOpen(Math.max(0, open - 1))}
@@ -109,10 +114,13 @@ const SECONDS = 6;
 /** Letters a second, for words that take longer than that to read. */
 const PACE = 16;
 
-/** One person's pile, full screen. Tap the sides to move, hold to stay. */
+/** One person's pile, full screen. Tap the sides to move. Hold, press Pause or press Space to stay. */
 function Viewer({
   pile,
   me,
+  seen,
+  stopped,
+  onStop,
   onSeen,
   onNext,
   onBack,
@@ -120,6 +128,11 @@ function Viewer({
 }: {
   pile: StickyPile;
   me: string;
+  /** The ones you've looked at since the page loaded. */
+  seen: string[];
+  /** Paused by hand. It stays that way from one sticky to the next. */
+  stopped: boolean;
+  onStop: () => void;
   onSeen: (id: string) => void;
   onNext: () => void;
   onBack: () => void;
@@ -129,20 +142,23 @@ function Viewer({
   const dialog = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
+  const hold = useRef<HTMLButtonElement>(null);
   const router = useRouter();
-  const [at, setAt] = useState(() => Math.max(0, pile.notes.findIndex((note) => !note.seen)));
+  const [at, setAt] = useState(() => Math.max(0, pile.notes.findIndex((note) => !note.seen && !seen.includes(note.id))));
   const [held, setHeld] = useState(false);
   const [panel, setPanel] = useState<"seen" | "report" | null>(null);
   const [writing, setWriting] = useState(false);
   const [notice, setNotice] = useState<string>();
   const note = pile.notes[at] as Sticky | undefined;
-  const paused = held || writing || panel !== null;
+  const paused = held || stopped || writing || panel !== null;
   const pressed = useRef(0);
 
   // Before the page is painted, and undone before it's gone, so closing goes back to the tile you tapped.
   useLayoutEffect(() => {
     const box = dialog.current;
     box?.showModal();
+    // Otherwise it starts on Report, and a press of Space would open that.
+    hold.current?.focus();
     return () => box?.close();
   }, []);
 
@@ -158,11 +174,12 @@ function Viewer({
 
   const id = note?.id;
   const lasts = Math.max(SECONDS, (note?.body?.length ?? 0) / PACE);
-  const seen = note?.seen;
+  const known = !id || own || note?.seen || seen.includes(id);
   useEffect(() => {
-    if (!id || own || seen) return;
+    if (known) return;
     onSeen(id);
-    void createClient().from("sticky_views").insert({ sticky_id: id, user_id: me }).then();
+    // Another tab or phone may have got there first, which isn't a mistake.
+    void createClient().from("sticky_views").upsert({ sticky_id: id, user_id: me }, { onConflict: "sticky_id,user_id", ignoreDuplicates: true }).then();
     // Only when a new one comes up, not whenever the parent draws again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -183,7 +200,8 @@ function Viewer({
     const step = (now: number) => {
       const clip = video.current;
       if (clip) spent.current = clip.duration ? clip.currentTime / clip.duration : 0;
-      else spent.current += (now - before) / 1000 / lasts;
+      // Time in another tab doesn't count.
+      else spent.current += Math.min(now - before, 250) / 1000 / lasts;
       before = now;
       bar.current?.style.setProperty("transform", `scaleX(${Math.min(1, spent.current)})`);
       if (spent.current >= 0.995) return go(1);
@@ -209,14 +227,20 @@ function Viewer({
   return (
     <dialog
       ref={dialog}
+      // So the keys still work after a tap on the picture.
+      tabIndex={-1}
       aria-label={own ? "Your stickies" : `${displayName(person)}'s stickies`}
       onClose={onClose}
       onKeyDown={(event) => {
         if ((event.target as Element).closest("input, textarea")) return;
         if (event.key === "ArrowRight") go(1);
         if (event.key === "ArrowLeft") go(-1);
+        if (event.key === " " && !(event.target as Element).closest("button, a, label")) {
+          event.preventDefault();
+          onStop();
+        }
       }}
-      className="viewer"
+      className="viewer outline-none"
     >
       <div className="mx-auto flex h-full max-w-[520px] flex-col text-white">
         <div className="px-3 pt-[calc(0.75rem+var(--above-page))]">
@@ -245,15 +269,21 @@ function Viewer({
                 Report
               </button>
             )}
-            <button type="button" aria-label="Close" onClick={onClose} className="grid size-11 place-items-center">
+            <button ref={hold} type="button" aria-label={stopped ? "Play" : "Pause"} onClick={onStop} className="grid size-11 shrink-0 place-items-center">
+              <Icon name={stopped ? "play" : "pause"} className="size-5" />
+            </button>
+            <button type="button" aria-label="Close" onClick={onClose} className="grid size-11 shrink-0 place-items-center">
               <Icon name="close" />
             </button>
           </div>
         </div>
 
         <div
-          className="relative min-h-0 flex-1 touch-manipulation select-none [-webkit-touch-callout:none]"
-          onPointerDown={() => {
+          // A finger that rests here stays ours. Otherwise the phone takes it for a scroll or opens a menu, and time runs on.
+          className="relative min-h-0 flex-1 touch-none select-none [-webkit-touch-callout:none]"
+          onContextMenu={(event) => event.preventDefault()}
+          onPointerDown={(event) => {
+            event.currentTarget.setPointerCapture(event.pointerId);
             pressed.current = performance.now();
             setHeld(true);
           }}

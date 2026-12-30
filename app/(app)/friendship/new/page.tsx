@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Friendship page" };
 export default function NewFriendshipPage({ searchParams }: PageProps<"/friendship/new">) {
   return (
     <Narrow>
-      <PageTitle note="A private page you keep together. Anyone on it can invite their own friends, so people get to meet.">
+      <PageTitle note="A private page you keep together. Anyone on it can invite their own regulars, so people get to meet.">
         Start a friendship page
       </PageTitle>
       <Suspense fallback={<Loading as="form" />}>

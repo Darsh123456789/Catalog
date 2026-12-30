@@ -18,7 +18,7 @@ export default function PrivacyPage() {
         <li>Your birth date, to check that you&apos;re 13 or older and to keep adults and children apart. Nobody else sees it.</li>
         <li>Your name, username, photo and whatever else you put on your profile.</li>
         <li>What you make: cards, photos, videos, notes, slips, voice messages, stickies and catalogs.</li>
-        <li>Who your friends are, who you&apos;ve blocked, and what you&apos;ve reported.</li>
+        <li>Who your regulars are, who you&apos;ve blocked, and what you&apos;ve reported.</li>
         <li>That a call happened and how long it took. Calls themselves aren&apos;t recorded.</li>
         <li>If you turn on notifications, an address for reaching your phone.</li>
         <li>If you add a Catalogs widget to your Home Screen, a few of your friends&apos; newest cards, kept on your phone until you sign out.</li>
@@ -55,7 +55,7 @@ export default function PrivacyPage() {
       <h2 className="subtitle" id="delete">Deleting your account</h2>
       <p>
         Go to Settings, then Delete my account, and type your password. Your profile, cards, photos, videos, notes,
-        slips and friendships are erased right away, for you and everyone who could see them. Backups
+        slips and list of regulars are erased right away, for you and everyone who could see them. Backups
         can hold a copy for a short time before they&apos;re overwritten. When anyone reports something,
         a private copy of it can be kept for up to 90 days after the report is closed, or for a year where the law asks for it.
       </p>

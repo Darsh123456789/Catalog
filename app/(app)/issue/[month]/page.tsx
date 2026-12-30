@@ -61,7 +61,7 @@ async function IssueView({ params }: { params: Promise<{ month: string }> }) {
           </p>
           <p className="mb-5 mt-2 text-muted">
             Everything you share this month goes in: your best photos, who turned up most and the pages
-            friends filled.
+            regulars filled.
           </p>
           <ul className="border-t border-line">
             {[
@@ -122,7 +122,7 @@ async function IssueView({ params }: { params: Promise<{ month: string }> }) {
           {issue.photos === 1 ? "photo" : "photos"}
         </Figure>
         <Figure value={issue.nods}>
-          {issue.nods === 1 ? "reaction" : "reactions"} from friends, and {issue.notes}{" "}
+          {issue.nods === 1 ? "reaction" : "reactions"} from people, and {issue.notes}{" "}
           {issue.notes === 1 ? "note" : "notes"}
         </Figure>
       </div>
@@ -152,7 +152,7 @@ async function IssueView({ params }: { params: Promise<{ month: string }> }) {
         ) : null}
         {issue.filled ? (
           <Figure value={issue.filled}>
-            {issue.filled === 1 ? "page" : "pages"} you filled for friends
+            {issue.filled === 1 ? "page" : "pages"} you filled for regulars
           </Figure>
         ) : null}
       </div>
@@ -162,7 +162,7 @@ async function IssueView({ params }: { params: Promise<{ month: string }> }) {
 
       {pages.length ? (
         <section className="pt-8">
-          <h2 className="title px-3">Seen by friends</h2>
+          <h2 className="title px-3">Seen by regulars</h2>
           <p className="px-3 pb-3 text-muted">
             {pages.length} of your 12 Missing Pages were filled. The others stay blank.
           </p>
@@ -172,7 +172,7 @@ async function IssueView({ params }: { params: Promise<{ month: string }> }) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={urls.get(page.path ?? "")}
-                  alt={page.caption || "A photo a friend took of you"}
+                  alt={page.caption || "A photo someone took of you"}
                   loading="lazy"
                   className="aspect-[4/5] w-full bg-wash object-cover"
                 />

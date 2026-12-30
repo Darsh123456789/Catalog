@@ -15,7 +15,7 @@ export function Together({
 }) {
   const row = "flex min-h-14 items-center gap-3 border-b border-line px-3 py-2 hover:bg-wash";
   return (
-    <section aria-label="With friends" className="mt-4 border-t border-line">
+    <section aria-label="With regulars" className="mt-4 border-t border-line">
       <Link href="/pages" className={row}>
         <Icon name="page" />
         <span className="flex-1 font-medium">Missing Pages</span>
@@ -65,7 +65,7 @@ export function FriendshipPages({ pages }: { pages: Catalog[] }) {
           ))}
         </ul>
       ) : (
-        <p className="text-muted">A page you and a friend fill together, about the two of you.</p>
+        <p className="text-muted">A page you and one of your regulars fill together, about the two of you.</p>
       )}
     </section>
   );

@@ -36,7 +36,7 @@ export async function MyPasses() {
         </ul>
       ) : (
         <p className="text-muted">
-          Take a photo and pass the camera to a friend. They have 24 hours to add theirs and pass it on.
+          Take a photo and pass the camera to one of your regulars. They have 24 hours to add theirs and pass it on.
         </p>
       )}
     </section>

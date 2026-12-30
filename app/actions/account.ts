@@ -113,3 +113,11 @@ export async function setSwitch(name: SwitchName, on: boolean): Promise<FormStat
   revalidatePath("/", "layout");
   return {};
 }
+
+/** Puts a card you hid back where it was. Only you ever knew. */
+export async function unhideCard(id: string): Promise<FormState> {
+  const { supabase, userId } = await requireMember();
+  const { error } = await supabase.from("hidden_posts").delete().eq("post_id", id).eq("user_id", userId);
+  revalidatePath("/", "layout");
+  return error ? { error: "That didn't save. Try again." } : {};
+}

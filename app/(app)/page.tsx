@@ -89,7 +89,7 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
           <p className="mb-4 mt-1 text-muted">
             {cursor
               ? "You've reached the first card."
-              : "This is where new cards from your friends arrive. Add a few people to start."}
+              : "This is where new cards from your regulars arrive. Add a few people to start."}
           </p>
           <Link href={cursor ? "/" : "/friends"} className="btn btn-main">
             {cursor ? "Back to the front" : "Find friends"}

@@ -14,7 +14,7 @@ Anyone 13 or older. If your child is younger than that and has an account, write
 
 - Adults can't find your child, open their profile or add them. Only your child can add an adult.
 - They never appear in Explore, which shows adults a few photos from adults they don't know. They don't see it either.
-- They can't be put in a group chat or shared catalog with an adult they aren't friends with.
+- They can't be put in a group chat or shared catalog with an adult who isn't one of their regulars.
 - Location is removed from photos before they leave the phone.
 
 These depend on birthdays people type in. We don't check them against an ID. So ask which year your child gave, and remember that somebody else could give a false one.

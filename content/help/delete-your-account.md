@@ -14,7 +14,7 @@ If you've forgotten your password, [get a new one](/help/cant-log-in) first.
 
 ## What goes
 
-Your profile, cards, photos, videos, notes, slips and friendships. They're erased right away, for you and for everyone who could see them. Backups can hold a copy for a short time before they're overwritten. When anyone reports something, a private copy of it can be kept for up to 90 days after the report is closed, or for a year where the law asks for it.
+Your profile, cards, photos, videos, notes, slips and list of regulars. They're erased right away, for you and for everyone who could see them. Backups can hold a copy for a short time before they're overwritten. When anyone reports something, a private copy of it can be kept for up to 90 days after the report is closed, or for a year where the law asks for it.
 
 There's no way to get any of it back, for you or for us.
 
@@ -22,7 +22,7 @@ There's no way to get any of it back, for you or for us.
 
 Save any photos you want to keep. There isn't a button that downloads everything at once.
 
-Cards your friends made stay with them, even if you're in the picture. Ask them to delete one, or report it if it breaks the [Rules](/rules).
+Cards other people made stay with them, even if you're in the picture. Ask them to delete one, or report it if it breaks the [Rules](/rules).
 
 ## If you only want a break
 

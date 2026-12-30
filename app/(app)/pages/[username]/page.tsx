@@ -50,7 +50,7 @@ async function Fill({ params }: { params: Promise<{ username: string }> }) {
         {count.filled >= 12 ? (
           <p>All 12 pages are filled. New ones appear next month.</p>
         ) : count.mine >= 4 ? (
-          <p>You&apos;ve filled four, which is the most for one friend in a month. Thank you.</p>
+          <p>You&apos;ve filled four, which is the most for one person in a month. Thank you.</p>
         ) : (
           <FillPageForm userId={userId} personId={person.id} name={name} />
         )}
