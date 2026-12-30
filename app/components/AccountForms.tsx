@@ -10,6 +10,7 @@ import type { Progress } from "@/lib/export/run";
 import { keepValues } from "@/lib/forms";
 import { dropPhotos } from "@/lib/keep";
 import { turnOffPush } from "@/lib/push";
+import { emptyWidgets } from "@/lib/widgets";
 import { createClient } from "@/utils/supabase/client";
 
 const start: AuthState = { error: null, message: null };
@@ -414,6 +415,7 @@ export function DeleteAccount() {
             const supabase = createClient();
             const { error: failed } = await supabase.rpc("delete_account");
             if (failed) throw failed;
+            await emptyWidgets();
             await supabase.auth.signOut({ scope: "local" });
             location.replace("/login");
           } catch {

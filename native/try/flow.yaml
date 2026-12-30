@@ -2,6 +2,8 @@ appId: com.catabooklog.catalogs
 ---
 - waitForAnimationToEnd: { timeout: 9000 }
 - takeScreenshot: 1-drawer
+# The tapping tool can lose its very first tap, so this one goes to the empty part of the header.
+- tapOn: { point: "50%,9%" }
 - tapOn: { text: "Booth.*", index: 0, optional: true }
 - takeScreenshot: 2-booth-at-once
 - extendedWaitUntil: { visible: "The Booth", timeout: 6000, optional: true }

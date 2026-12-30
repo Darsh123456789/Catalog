@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { paths, type IconName } from "@/app/components/Icon";
 import { ask, hear, shell } from "@/lib/app";
+import { emptyWidgets, fillWidgets } from "@/lib/widgets";
 
 const tabs: { id: string; title: string; icon: IconName; fills: boolean }[] = [
   { id: "/", title: "Drawer", icon: "drawer", fills: true },
@@ -53,6 +54,8 @@ export function NativeShell() {
     const wide = matchMedia("(min-width: 48rem)");
     const link = (id: string) => document.querySelector<HTMLAnchorElement>(`.site-nav a[href="${id}"]`);
     let typing = false;
+    let dressed = "";
+    let at = "";
     let drawn = "";
     let said = "";
     let queued = 0;
@@ -76,6 +79,10 @@ export function NativeShell() {
         });
         void ask("SystemBars", "setStyle", { style: dark ? "DARK" : "LIGHT" });
       }
+      // The widgets wear your colors too.
+      const { theme, accent } = root.dataset;
+      if (dressed && dressed !== `${theme} ${accent}` && link("/")) void fillWidgets(true);
+      dressed = `${theme} ${accent}`;
       const covered = [...document.querySelectorAll(COVERS)].some((el) => el.checkVisibility());
       const now = {
         hidden: typing || wide.matches || covered || !link("/"),
@@ -89,6 +96,9 @@ export function NativeShell() {
       };
       const text = JSON.stringify(now);
       if (text === said) return;
+      // Coming to the Drawer is when what's newest, and who you've blocked, is freshest.
+      if (now.selected === "/" && at !== "/") void fillWidgets();
+      at = now.selected;
       said = text;
       void ask("CatalogsBar", "update", now);
     };
@@ -120,7 +130,12 @@ export function NativeShell() {
       }),
       hear("CatalogsBar", "pull", () => {
         router.refresh();
+        void fillWidgets(true);
         setTimeout(() => void ask("CatalogsBar", "refreshed"), 900);
+      }),
+      // A tap on a Home Screen widget. Through the router, so it can't cut off a call.
+      hear("CatalogsWidgets", "open", ({ path }: { path: string }) => {
+        if (/^\/(?!\/)/.test(path)) router.push(path);
       }),
       // Android's back button and back swipe.
       hear("App", "backButton", ({ canGoBack }: { canGoBack: boolean }) => {
@@ -131,11 +146,18 @@ export function NativeShell() {
         else void ask("App", "minimizeApp");
       }),
     ];
+    const awake = () => {
+      if (document.visibilityState === "visible" && link("/")) void fillWidgets();
+    };
+    document.addEventListener("visibilitychange", awake);
     look();
+    // The log in page is the one place that's certain nobody is signed in.
+    if (location.pathname === "/login") void emptyWidgets();
     // Two frames on, the page is really there, and the opening screen can go.
     requestAnimationFrame(() => requestAnimationFrame(() => void ask("SplashScreen", "hide", { fadeOutDuration: 220 })));
     return () => {
       watcher.disconnect();
+      document.removeEventListener("visibilitychange", awake);
       cancelAnimationFrame(queued);
       wide.removeEventListener("change", soon);
       removeEventListener("keyboardWillShow", up);
