@@ -28,6 +28,7 @@ export function BoothForm({ friends, card }: { friends: Profile[]; card?: string
         <label className="flex flex-col gap-1.5">
           <span className="font-medium">Name it (optional)</span>
           <input name="title" maxLength={60} placeholder="Sunday table" className="field" />
+          <span className="text-muted">Anyone who doesn&apos;t know everyone here is asked before they sit down.</span>
         </label>
       ) : null}
       {state.error ? (
