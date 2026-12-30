@@ -1,105 +1,113 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import { after } from "next/server";
 import { Suspense } from "react";
 import { Loading, Narrow, PageTitle } from "@/app/components/Page";
+import { Pills } from "@/app/components/Pills";
 import { PostTimestamp } from "@/app/components/PostTimestamp";
-import { ReportAnswer } from "@/app/components/ReportAnswer";
-import { requireMember } from "@/lib/member";
+import { Reopen } from "@/app/(app)/reports/Tools";
+import { getReports, moderator, ReportCard, ReportLine } from "@/app/(app)/reports/ReportCard";
+import { runErrands } from "@/lib/kept";
 import { displayName } from "@/lib/people";
-import { signPhotos } from "@/lib/posts";
-import { REASONS } from "@/lib/reports";
 
 export const metadata: Metadata = { title: "Reports" };
 
-export default function ReportsPage() {
+export default function ReportsPage({ searchParams }: PageProps<"/reports">) {
   return (
     <Narrow>
-      <PageTitle note="Oldest first. The people involved can't see this page.">Reports</PageTitle>
+      <PageTitle note="The most serious first, then the oldest. The people involved can't see this page.">Reports</PageTitle>
       <Suspense fallback={<Loading />}>
-        <Reports />
+        <Reports searchParams={searchParams} />
       </Suspense>
     </Narrow>
   );
 }
 
-type Person = { username: string; full_name: string | null } | null;
-type Report = {
-  id: string;
-  kind: "card" | "note" | "slip" | "person" | "sticky";
-  reason: keyof typeof REASONS | null;
-  details: string | null;
-  said: string | null;
-  created_at: string;
-  person: Person;
-  reporter: Person;
-  photos: string[];
-  voice: string | null;
-  gone: boolean;
-};
+type ClosedAccount = { id: string; username: string; full_name: string | null; closed_at: string };
 
-const what = { card: "a card", note: "a note", slip: "a slip in a booth", person: "a profile", sticky: "a sticky" };
-const nameOf = (person: Person) => (person ? displayName(person) : "Someone who left");
-
-async function Reports() {
-  const { supabase } = await requireMember();
-  // The database checks too. This only decides whether the page exists for you.
-  const { data: allowed } = await supabase.rpc("is_moderator");
-  if (!allowed) notFound();
-  const { data, error } = await supabase.rpc("open_reports");
-  if (error) throw new Error(error.message);
-  const reports = data as Report[];
-  if (!reports.length) return <p className="px-3 text-muted md:px-0">Nothing to look at. All clear.</p>;
-  const urls = await signPhotos(supabase, reports.flatMap((report) => report.photos));
-  const voices = await Promise.all(
-    reports.map(async ({ voice }) =>
-      voice ? (await supabase.storage.from("voice").createSignedUrl(voice, 3600)).data?.signedUrl : undefined,
-    ),
-  );
+async function Reports({ searchParams }: Pick<PageProps<"/reports">, "searchParams">) {
+  const supabase = await moderator();
+  const closed = (await searchParams).show === "closed";
+  const [reports, replies, { data: accounts }, { data: works }, { data: pass }] = await Promise.all([
+    getReports(supabase, { show: closed ? "closed" : "open" }),
+    closed ? [] : getReports(supabase, { show: "replies" }),
+    supabase.rpc("closed_accounts"),
+    supabase.rpc("closing_works"),
+    supabase.rpc("start_errands"),
+  ]);
+  // Anything still waiting to be copied or erased gets another try.
+  if (typeof pass === "string") after(() => runErrands(pass).catch(() => {}));
+  const shut = (accounts ?? []) as ClosedAccount[];
   return (
-    <ul className="divide-y divide-line">
-      {reports.map((report, i) => (
-        <li key={report.id} className="px-3 py-5 md:px-0">
-          <h2 className="font-medium">{report.reason ? REASONS[report.reason] : "No reason given"}</h2>
-          <p className="text-muted">
-            {nameOf(report.reporter)} reported {what[report.kind]} by{" "}
-            {report.person ? (
-              <Link href={`/u/${report.person.username}`} className="underline">
-                {nameOf(report.person)}
-              </Link>
-            ) : (
-              nameOf(null)
-            )}
-            , <PostTimestamp iso={report.created_at} />
-          </p>
-          {report.details ? <p className="mt-2 break-words">They added: {report.details}</p> : null}
-          {report.said ? (
-            <blockquote className="mt-2 whitespace-pre-line break-words border-l-2 border-tab pl-3">{report.said}</blockquote>
-          ) : null}
-          {report.photos.length ? (
-            <div className="mt-2 flex gap-1.5 overflow-x-auto">
-              {report.photos.map((path) =>
-                urls.has(path) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={path} src={urls.get(path)} alt="Reported photo" className="h-52 w-auto bg-wash" />
-                ) : null,
-              )}
-            </div>
-          ) : null}
-          {voices[i] ? <audio controls preload="none" src={voices[i]} className="mt-2" /> : null}
-          {report.gone ? <p className="mt-2 text-muted">It has already been deleted.</p> : null}
-          {report.reason === "minor" ? (
-            <p className="mt-2">
-              If this shows a child being sexually exploited, don&apos;t copy or share it. Report it at{" "}
-              <a href="https://report.cybertip.org" target="_blank" rel="noreferrer" className="link">
-                report.cybertip.org
-              </a>{" "}
-              before you take it down.
-            </p>
-          ) : null}
-          <ReportAnswer id={report.id} canTakeDown={report.kind !== "person" && !report.gone} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <Pills
+        label="Which reports"
+        items={[
+          { href: "/reports", label: "Open", on: !closed },
+          { href: "/reports?show=closed", label: "Closed", on: closed },
+        ]}
+      />
+      {works === false ? (
+        <p role="alert" className="mx-3 mb-4 bg-wash px-3 py-3 md:mx-0">
+          Closing an account isn&apos;t switched on yet, so it wouldn&apos;t end their visit right away. Run
+          013_reports.sql again in Supabase.
+        </p>
+      ) : null}
+      {replies.length ? (
+        <section className="mb-6">
+          <h2 className="subtitle px-3 pb-1.5 md:px-0">Wrote back</h2>
+          <ul className="divide-y divide-line border-t-2 border-tab">
+            {replies.map((report) => (
+              <li key={report.id} className="px-3 py-5 md:px-0">
+                <ReportCard report={report} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {closed ? (
+        reports.length ? (
+          <ul className="border-t-2 border-tab">
+            {reports.map((report) => (
+              <li key={report.id}>
+                <ReportLine report={report} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="px-3 text-muted md:px-0">None yet. Reports show up here once you&apos;ve answered them.</p>
+        )
+      ) : reports.length ? (
+        <section>
+          <h2 className={replies.length ? "subtitle px-3 pb-1.5 md:px-0" : "sr-only"}>To look at</h2>
+          <ul className="divide-y divide-line border-t-2 border-tab">
+            {reports.map((report) => (
+              <li key={report.id} className="px-3 py-5 md:px-0">
+                <ReportCard report={report} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <p className="px-3 text-muted md:px-0">Nothing to look at. All clear.</p>
+      )}
+      {shut.length ? (
+        <section className="mt-8">
+          <h2 className="subtitle px-3 pb-1.5 md:px-0">Closed accounts</h2>
+          <ul className="border-t-2 border-tab">
+            {shut.map((person) => (
+              <li key={person.id} className="flex min-h-[60px] flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line px-3 py-2 md:px-0">
+                <span className="min-w-0 leading-snug">
+                  <span className="block break-words font-medium">{displayName(person)}</span>
+                  <span className="block text-muted">
+                    @{person.username}, closed <PostTimestamp iso={person.closed_at} />
+                  </span>
+                </span>
+                <Reopen id={person.id} name={displayName(person)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </>
   );
 }

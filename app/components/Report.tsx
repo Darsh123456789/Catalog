@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { report, type ReportKind } from "@/app/actions/reports";
+import { blockReported, report, type ReportKind } from "@/app/actions/reports";
 import { Icon } from "@/app/components/Icon";
 import { Sheet } from "@/app/components/Sheet";
-import { REASONS } from "@/lib/reports";
+import { HELPLINES, REASONS } from "@/lib/reports";
 
 /** Why, and anything else worth knowing. The person reported is never told who. */
 export function ReportForm({ kind, id, onDone }: { kind: ReportKind; id: string; onDone?: () => void }) {
@@ -13,15 +13,23 @@ export function ReportForm({ kind, id, onDone }: { kind: ReportKind; id: string;
   const [details, setDetails] = useState("");
   const [error, setError] = useState<string>();
   const [sent, setSent] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const [pending, start] = useTransition();
   const router = useRouter();
-  // Once the sheet closes, the card they reported leaves the page.
+  // Read only as the sheet closes. A refresh any sooner would take the sheet away too.
+  const nothingLeft = useRef(false);
+  // Once the sheet closes, the card they reported leaves the page. After blocking someone,
+  // their profile and cards aren't there to go back to.
   useEffect(() => {
-    if (sent) return () => router.refresh();
+    if (!sent) return;
+    return () => {
+      if (nothingLeft.current && /^\/(u|post)\//.test(location.pathname)) router.push("/");
+      else router.refresh();
+    };
   }, [sent, router]);
   if (sent) {
     return (
-      <div role="status" className="px-3 py-5">
+      <div role="status" className="overflow-y-auto px-3 py-5">
         <p className="font-medium">Reported. Thank you.</p>
         <p className="mt-1">
           They won&apos;t know it was you.
@@ -29,11 +37,38 @@ export function ReportForm({ kind, id, onDone }: { kind: ReportKind; id: string;
             ? " If someone is in danger right now, call your local emergency number."
             : ""}
         </p>
-        {onDone ? (
-          <button type="button" className="btn btn-quiet mt-4" onClick={onDone}>
-            Done
-          </button>
+        {reason === "unsafe" ? <SomeoneToTalkTo /> : null}
+        {blocked ? <p className="mt-3">Blocked. You won&apos;t see each other any more.</p> : null}
+        {error ? (
+          <p role="alert" className="mt-3 text-alert">
+            {error}
+          </p>
         ) : null}
+        <div className="mt-4 flex flex-wrap gap-2">
+          {blocked ? null : (
+            <button
+              type="button"
+              disabled={pending}
+              className="btn btn-quiet"
+              onClick={() =>
+                start(async () => {
+                  const result = await blockReported(kind, id);
+                  setError(result.error);
+                  if (result.error) return;
+                  nothingLeft.current = true;
+                  setBlocked(true);
+                })
+              }
+            >
+              Block them too
+            </button>
+          )}
+          {onDone ? (
+            <button type="button" className="btn btn-quiet" onClick={onDone}>
+              Done
+            </button>
+          ) : null}
+        </div>
       </div>
     );
   }
@@ -83,6 +118,29 @@ export function ReportForm({ kind, id, onDone }: { kind: ReportKind; id: string;
         Send report
       </button>
     </form>
+  );
+}
+
+/** For when someone could get hurt. Buttons, because that's no time to copy out a number. */
+function SomeoneToTalkTo() {
+  return (
+    <div className="mt-4 border-l-2 border-tab pl-3">
+      <p>
+        If you or someone you know needs to talk, 988 is free in the US, day or night. Anywhere else, Find a
+        Helpline lists people near you.
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <a href="tel:988" className="btn btn-main">
+          Call 988
+        </a>
+        <a href="sms:988" className="btn btn-quiet">
+          Text 988
+        </a>
+        <a href={HELPLINES} target="_blank" rel="noreferrer" className="btn btn-quiet">
+          Find a Helpline
+        </a>
+      </div>
+    </div>
   );
 }
 
