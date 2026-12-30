@@ -31,6 +31,11 @@ jobs:
       - uses: actions/cache@v5
         with: { path: ~/.android/debug.keystore, key: debug-key-1 }
       - run: npm ci && npx cap sync android
+      # From Firebase, kept out of the public code. Without it the app builds, with notifications off.
+      - name: Add the Firebase file, if there is one
+        env:
+          FILE: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: if [ -n "$FILE" ]; then printf '%s' "$FILE" > android/app/google-services.json; fi
       - name: Build
         run: |
           cd android && ./gradlew assembleDebug --console=plain > ../build.log 2>&1

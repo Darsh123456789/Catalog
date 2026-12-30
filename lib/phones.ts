@@ -55,8 +55,9 @@ async function toAndroid(token: string, news: PhoneNews) {
   const response = await fetch(`https://fcm.googleapis.com/v1/projects/${pass.project}/messages:send`, {
     method: "POST",
     headers: { Authorization: `Bearer ${pass.pass}`, "Content-Type": "application/json" },
-    // Data only, so the app decides what to show.
-    body: JSON.stringify({ message: { token, data: news, android: { priority: "HIGH", ttl: `${LATER[news.kind]}s` } } }),
+    // Data only, so the app decides what to show. What the app sends as its token is a Firebase
+    // installation ID, which Google wants under this name.
+    body: JSON.stringify({ message: { fid: token, data: news, android: { priority: "HIGH", ttl: `${LATER[news.kind]}s` } } }),
     signal: AbortSignal.timeout(6000),
   });
   if (response.ok) return false;
