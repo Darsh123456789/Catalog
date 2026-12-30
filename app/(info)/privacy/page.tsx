@@ -53,7 +53,7 @@ export default function PrivacyPage() {
 
       <h2 className="subtitle" id="delete">Deleting your account</h2>
       <p>
-        Go to Settings, then Delete my account. Your profile, cards, photos, videos, notes,
+        Go to Settings, then Delete my account, and type your password. Your profile, cards, photos, videos, notes,
         slips and friendships are erased right away, for you and everyone who could see them. Backups
         can hold a copy for a short time before they&apos;re overwritten.
       </p>

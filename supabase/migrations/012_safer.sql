@@ -418,12 +418,32 @@ language sql security definer set search_path = '' as $$
   where j.id = p_id and j.token = p_token and s.user_id = j.user_id and s.token = p_phone
 $$;
 
+-- A phone can turn down a call while the app is closed and nobody is signed in on it. The
+-- pass goes only to that person's phones and does nothing but decline that one call.
+create table if not exists private.call_passes (
+  call_id uuid primary key references public.calls(id) on delete cascade,
+  pass uuid not null default gen_random_uuid()
+);
+create or replace function public.decline_call(p_call uuid, p_pass uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  c public.calls;
+begin
+  select k.* into c from public.calls k join private.call_passes s on s.call_id = k.id
+  where k.id = p_call and s.pass = p_pass and k.status = 'ringing' for update of k;
+  if c.id is not null then perform private.finish_call(c); end if;
+end $$;
+revoke all on private.call_passes from public, anon, authenticated;
+revoke all on function public.decline_call(uuid, uuid) from public, authenticated;
+grant execute on function public.decline_call(uuid, uuid) to anon;
+
 create or replace function public.start_call(p_booth uuid, p_video boolean default false) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
   other uuid;
   old public.calls;
   cid uuid;
+  my_pass uuid;
   who text := (select coalesce(nullif(full_name, ''), username) from public.profiles where id = auth.uid());
 begin
   select m.user_id into other from public.booth_members m join public.booths b on b.id = m.booth_id
@@ -447,7 +467,8 @@ begin
   returning id into cid;
   perform private.tell(other, 'ring', jsonb_build_object('id', cid, 'booth_id', p_booth));
   if exists (select 1 from public.account_settings where user_id = other and push_calls) then
-    perform private.push(other, jsonb_build_object('kind', 'call', 'id', cid, 'video', coalesce(p_video, false),
+    insert into private.call_passes (call_id) values (cid) returning pass into my_pass;
+    perform private.push(other, jsonb_build_object('kind', 'call', 'id', cid, 'pass', my_pass, 'video', coalesce(p_video, false),
       'booth_id', p_booth, 'who', who, 'photo', (select avatar_url from public.profiles where id = auth.uid())));
   end if;
   return cid;

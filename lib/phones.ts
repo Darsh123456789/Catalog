@@ -10,7 +10,7 @@ import { connect } from "node:http2";
  */
 export type PhoneDevice = { token: string; platform: "ios" | "android"; call_token: string | null };
 export type PhoneNews =
-  | { kind: "call"; id: string; booth: string; name: string; photo: string; video: "1" | "0"; sent: string }
+  | { kind: "call"; id: string; booth: string; name: string; photo: string; video: "1" | "0"; sent: string; pass: string }
   | { kind: "hangup"; id: string }
   | { kind: "news"; title: string; body: string; url: string; tag: string; badge: string };
 

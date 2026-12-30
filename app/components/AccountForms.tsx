@@ -87,16 +87,8 @@ async function deleteFiles() {
 }
 
 export function DeleteAccount() {
-  const [open, setOpen] = useState(false);
   const [error, setError] = useState<string>();
   const [pending, run] = useTransition();
-  if (!open) {
-    return (
-      <button type="button" className="btn btn-quiet text-alert" onClick={() => setOpen(true)}>
-        Delete my account
-      </button>
-    );
-  }
   return (
     <form
       className="flex flex-col gap-4"
@@ -130,14 +122,9 @@ export function DeleteAccount() {
           {error}
         </p>
       ) : null}
-      <div className="flex gap-2">
-        <button type="submit" disabled={pending} className="btn bg-alert text-paper">
-          {pending ? "Deleting…" : "Delete everything"}
-        </button>
-        <button type="button" className="btn btn-quiet" onClick={() => setOpen(false)}>
-          Keep my account
-        </button>
-      </div>
+      <button type="submit" disabled={pending} className="btn self-start bg-alert text-paper">
+        {pending ? "Deleting…" : "Delete everything"}
+      </button>
     </form>
   );
 }

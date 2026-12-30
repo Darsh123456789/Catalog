@@ -25,6 +25,8 @@ final class Calls: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
         let video: Bool
         let outgoing: Bool
         var answered = false
+        /// Turns this one call down, even with nobody signed in here. It came with the ring.
+        var pass = ""
 
         init(id: String, uuid: UUID, booth: String, video: Bool, outgoing: Bool) {
             self.id = id
@@ -176,6 +178,7 @@ final class Calls: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
 
         if let ring { finish(ring, .unanswered) }
         let new = Ring(id: id, uuid: uuid, booth: booth, video: video, outgoing: false)
+        new.pass = said["pass"] as? String ?? ""
         ring = new
         keepAwake()
         provider?.reportNewIncomingCall(with: uuid, update: update) { error in
@@ -232,7 +235,7 @@ final class Calls: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [self] in
             guard self.ring === ring else { return }
             finish(ring, .failed)
-            tell("decline", ring)
+            decline(ring)
         }
     }
 
@@ -258,7 +261,7 @@ final class Calls: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
             remember(ring.id)
             if inPage == ring.id { inPage = nil }
             keepAwake()
-            tell(ring.answered || ring.outgoing ? "hangup" : "decline", ring)
+            if ring.answered || ring.outgoing { tell("hangup", ring) } else { decline(ring) }
         }
         action.fulfill()
     }
@@ -280,6 +283,18 @@ final class Calls: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
         var data: [String: Any] = ["action": action, "id": ring.id, "boothId": ring.booth, "video": ring.video]
         if let muted { data["muted"] = muted }
         Phone.shared.tell("call", data)
+    }
+
+    /// The page may not be there to pass this on, so the server hears it from here as well.
+    /// Otherwise the caller would go on ringing. Hearing it twice does no harm.
+    private func decline(_ ring: Ring) {
+        tell("decline", ring)
+        guard !ring.pass.isEmpty, let url = URL(string: "https://\(Phone.site)/api/decline") else { return }
+        var request = URLRequest(url: url, timeoutInterval: 15)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["id": ring.id, "pass": ring.pass])
+        URLSession.shared.dataTask(with: request).resume()
     }
 
     private func finish(_ ring: Ring, _ reason: CXCallEndedReason) {

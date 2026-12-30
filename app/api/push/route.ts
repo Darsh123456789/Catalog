@@ -27,7 +27,7 @@ export async function GET() {
 }
 
 type Job = { devices: PushSubscription[]; phones?: PhoneDevice[]; badge?: number; who: string | null } & (
-  | { kind: "call"; id?: string; booth_id: string; video?: boolean; photo?: string | null }
+  | { kind: "call"; id?: string; pass?: string; booth_id: string; video?: boolean; photo?: string | null }
   | { kind: "slip"; booth_id: string; booth: string | null; is_group: boolean; text: string | null; photo: boolean; video?: boolean; voice: boolean; card: boolean }
   | {
       kind: NotificationKind;
@@ -55,6 +55,7 @@ function forPhone(job: Job): PhoneNews | null {
     booth: job.booth_id,
     name: job.who ?? "Someone",
     photo: job.photo ?? "",
+    pass: job.pass ?? "",
     video: job.video ? "1" : "0",
     sent: String(Date.now()),
   };
