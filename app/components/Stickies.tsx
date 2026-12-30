@@ -142,6 +142,7 @@ function Viewer({
   const dialog = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
+  const hold = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const [at, setAt] = useState(() => Math.max(0, pile.notes.findIndex((note) => !note.seen && !seen.includes(note.id))));
   const [held, setHeld] = useState(false);
@@ -156,6 +157,8 @@ function Viewer({
   useLayoutEffect(() => {
     const box = dialog.current;
     box?.showModal();
+    // Otherwise it starts on Report, and a press of Space would open that.
+    hold.current?.focus();
     return () => box?.close();
   }, []);
 
@@ -224,6 +227,8 @@ function Viewer({
   return (
     <dialog
       ref={dialog}
+      // So the keys still work after a tap on the picture.
+      tabIndex={-1}
       aria-label={own ? "Your stickies" : `${displayName(person)}'s stickies`}
       onClose={onClose}
       onKeyDown={(event) => {
@@ -235,7 +240,7 @@ function Viewer({
           onStop();
         }
       }}
-      className="viewer"
+      className="viewer outline-none"
     >
       <div className="mx-auto flex h-full max-w-[520px] flex-col text-white">
         <div className="px-3 pt-[calc(0.75rem+var(--above-page))]">
@@ -264,7 +269,7 @@ function Viewer({
                 Report
               </button>
             )}
-            <button type="button" aria-label={stopped ? "Play" : "Pause"} onClick={onStop} className="grid size-11 shrink-0 place-items-center">
+            <button ref={hold} type="button" aria-label={stopped ? "Play" : "Pause"} onClick={onStop} className="grid size-11 shrink-0 place-items-center">
               <Icon name={stopped ? "play" : "pause"} className="size-5" />
             </button>
             <button type="button" aria-label="Close" onClick={onClose} className="grid size-11 shrink-0 place-items-center">
