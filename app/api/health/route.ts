@@ -31,5 +31,7 @@ export async function GET() {
   results.push(["011", !yours || yours.code === "42501" ? "ok" : (yours.code ?? "unreachable")]);
   const { error: phones } = await supabase.from("phones").select("platform").limit(1);
   results.push(["012", !phones || phones.code === "42501" ? "ok" : (phones.code ?? "unreachable")]);
+  const { error: young } = await supabase.rpc("young_card");
+  results.push(["014", !young || young.code === "42501" ? "ok" : (young.code ?? "unreachable")]);
   return Response.json(Object.fromEntries(results));
 }

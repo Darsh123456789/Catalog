@@ -15,6 +15,7 @@ Anyone 13 or older. If your child is younger than that and has an account, write
 - Adults can't find your child, open their profile or add them. Only your child can add an adult.
 - They never appear in Explore, which shows adults a few photos from adults they don't know. They don't see it either.
 - They can't be put in a group chat or shared catalog with an adult who isn't one of their regulars.
+- They're asked before they're put in a group chat with anyone they don't know.
 - Location is removed from photos before they leave the phone.
 
 These depend on birthdays people type in. We don't check them against an ID. So ask which year your child gave, and remember that somebody else could give a false one.
@@ -28,7 +29,7 @@ We don't have parent accounts, and we can't show you your child's messages or ca
 ## Good to do together
 
 1. Ask to see their **Regulars** page. Do they know everyone on it in real life?
-2. Open **You**, tap **Edit**, then **Who can see you**, and turn on **Ask me before someone adds me**.
+2. Open **You**, tap **Edit**, then **Who can see you**, and check that **Ask me before someone adds me** is on. It starts on for everyone under 18.
 3. Try the three dots on a card, so they know where **Report** and **Block** are.
 4. Agree on what they'd do if someone asked for a picture. Tell them they won't be in trouble.
 

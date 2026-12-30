@@ -14,6 +14,7 @@ import { ReportForm } from "@/app/components/Report";
 import { Sheet } from "@/app/components/Sheet";
 import { SlipComposer, type Draft } from "@/app/components/SlipComposer";
 import { SlipRow } from "@/app/components/SlipRow";
+import { AskedToBooth } from "@/app/components/young/AskedToBooth";
 import { boothName, getSlips, SLIP_PAGE, type Booth, type SharedCard, type Slip, type Table } from "@/lib/booth";
 import { buzz } from "@/lib/haptics";
 import { announce, listen } from "@/lib/live";
@@ -345,7 +346,7 @@ export function Conversation({
               name
             )}
           </h1>
-          {booth.is_group ? <p className="truncate text-[12.5px] text-muted">{booth.people.length + 1} people</p> : null}
+          {booth.is_group ? <p className="truncate text-[12.5px] text-muted">{booth.people.length ? `${booth.people.length + 1} people` : "Just you so far"}</p> : null}
         </div>
         {other && booth.open ? (
           <>
@@ -367,6 +368,7 @@ export function Conversation({
         ) : null}
         <BoothMenu booth={booth} friends={friends} nameOf={nameOf} onJump={(slip) => void jump(slip)} table={table} />
       </header>
+      {booth.is_group ? <AskedToBooth boothId={booth.id} /> : null}
 
       {/* Reversed, so the newest slip stays in view without any scrolling code. */}
       <div className={`flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain ${table.backdrop ? `table-${table.backdrop}` : ""}`} role="log" aria-label="Slips">

@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BoothList } from "@/app/components/BoothList";
 import { Conversation } from "@/app/components/Conversation";
-import { Loading } from "@/app/components/Page";
+import { Loading, Narrow, PageTitle } from "@/app/components/Page";
+import { AskCard } from "@/app/components/young/AskCard";
+import { getBoothAsks } from "@/app/components/young/asks";
 import { getBooths, getSharedCards, getSlips, type Table } from "@/lib/booth";
 import { isUuid } from "@/lib/ids";
 import { requireMember } from "@/lib/member";
@@ -47,7 +49,17 @@ async function Talk({ params, searchParams }: Pick<PageProps<"/booth/[id]">, "pa
     getFriends(supabase, userId),
     supabase.from("booth_members").select("color, backdrop").eq("booth_id", id).eq("user_id", userId).maybeSingle(),
   ]);
-  if (!booth) notFound();
+  if (!booth) {
+    // Asked, but not in it yet: who's there, and nothing else.
+    const [ask] = await getBoothAsks(supabase, id);
+    if (!ask) notFound();
+    return (
+      <Narrow>
+        <PageTitle>The Booth</PageTitle>
+        <AskCard ask={ask} />
+      </Narrow>
+    );
+  }
   return (
     <Conversation
       key={id}

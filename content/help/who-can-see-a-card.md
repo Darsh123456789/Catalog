@@ -31,7 +31,7 @@ To take yourself off someone's card, tap its three dots, then **Take me off this
 
 If you're 18 or older, adults you don't know can see some photos from your latest photo card, with its caption. They see the first one of every five. Cards you've limited to some people are never shown, and neither is anything in a private, shared or sealed catalog.
 
-To turn it off, open **You**, tap **Edit**, then **Who can see you**, and switch off **Show me in Explore New Friends**. People under 18 are never in Explore and don't see it.
+To turn it off, open **You**, tap **Edit**, then **Who can see you**, and switch off **Show me in Explore New Friends**. People under 18 are never in Explore and don't see it. If you joined before you were 18, it stays off until you turn it on.
 
 ## One thing no setting can do
 

@@ -81,8 +81,15 @@ export const getMember = load;
 
 export type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-export function isAdult(birthDate: string) {
-  const cutoff = new Date();
-  cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 18);
-  return new Date(birthDate) <= cutoff;
+/** 18 on their own calendar, the same way the database counts it (private.is_18). */
+export function isAdult(birthDate: string, timeZone: string) {
+  const day = (zone: string) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format();
+  let today: string;
+  try {
+    today = day(timeZone);
+  } catch {
+    today = day("UTC");
+  }
+  return `${Number(birthDate.slice(0, 4)) + 18}${birthDate.slice(4)}` <= today;
 }

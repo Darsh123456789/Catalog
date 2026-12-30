@@ -1,5 +1,5 @@
 -- 017: what the Home Screen widgets may show. Paste into the Supabase SQL Editor and press
--- Run. Running it twice is fine.
+-- Run, after 014. Running it twice is fine.
 begin;
 
 -- The three newest cards from your regulars. A Home Screen can be seen over a shoulder, so
@@ -17,7 +17,7 @@ language sql stable security definer set search_path = '' as $$
   where auth.uid() is not null and d.user_id <> auth.uid()
     and private.is_friend(d.user_id) and private.can_see_post(d.id)
     and not d.only_me
-    and (private.is_adult(d.user_id) or not (private.catalog_is_private(d.catalog_id)
+    and ((private.is_adult(d.user_id) and not private.from_before_18(d.user_id, d.created_at)) or not (private.catalog_is_private(d.catalog_id)
       or exists (select 1 from public.post_rules r where r.post_id = d.id)))
   order by d.created_at desc limit 3
 $$;

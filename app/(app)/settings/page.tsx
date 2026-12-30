@@ -13,6 +13,7 @@ import { LookPicker } from "@/app/components/LookPicker";
 import { PersonRow } from "@/app/components/PersonRow";
 import { HapticsSwitch, PushSwitch } from "@/app/components/PushSwitch";
 import { AvatarPicker, CoverPicker, ProfileForm, ProfileLookForm, StreakPicker, Switch } from "@/app/components/SettingsForms";
+import { AdultChoices } from "@/app/components/young/AdultChoices";
 import { DRAWER_COOKIE } from "@/lib/look";
 import { isAdult, requireMember, type Supabase } from "@/lib/member";
 import { displayName } from "@/lib/people";
@@ -51,7 +52,7 @@ async function SettingsView() {
 
   const gone = (blocks ?? []).filter((block) => !blocked?.some((person) => person.id === block.blocked_id));
   const address = addressOf(account.user);
-  const adult = isAdult(settings!.birth_date);
+  const adult = isAdult(settings!.birth_date, settings!.time_zone);
   return (
     <div className="flex flex-col gap-8 pb-4">
       <Group title="Your profile">
@@ -103,6 +104,7 @@ async function SettingsView() {
               On: they send a request first. Off: they start sharing their cards with you right away.
               Either way, nobody sees your cards until you add them.
             </Switch>
+            {adult ? <AdultChoices /> : null}
             {adult ? (
               <Switch name="discoverable" on={settings!.discoverable} label="Show me in Explore New Friends">
                 Adults you don&apos;t know can see some of your photos and their captions. Private, shared and

@@ -184,7 +184,7 @@ export function BoothMenu({
             {others.length ? (
               <>
                 <FriendChecks friends={others} picked={picked} onChange={setPicked} />
-                <p className="py-2 text-muted">They&apos;ll see what&apos;s said from now on, not before.</p>
+                <p className="py-2 text-muted">They&apos;ll see what&apos;s said from now on, not before. Anyone who doesn&apos;t know everyone here is asked first.</p>
                 <button type="button" disabled={pending || !picked.length} className="btn btn-main" onClick={run(() => addToBooth(booth.id, picked))}>
                   Add
                 </button>

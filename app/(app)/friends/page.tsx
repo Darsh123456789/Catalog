@@ -28,7 +28,7 @@ async function FriendsView({ searchParams }: { searchParams: PageProps<"/friends
   // Keep only characters that can't change the meaning of the filter below.
   const term = typed.replace(/[^\p{L}\p{N}._ -]/gu, "").trim();
   const { supabase, userId, ready } = await startMember();
-  const [friendships] = await Promise.all([getFriendships(supabase, userId), ready]);
+  const [friendships, { settings }] = await Promise.all([getFriendships(supabase, userId), ready]);
 
   const [connected, found] = await Promise.all([
     supabase.from("profiles").select(PROFILE_COLUMNS).in("id", [...friendships.keys()]),
@@ -74,7 +74,11 @@ async function FriendsView({ searchParams }: { searchParams: PageProps<"/friends
       ) : null}
       <People
         title="Waiting for your yes"
-        note="You've asked to be asked first. They don't share with you until you answer."
+        note={
+          settings?.ask_first
+            ? "You've asked to be asked first. They don't share with you until you answer."
+            : "They'd like to add you. They don't share with you until you add them back."
+        }
         people={group("requested")}
         friendships={friendships}
       />

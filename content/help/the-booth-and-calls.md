@@ -33,7 +33,7 @@ Calls aren't recorded.
 
 ## Groups
 
-Someone you add sees what's said from then on, not before. A regular can seat you in a group with people you don't know. You can leave from the three dots with **Leave booth**.
+Someone you add sees what's said from then on, not before. If a regular wants you in a group with someone who isn't your regular, you're asked first. You see who's in it, and nothing else, until you say yes. If you say no, nobody is told. You can leave any time from the three dots with **Leave booth**.
 
 If you're 18 or older, you can't share a group with someone under 18 unless you've added each other.
 

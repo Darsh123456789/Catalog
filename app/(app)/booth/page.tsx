@@ -5,6 +5,7 @@ import { BoothList } from "@/app/components/BoothList";
 import { Icon } from "@/app/components/Icon";
 import { Loading, Narrow } from "@/app/components/Page";
 import { PushAsk } from "@/app/components/PushSwitch";
+import { BoothAsks } from "@/app/components/young/BoothAsks";
 import { getBooths } from "@/lib/booth";
 import { startMember } from "@/lib/member";
 
@@ -21,6 +22,9 @@ export default function BoothPage() {
         </Link>
       </header>
       <PushAsk />
+      <Suspense>
+        <BoothAsks />
+      </Suspense>
       <Suspense fallback={<Loading as="rows" />}>
         <Booths />
       </Suspense>

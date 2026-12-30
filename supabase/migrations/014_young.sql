@@ -3,7 +3,8 @@
 --   2. Being asked before you're sat in a group booth with people you don't know.
 --   3. "Ask me first" starts on for everyone under 18, and a flood of requests arrives slowly.
 --   4. The short cards people see about all this.
--- Run after 012 (and 013, if it's there). Paste all of this into the Supabase SQL Editor and
+-- Run after 013. If you ever run 013 again, run this one again after it.
+-- Paste all of this into the Supabase SQL Editor and
 -- press Run. It either all works or changes nothing, and running it twice is fine.
 begin;
 
@@ -164,17 +165,18 @@ $$;
 
 create or replace function private.can_see_profile(other uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select other = auth.uid()
-    or exists (select 1 from public.connections
-      where (requester_id = auth.uid() and addressee_id = other)
-         or (requester_id = other and addressee_id = auth.uid()))
-    or (not private.is_blocked(other)
-      and (private.finds_adult(auth.uid(), other)
-        or (private.has_settings(auth.uid()) and not private.is_adult(auth.uid()))))
-    -- so you can still find and unblock someone you could see when you blocked them
-    or (exists (select 1 from public.blocks
-        where blocker_id = auth.uid() and blocked_id = other and knew)
-      and (private.is_adult(other) or not private.is_adult(auth.uid())))
+  select other = auth.uid() or private.may_review(other)
+    or (not private.is_gone(other) and (
+      exists (select 1 from public.connections
+        where (requester_id = auth.uid() and addressee_id = other)
+           or (requester_id = other and addressee_id = auth.uid()))
+      or (not private.is_blocked(other)
+        and (private.finds_adult(auth.uid(), other)
+          or (private.has_settings(auth.uid()) and not private.is_adult(auth.uid()))))
+      -- so you can still find and unblock someone you could see when you blocked them
+      or (exists (select 1 from public.blocks
+          where blocker_id = auth.uid() and blocked_id = other and knew)
+        and (private.is_adult(other) or not private.is_adult(auth.uid())))))
 $$;
 
 -- Explore: between adults only. For someone who grew up here it stays off, both ways, until
@@ -199,7 +201,7 @@ create or replace function private.can_see_media(media_path text) returns boolea
 language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.post_media m join public.posts p on p.id = m.post_id
-    where media_path in (m.path, m.poster) and (
+    where media_path in (m.path, m.poster) and p.down_at is null and (
       private.can_see_post(p.id)
       or (private.can_explore(p.user_id) and private.explore_may_use(p.catalog_id)
         and not private.has_rule(p.id) and not private.from_before_18(p.user_id, p.created_at)
@@ -235,7 +237,7 @@ create or replace function public.explore_posts() returns table (
   ), latest as (
     select l.*, pool.mutual from pool cross join lateral (
       select p.* from public.posts p
-      where p.user_id = pool.id and private.explore_may_use(p.catalog_id) and not private.has_rule(p.id)
+      where p.user_id = pool.id and p.down_at is null and private.explore_may_use(p.catalog_id) and not private.has_rule(p.id)
         and not private.from_before_18(p.user_id, p.created_at)
         and exists (select 1 from public.post_media m
           where m.post_id = p.id and m.position = 0 and m.seconds is null)
@@ -284,7 +286,7 @@ $$;
 
 create or replace function private.can_see_page(p public.missing_pages) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select p.author_id = auth.uid() or (private.page_is_open(p) and (p.about_id = auth.uid()
+  select p.author_id = auth.uid() or (private.page_is_open(p) and not private.is_gone(p.author_id) and (p.about_id = auth.uid()
     or (p.shared and private.is_friend(p.about_id)
       and private.shares_then(auth.uid(), p.author_id, p.created_at))))
 $$;
@@ -292,7 +294,8 @@ $$;
 -- Notes, reactions and votes on a mutual friend's card.
 create or replace function private.can_see_note(pid uuid, writer uuid, at timestamptz) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select private.can_see_post(pid) and (private.owns_post(pid) or private.shares_then(auth.uid(), writer, at))
+  select private.can_see_post(pid) and not private.is_gone(writer)
+    and (private.owns_post(pid) or private.shares_then(auth.uid(), writer, at))
 $$;
 -- A vote has no time of its own, so it counts as old as its card.
 create or replace function private.can_see_vote(pid uuid, voter uuid) returns boolean
@@ -310,7 +313,7 @@ create policy "See votes on polls you can see" on public.poll_votes for select t
   using (user_id = (select auth.uid()) or private.can_see_vote(post_id, user_id));
 create or replace function private.sees_note_id(cid uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.comments c where c.id = cid
+  select exists (select 1 from public.comments c where c.id = cid and c.down_at is null
     and (c.user_id = auth.uid() or private.can_see_note(c.post_id, c.user_id, c.created_at)))
 $$;
 drop policy if exists "See likes on notes" on public.comment_likes;
@@ -320,13 +323,13 @@ create policy "See likes on notes" on public.comment_likes for select to authent
 create or replace function private.takes_reply(pid uuid, parent uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select parent is null or exists (select 1 from public.comments c join public.posts p on p.id = c.post_id
-    where c.id = parent and c.post_id = pid and c.parent_id is null
+    where c.id = parent and c.post_id = pid and c.parent_id is null and c.down_at is null
       and not p.replies_off and private.can_see_note(pid, c.user_id, c.created_at))
 $$;
 create or replace function private.likes_note(cid uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.comments c join public.posts p on p.id = c.post_id
-    where c.id = cid and not p.note_likes_off and private.can_see_note(p.id, c.user_id, c.created_at)
+    where c.id = cid and c.down_at is null and not p.note_likes_off and private.can_see_note(p.id, c.user_id, c.created_at)
       and not private.is_limited(p.id))
 $$;
 create or replace function public.note_likes(p_posts uuid[]) returns table (note_id uuid, likes int, mine boolean)
@@ -334,11 +337,12 @@ language sql stable security definer set search_path = '' as $$
   select c.id, count(*)::int, bool_or(l.user_id = auth.uid())
   from public.comments c join public.comment_likes l on l.comment_id = c.id
   where c.post_id = any (p_posts[1:100]) and private.can_see_note(c.post_id, c.user_id, c.created_at)
+    and c.down_at is null and not private.is_gone(l.user_id)
   group by c.id
 $$;
 create or replace function private.can_see_shared_file(file text) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.comments c where c.photo_path = file
+  select exists (select 1 from public.comments c where c.photo_path = file and c.down_at is null
       and private.can_see_note(c.post_id, c.user_id, c.created_at))
     or exists (select 1 from public.slips s where file in (s.photo_path, s.voice_path, s.video_path)
       and private.sees_slip(auth.uid(), s.booth_id, s.user_id, s.created_at))
@@ -658,7 +662,7 @@ language sql stable security definer set search_path = '' as $$
   select p.id, case when not private.same_side(auth.uid(), p.id) and not private.is_friend(p.id)
       then 'Someone' else coalesce(nullif(p.full_name, ''), p.username) end
   from public.booth_asks a join public.profiles p on p.id = a.user_id
-  where a.booth_id = p_booth and private.in_booth(p_booth)
+  where a.booth_id = p_booth and private.in_booth(p_booth) and not private.is_gone(p.id)
   order by a.asked_at, p.username
 $$;
 
@@ -677,8 +681,8 @@ language sql stable security definer set search_path = '' as $$
         order by m.joined_at, p.username), '[]')
       from public.booth_members m join public.profiles p on p.id = m.user_id
       cross join lateral (select not private.can_share_space(auth.uid(), p.id) as apart,
-        not private.same_side(auth.uid(), p.id)
-          and not private.are_friends(auth.uid(), p.id) as age) k
+        private.is_gone(p.id) or (not private.same_side(auth.uid(), p.id)
+          and not private.are_friends(auth.uid(), p.id)) as age) k
       where m.booth_id = b.id and m.user_id <> auth.uid()),
     to_jsonb(l),
     (select count(*)::int from (select 1 from public.slips s

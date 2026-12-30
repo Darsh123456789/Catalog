@@ -2,6 +2,7 @@
 -- down in a way that can be undone, and telling people what they should hear.
 -- Paste all of this into the Supabase SQL Editor and press Run. It either all works or
 -- changes nothing, and running it twice is fine. Put the new version of the site up first.
+-- If 014 is already in and you run this again, run 014 again after it.
 begin;
 
 -- 1. Closing an account ---------------------------------------------------------------

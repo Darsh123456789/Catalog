@@ -12,6 +12,8 @@ You need to be 13 or older to use Catalogs. If you're under 18, a few things wor
 - You can add an adult you know, like a parent or an aunt. They see your cards only after they add you back.
 - You're never in Explore, and you don't see it.
 - You can't be put in a group or a catalog with an adult who isn't one of your regulars.
+- People ask before they add you. You can change that under **Who can see you**.
+- If you add someone you have no regulars in common with, we ask if you know them first.
 - Your birthday is never shown to anyone.
 
 This all comes from the birthday you gave when you signed up. It can't be changed in the app.
@@ -20,7 +22,9 @@ Other people under 18 can find you and add you. They see your cards, chat with y
 
 ## When you turn 18
 
-Your account changes by itself that day. Adults can find you, and Explore can show some photos from your latest card to adults you don't know, even a card from before your birthday. If you'd rather it didn't, open **You**, tap **Edit**, then **Who can see you**, and switch off **Show me in Explore New Friends**. The switch appears once you're 18.
+Nothing opens by itself. Your regulars stay your regulars, and adults you don't know can't find you or add you until you say so. You also can't add people under 18 any more, though they can still add you.
+
+To let adults find you, open **You**, tap **Edit**, then **Who can see you**, and switch on **Let other adults find me**. **Show me in Explore New Friends** is there too, and it's off. If you turn it on, only cards you post after your 18th birthday can ever show up there.
 
 ## Things worth knowing
 

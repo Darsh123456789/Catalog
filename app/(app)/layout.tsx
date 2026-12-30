@@ -9,6 +9,7 @@ import { Links, NavLinks } from "@/app/components/Nav";
 import { Phone } from "@/app/components/Phone";
 import { StreakTabs } from "@/app/components/StreakTabs";
 import { Wordmark } from "@/app/components/Wordmark";
+import { YoungCard } from "@/app/components/young/YoungCard";
 import { getFrame, getMember } from "@/lib/member";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -83,6 +84,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main id="main" className="min-w-0 pb-24 md:pb-16">
+        <Suspense>
+          <YoungCard />
+        </Suspense>
         {children}
       </main>
       <HideUndo />
