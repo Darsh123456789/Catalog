@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Loading } from "@/app/components/Page";
+import { ProfileShape } from "@/app/(app)/u/[username]/loading";
 import { ProfileView } from "@/app/components/ProfileView";
 
 export const metadata: Metadata = { title: "You" };
 
 export default function MePage({ searchParams }: PageProps<"/me">) {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<ProfileShape mine />}>
       <Me searchParams={searchParams} />
     </Suspense>
   );

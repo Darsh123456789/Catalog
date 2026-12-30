@@ -195,7 +195,7 @@ function NoteForm({
           </button>
         </div>
       ) : null}
-      <div className="flex items-center border border-line bg-paper pl-3 focus-within:border-ink">
+      <div className="flex items-center border border-edge bg-paper pl-3 focus-within:border-ink">
         <input
           ref={box}
           data-talk=""

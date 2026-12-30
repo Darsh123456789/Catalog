@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { setBlocked, setQuiet } from "@/app/actions/people";
 import { answerWith, deletePost, hideCard, keepCard, setCard } from "@/app/actions/posts";
+import { offerUndo } from "@/app/components/HideUndo";
 import { Confirm, CopyLink, MenuButton, Row } from "@/app/components/MenuParts";
 import { NoteSettings } from "@/app/components/NoteSettings";
 import { ReportForm } from "@/app/components/Report";
@@ -113,7 +114,7 @@ export function PostMenu({ post }: { post: FeedPost }) {
                     Take me off this card
                   </Row>
                 ) : null}
-                <Row disabled={pending} onClick={run(() => hideCard(post.id))}>
+                <Row disabled={pending} onClick={run(() => hideCard(post.id), undefined, () => offerUndo(post.id))}>
                   Hide this card
                 </Row>
                 <Row

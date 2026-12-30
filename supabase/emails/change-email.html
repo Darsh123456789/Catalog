@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  body, .page { background: #121816 !important; color: #edf1ea !important; }
+  .btn { background: #cfdd8b !important; color: #1b2420 !important; }
+  .small { color: #9da8a0 !important; }
+}
+</style>
+</head>
+<body style="margin:0;background:#ffffff;color:#1b2420;font-family:Verdana,Arial,sans-serif;font-size:16px;line-height:1.5">
+  <table class="page" role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:480px;margin:0 auto">
+    <tr><td style="padding:32px 20px 0">
+      <span style="display:inline-block;background:#cfdd8b;color:#1b2420;font-weight:bold;font-size:20px;padding:8px 18px;border-radius:10px 10px 0 0">Catalogs</span>
+    </td></tr>
+    <tr><td style="padding:0 20px"><div style="border-top:3px solid #cfdd8b;font-size:0;line-height:0">&nbsp;</div></td></tr>
+    <tr><td style="padding:20px 20px 40px;overflow-wrap:anywhere">
+      <h1 style="margin:0 0 12px;font-size:24px;font-weight:normal;line-height:1.25">A new email for your account</h1>
+      <p style="margin:0 0 24px">Someone asked to change the email on your Catalogs account{{ if .Email }} from {{ .Email }}{{ end }} to {{ .NewEmail }}.</p>
+      <p style="margin:0 0 24px">If that was you, open this link. If your other address got one too, open both. Each works once, for a short while.</p>
+      <p style="margin:0 0 28px"><a class="btn" href="{{ .SiteURL }}/auth/email?token_hash={{ .TokenHash }}&amp;type=email_change" style="display:inline-block;background:#1b2420;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 22px">Confirm the change</a></p>
+      <p class="small" style="margin:0;color:#5e6862;font-size:14px">Wasn't you? Don't open it. Log in and change your password, because someone else may know it.</p>
+    </td></tr>
+  </table>
+</body>
+</html>

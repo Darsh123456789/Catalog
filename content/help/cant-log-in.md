@@ -29,7 +29,7 @@ Check for typos, and tap **Show** to see your password as you type it. Then try 
 
 ## You can't get into that email any more
 
-Try your email company first. Getting that address back is the quickest way in. We can't move an account to a new address because someone asks, since that someone might not be you.
+Try your email company first. Getting that address back is the quickest way in. We can't move an account to a new address because someone asks, since that someone might not be you. If you're still logged in somewhere, you can try changing it yourself: open **You**, tap **Edit**, then **Password and signing in**.
 
 ## You think someone else got in
 

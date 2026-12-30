@@ -20,7 +20,7 @@ There's no way to get any of it back, for you or for us.
 
 ## Before you go
 
-Save any photos you want to keep. There isn't a button that downloads everything at once.
+If you want to keep a copy, open **You**, tap **Edit**, then **Download your things**. It makes one file with everything you've made.
 
 Cards other people made stay with them, even if you're in the picture. Ask them to delete one, or report it if it breaks the [Rules](/rules).
 

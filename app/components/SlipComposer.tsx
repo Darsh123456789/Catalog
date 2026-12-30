@@ -153,7 +153,7 @@ export function SlipComposer({
             event.preventDefault();
             send();
           }}
-          className="bare field-sizing-content max-h-32 min-h-11 flex-1 resize-none px-1.5 py-[9px]"
+          className="bare field-sizing-content max-h-32 min-h-11 flex-1 resize-none border border-edge px-2.5 py-[9px] focus:border-ink"
         />
         {ready ? (
           <button type="submit" aria-label="Send" className="grid size-11 shrink-0 place-items-center bg-tab text-on-tab hover:bg-tab-deep">

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/app/components/Avatar";
+import { BackLink } from "@/app/components/BackLink";
 import { sitWith } from "@/app/actions/booth";
 import { FriendButton } from "@/app/components/FriendButton";
 import { Icon } from "@/app/components/Icon";
@@ -101,6 +102,7 @@ export async function ProfileView({ username, show }: { username?: string; show?
     <div data-accent={person.color ?? undefined} className="mx-auto max-w-2xl pb-6 md:pt-4 lg:max-w-3xl">
       <header>
         <div className="relative h-28 border-b-2 border-tab bg-track md:h-44">
+          {username === undefined ? null : <BackLink over />}
           {person.cover_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={person.cover_url} alt="" className="size-full object-cover" />

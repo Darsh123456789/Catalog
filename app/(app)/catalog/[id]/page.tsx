@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/app/components/Avatar";
+import { BackLink } from "@/app/components/BackLink";
 import { Invitation, LeaveButton } from "@/app/components/CatalogForms";
 import { Countdown } from "@/app/components/Countdown";
 import { Icon } from "@/app/components/Icon";
@@ -19,9 +20,14 @@ import type { Catalog, PostRow, Profile } from "@/types/database";
 
 export default function CatalogPage({ params, searchParams }: PageProps<"/catalog/[id]">) {
   return (
-    <Suspense fallback={<Loading />}>
-      <CatalogView params={params} searchParams={searchParams} />
-    </Suspense>
+    <>
+      <div className="mx-auto -mb-3 max-w-2xl md:pt-3">
+        <BackLink />
+      </div>
+      <Suspense fallback={<Loading />}>
+        <CatalogView params={params} searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 
@@ -73,7 +79,7 @@ async function CatalogView({
 
   return (
     <div data-accent={catalog.color ?? undefined}>
-      <header className="mx-auto mb-3 max-w-2xl md:pt-3">
+      <header className="mx-auto mb-3 max-w-2xl">
         <h1 className={`flex border-b-2 pl-2.5 pt-3 ${sealed ? "border-seal" : "border-tab"}`}>
           <Tab size="lg" tone={sealed ? "seal" : "tab"}>
             {catalog.title}

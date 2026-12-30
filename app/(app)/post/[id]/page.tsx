@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/app/components/BackLink";
 import { Loading } from "@/app/components/Page";
 import { PostCard } from "@/app/components/PostCard";
 import { isUuid } from "@/lib/ids";
@@ -11,6 +12,7 @@ import type { PostRow } from "@/types/database";
 export default function PostPage({ params }: PageProps<"/post/[id]">) {
   return (
     <div className="mx-auto max-w-2xl md:pt-4 lg:max-w-[1180px] lg:px-4">
+      <BackLink />
       <Suspense fallback={<Loading />}>
         <PostView params={params} />
       </Suspense>

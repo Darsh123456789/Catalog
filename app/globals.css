@@ -14,6 +14,8 @@
   --wash: #f4f6f1;
   --track: #ebefe7;
   --bar: #bcc7be;
+  /* Around empty text boxes. At least 3 to 1 against what's behind it. */
+  --edge: #7f8a82;
   --seal: #1b2420;
   --alert: #b42318;
   --tab: #cfdd8b;
@@ -64,6 +66,7 @@
   --wash: #1b2320;
   --track: #28312c;
   --bar: #5a675f;
+  --edge: #6a776f;
   --seal: #34413b;
   --alert: #ff9d8f;
 }
@@ -77,6 +80,7 @@
   --color-wash: var(--wash);
   --color-track: var(--track);
   --color-bar: var(--bar);
+  --color-edge: var(--edge);
   --color-seal: var(--seal);
   --color-alert: var(--alert);
   --color-tab: var(--tab);
@@ -181,7 +185,7 @@
     @apply bg-track text-ink hover:bg-line;
   }
   .field {
-    @apply w-full border border-line bg-paper px-3 py-2.5 text-ink placeholder:text-muted focus:border-ink focus:outline-none;
+    @apply w-full border border-edge bg-paper px-3 py-2.5 text-ink placeholder:text-muted focus:border-ink focus:outline-none;
   }
   .bare {
     @apply w-full bg-transparent text-ink placeholder:text-muted focus:outline-none;

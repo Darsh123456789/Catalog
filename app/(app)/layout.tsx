@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BoothDot } from "@/app/components/BoothDot";
 import { Fresh } from "@/app/components/Fresh";
+import { HideUndo } from "@/app/components/HideUndo";
 import { Icon } from "@/app/components/Icon";
 import { Logo } from "@/app/components/Logo";
 import { Links, NavLinks } from "@/app/components/Nav";
@@ -84,6 +85,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <main id="main" className="min-w-0 pb-24 md:pb-16">
         {children}
       </main>
+      <HideUndo />
     </div>
   );
 }

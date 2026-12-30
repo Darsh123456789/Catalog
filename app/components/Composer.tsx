@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Studio } from "@/app/components/studio/Studio";
 import { AudiencePicker } from "@/app/components/AudiencePicker";
+import { CloseButton } from "@/app/components/BackLink";
 import { buzz } from "@/lib/haptics";
 import { Avatar } from "@/app/components/Avatar";
 import { FriendChecks } from "@/app/components/FriendChecks";
@@ -149,6 +149,23 @@ export function Composer({
     setShown(undefined);
   }
 
+  // Next.js keeps this page's state for later visits, so clear it by hand.
+  function clear() {
+    photos.forEach((photo) => URL.revokeObjectURL(photo.preview));
+    setKind("photos");
+    setText("");
+    setPhotos([]);
+    setOptions(["", "", ""]);
+    setPrediction(false);
+    setWords(PLAIN);
+    setAudience("everyone");
+    setTogether([]);
+    setCatalogId(startIn);
+    setNewTitle("");
+    setError(null);
+    setRound((current) => current + 1);
+  }
+
   async function share(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!ready) return;
@@ -191,19 +208,7 @@ export function Composer({
       if (kind === "words" && Object.values(words).some(Boolean)) {
         await supabase.from("posts").update({ paper, lettering: words.lettering, text_size: words.size, text_align: words.align }).eq("id", id);
       }
-      // Next.js keeps this page's state for later visits, so clear it by hand.
-      photos.forEach((photo) => URL.revokeObjectURL(photo.preview));
-      setKind("photos");
-      setText("");
-      setPhotos([]);
-      setOptions(["", "", ""]);
-      setPrediction(false);
-      setWords(PLAIN);
-      setAudience("everyone");
-      setTogether([]);
-      setCatalogId(startIn);
-      setNewTitle("");
-      setRound((current) => current + 1);
+      clear();
       router.push(target && target === startIn ? `/catalog/${target}` : "/");
       router.refresh();
     } catch (caught) {
@@ -221,9 +226,11 @@ export function Composer({
     <>
       <form onSubmit={share} className="mx-auto max-w-2xl md:pt-2">
         <div className="flex h-12 items-center justify-between px-1">
-          <Link href="/" aria-label="Close" className="grid size-11 place-items-center hover:bg-wash">
-            <Icon name="close" className="size-[22px]" />
-          </Link>
+          <CloseButton
+            unsaved={Boolean(photos.length || text.trim() || choices.length || newTitle.trim()) || status !== "idle"}
+            question="Close this card? What you've added so far will be lost."
+            onDrop={clear}
+          />
           <div className="flex flex-1 justify-center" role="group" aria-label="Kind of card">
             {kinds.map(({ id, label }) => (
               <button
@@ -402,7 +409,7 @@ export function Composer({
                 onChange={(event) =>
                   setOptions(options.map((old, i) => (i === index ? event.target.value : old)))
                 }
-                className="bare h-[46px] border-b border-line"
+                className="bare h-[46px] border-b border-edge focus:border-ink"
               />
             ))}
             {options.length < 4 ? (

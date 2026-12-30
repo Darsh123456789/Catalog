@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { Loading } from "@/app/components/Page";
+import { ProfileShape } from "@/app/(app)/u/[username]/loading";
 import { ProfileView } from "@/app/components/ProfileView";
 
 export default function ProfilePage(props: PageProps<"/u/[username]">) {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<ProfileShape />}>
       <Someone {...props} />
     </Suspense>
   );

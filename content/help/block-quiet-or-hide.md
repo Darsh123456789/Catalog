@@ -12,7 +12,7 @@ To undo it, open their profile, tap the three dots, then **Show their cards in y
 
 ## Hide: just this card
 
-Tap the three dots on a card, then **Hide this card**. It leaves your Drawer. You can still find it on their profile.
+Tap the three dots on a card, then **Hide this card**. It leaves your Drawer. You can still find it on their profile. Tap **Undo** right after, or find it later under **Hidden cards** in Settings.
 
 ## Remove: you're not regulars any more
 

@@ -3,6 +3,7 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { BackLink } from "@/app/components/BackLink";
 import { BoothFace } from "@/app/components/BoothList";
 import { BoothMenu } from "@/app/components/BoothMenu";
 import { Icon } from "@/app/components/Icon";
@@ -332,9 +333,7 @@ export function Conversation({
       className="booth-frame fixed inset-x-0 top-[var(--above,0px)] z-30 flex h-[var(--visible,100dvh)] flex-col bg-paper md:static md:-mb-16 md:h-dvh"
     >
       <header className="flex h-[58px] shrink-0 items-center gap-2 border-b border-line pr-1.5 md:h-[66px] md:pl-3">
-        <Link href="/booth" aria-label="All booths" className="-mr-2 grid size-11 shrink-0 place-items-center hover:bg-wash lg:hidden">
-          <Icon name="left" />
-        </Link>
+        <BackLink className="-mr-2" />
         <BoothFace booth={booth} />
         <div className="min-w-0 flex-1 leading-tight">
           <h1 className="truncate text-[17px] font-medium">
