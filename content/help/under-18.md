@@ -11,7 +11,7 @@ You need to be 13 or older to use Catalogs. If you're under 18, a few things wor
 - Adults can't find you, open your profile or add you.
 - You can add an adult you know, like a parent or an aunt. They see your cards only after they add you back.
 - You're never in Explore, and you don't see it.
-- You can't be put in a group or a catalog with an adult you aren't friends with.
+- You can't be put in a group or a catalog with an adult who isn't one of your regulars.
 - Your birthday is never shown to anyone.
 
 This all comes from the birthday you gave when you signed up. It can't be changed in the app.

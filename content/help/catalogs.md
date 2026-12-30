@@ -1,6 +1,6 @@
 ---
 title: Catalogs
-summary: Keep cards together, alone or with friends.
+summary: Keep cards together, alone or with your regulars.
 order: 3
 ---
 
@@ -10,8 +10,8 @@ A catalog is a collection of cards, like a trip, a year or a dog.
 
 1. Open **You**, then the **Catalogs** tab.
 2. Tap **New catalog** and give it a name.
-3. Under **Who can add to it?**, pick any friends you want adding cards with you. They get an invitation and can say no.
-4. Under **Who can see it?**, choose **Friends, plus anyone invited** or **Only people invited**. You can't change this one later.
+3. Under **Who can add to it?**, pick any regulars you want adding cards with you. They get an invitation and can say no.
+4. Under **Who can see it?**, choose **Regulars, plus anyone invited** or **Only people invited**. You can't change this one later.
 5. Tap **Create catalog**.
 
 ## Add a card
@@ -24,7 +24,7 @@ Turn on **Seal it until later** when you make the catalog, and choose when it op
 
 ## Invite people, or change the name
 
-Open the catalog and tap **Invite and edit**. Adults can't share a catalog with someone under 18 unless the two of them are friends.
+Open the catalog and tap **Invite and edit**. Adults can't share a catalog with someone under 18 unless the two of them are regulars.
 
 ## Leave one
 

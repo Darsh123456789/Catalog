@@ -32,7 +32,7 @@ Nobody should see your cards because they found your name. Adding someone shares
 
 ## Remove someone
 
-Open their profile, tap the three dots, then **Remove friend**. They aren't told, and you'll stop seeing each other's cards.
+Open their profile, tap the three dots, then **Remove from your regulars**. They aren't told, and you'll stop seeing each other's cards.
 
 ## You can't find someone
 

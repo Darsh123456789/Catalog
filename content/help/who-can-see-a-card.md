@@ -21,9 +21,9 @@ People you leave out can't tell.
 
 Tap the three dots on your card, then **Edit card, or change who sees it**. Pick again and tap **Save changes**.
 
-## When a friend is on the card with you
+## When a regular is on the card with you
 
-If you use **Put friends on this card**, they're asked first. Once they say yes, their friends can see the card too, as long as it's open to all your regulars.
+If you use **Put regulars on this card**, they're asked first. Once they say yes, their regulars can see the card too, as long as it's open to all your regulars.
 
 To take yourself off someone's card, tap its three dots, then **Take me off this card**.
 

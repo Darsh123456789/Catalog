@@ -36,4 +36,4 @@ People adding you, invitations and catalog openings always show on your Notifica
 
 ## Just one person or one booth
 
-To mute a booth, tap its three dots, then **Mute**. To stop seeing one friend's cards, [quiet them](/help/block-quiet-or-hide).
+To mute a booth, tap its three dots, then **Mute**. To stop seeing one person's cards, [quiet them](/help/block-quiet-or-hide).
