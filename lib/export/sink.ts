@@ -9,10 +9,15 @@ const PIECE = 1024 * 1024;
 
 /** Throws away the copy kept on this device while a download was being made. */
 export async function clearExport() {
-  try {
-    await (await navigator.storage.getDirectory()).removeEntry(TEMPORARY);
-  } catch {
-    // There wasn't one.
+  // A worker that was just stopped can hold on to the file for a moment longer.
+  for (let tries = 0; tries < 20; tries++) {
+    try {
+      await (await navigator.storage.getDirectory()).removeEntry(TEMPORARY);
+      return;
+    } catch (caught) {
+      if ((caught as Error).name !== "NoModificationAllowedError") return; // There wasn't one.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
   }
 }
 
