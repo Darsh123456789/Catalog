@@ -56,7 +56,8 @@ export default function PrivacyPage() {
       <p>
         Go to Settings, then Delete my account, and type your password. Your profile, cards, photos, videos, notes,
         slips and friendships are erased right away, for you and everyone who could see them. Backups
-        can hold a copy for a short time before they&apos;re overwritten.
+        can hold a copy for a short time before they&apos;re overwritten. When anyone reports something,
+        a private copy of it can be kept for up to 90 days after the report is closed, or for a year where the law asks for it.
       </p>
 
       <h2 className="subtitle">Children</h2>

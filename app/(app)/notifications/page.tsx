@@ -46,6 +46,7 @@ const kindsIn = (group: Group) =>
     [
       "post", "catalog_post", "issue", "like", "note_like", "comment", "reply", "request", "added", "accepted",
       "with", "invite", "joined", "opened", "returned", "turn", "turn_missed", "turn_declined", "page", "resolved",
+      "report", "looked", "taken_down", "put_back",
     ] as NotificationKind[]
   ).filter((kind) => newsLook(kind).group === group);
 

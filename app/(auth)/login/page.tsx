@@ -17,7 +17,9 @@ export default function Page({ searchParams }: PageProps<"/login">) {
 }
 
 async function LinkNote({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
-  if ((await searchParams).link !== "expired") return null;
+  const { link } = await searchParams;
+  if (link === "closed") return <p className="mb-5 bg-wash px-3 py-3">This account is closed.</p>;
+  if (link !== "expired") return null;
   return (
     <p className="mb-5 bg-wash px-3 py-3">
       That link didn&apos;t work here. If you were confirming your email, try logging in. If you were

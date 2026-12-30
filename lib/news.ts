@@ -1,6 +1,7 @@
 import type { IconName } from "@/app/components/Icon";
 import { monthIn } from "@/lib/months";
 import { REACTIONS, type ReactionKind } from "@/lib/reactions";
+import { backLine, downLine } from "@/lib/reports";
 import type { NotificationKind } from "@/types/database";
 
 type News = { who: string; catalog: string; detail: string | null };
@@ -29,6 +30,16 @@ const sentences: Record<NotificationKind, (news: News) => string> = {
   issue: () => "Your monthly issue is here",
   resolved: ({ who }) => `${who} settled a prediction you voted on`,
   opened: ({ catalog }) => `${catalog} is open. Go and see`,
+  // Never what was reported, or anyone's name.
+  report: ({ detail }) =>
+    detail === "urgent"
+      ? "Look at this now. Someone may be at risk"
+      : detail === "reply"
+        ? "Someone wrote back about something you took down"
+        : "There's a new report to look at",
+  looked: () => "We looked at what you reported",
+  taken_down: ({ detail }) => `${downLine(detail)} You can write back once`,
+  put_back: ({ detail }) => backLine(detail),
 };
 
 /** One sentence, the same on the Notifications page and on a phone. */
@@ -45,6 +56,9 @@ export function newsHref(news: {
   if (news.kind === "request" || news.kind === "added") return "/friends";
   if (news.kind === "returned") return "/returned";
   if (news.kind === "page") return "/pages";
+  if (news.kind === "report") return "/reports";
+  if (news.kind === "taken_down") return "/taken-down";
+  if (news.kind === "looked" || news.kind === "put_back") return "/notifications";
   if (news.kind === "issue") return `/issue/${monthIn(news.timeZone, -1, new Date(news.at))}`;
   if (news.postId) return `/post/${news.postId}`;
   if (news.catalogId) return `/catalog/${news.catalogId}`;
@@ -52,13 +66,14 @@ export function newsHref(news: {
 }
 
 type Look = { group: Group; icon: IconName; tone: string };
-export type Group = "cards" | "reactions" | "notes" | "people" | "together";
+export type Group = "cards" | "reactions" | "notes" | "people" | "together" | "safety";
 export const GROUPS: Record<Group, string> = {
   cards: "New cards",
   reactions: "Reactions",
   notes: "Notes",
   people: "People",
   together: "Together",
+  safety: "Safety",
 };
 
 // One color for each group, so you can tell them apart before reading a word.
@@ -68,6 +83,7 @@ const tones: Record<Group, string> = {
   notes: "bg-[#a9d3f5] text-[#1b2420]",
   people: "bg-seal text-white",
   together: "bg-[#e0c4f2] text-[#1b2420]",
+  safety: "bg-track text-ink",
 };
 const looks: Record<NotificationKind, [Group, IconName]> = {
   post: ["cards", "photo"],
@@ -90,6 +106,10 @@ const looks: Record<NotificationKind, [Group, IconName]> = {
   turn_declined: ["together", "camera"],
   page: ["together", "page"],
   resolved: ["together", "poll"],
+  report: ["safety", "flag"],
+  looked: ["safety", "check"],
+  taken_down: ["safety", "flag"],
+  put_back: ["safety", "back"],
 };
 
 export function newsLook(kind: NotificationKind): Look {

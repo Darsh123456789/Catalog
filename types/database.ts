@@ -62,7 +62,11 @@ export type NotificationKind =
   | "turn_declined"
   | "page"
   | "issue"
-  | "resolved";
+  | "resolved"
+  | "report"
+  | "looked"
+  | "taken_down"
+  | "put_back";
 
 export type PostRow = {
   id: string;

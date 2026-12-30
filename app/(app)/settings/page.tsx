@@ -32,10 +32,11 @@ export default function SettingsPage() {
 
 async function SettingsView() {
   const { supabase, userId, settings } = await requireMember();
-  const [{ data: profile, error }, { data: blocks }, { data: moderator }] = await Promise.all([
+  const [{ data: profile, error }, { data: blocks }, { data: moderator }, { data: waiting }] = await Promise.all([
     supabase.from("profiles").select(`${PROFILE_COLUMNS}, cover_url, link, now_line, color, photo_shape, grid, hidden`).eq("id", userId).single(),
     supabase.from("blocks").select("blocked_id"),
     supabase.rpc("is_moderator"),
+    supabase.rpc("reports_waiting"),
   ]);
   if (error) throw new Error(error.message);
   const { data: blocked } = await supabase
@@ -131,7 +132,7 @@ async function SettingsView() {
       </Group>
 
       <Group title="Account">
-        {moderator ? <Go href="/reports" icon="flag" title="Reports" about="See what people have reported, and decide what happens." /> : null}
+        {moderator ? <Go href="/reports" icon="flag" title="Reports" count={Number(waiting) || 0} about="See what people have reported, and decide what happens." /> : null}
         <Go href="/import" icon="photo" title="Bring in Instagram photos" about="Turn your old Instagram posts into a catalog." />
         <Fold id="account" icon="settings" title="Password and signing in" about="Change your password, or sign out other devices.">
           <div className="flex flex-col items-start gap-3 [&>form]:w-full">
@@ -166,7 +167,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** A line that leads to a page of its own. */
-function Go({ href, icon, title, about }: { href: string; icon: IconName; title: string; about: string }) {
+function Go({ href, icon, title, about, count = 0 }: { href: string; icon: IconName; title: string; about: string; count?: number }) {
   return (
     <Link href={href} className="flex min-h-[68px] items-center gap-3.5 border-b border-line px-3 py-2.5 hover:bg-wash md:px-2">
       <Icon name={icon} className="size-[22px]" />
@@ -174,6 +175,12 @@ function Go({ href, icon, title, about }: { href: string; icon: IconName; title:
         <span className="block font-medium">{title}</span>
         <span className="block text-[14px] text-muted">{about}</span>
       </span>
+      {count ? (
+        <span className="min-w-7 bg-tab px-1.5 text-center font-medium tabular-nums leading-7 text-on-tab">
+          {count}
+          <span className="sr-only"> waiting</span>
+        </span>
+      ) : null}
       <Icon name="right" className="size-[18px] text-muted" />
     </Link>
   );

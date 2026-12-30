@@ -20,7 +20,7 @@ Pick the reason that fits best and add anything that helps. If anyone under 18 i
 
 A person looks at it. If it breaks the [Rules](/rules), it can be taken down, and the account can be closed.
 
-You won't get a message in the app about what was decided. A card you report leaves your Drawer straight away.
+You'll hear that we looked at it, but not what was decided. A card you report leaves your Drawer straight away.
 
 ## Will they know it was me?
 

@@ -77,10 +77,10 @@ function compose(job: Job) {
   }
   const { kind, detail, post_id, catalog_id, username, at, time_zone } = job;
   return {
-    title: GROUPS[newsLook(kind).group],
+    title: kind === "report" ? (detail === "urgent" ? "Urgent report" : "Reports") : GROUPS[newsLook(kind).group],
     body: newsLine(kind, { who, catalog: job.catalog ?? "a catalog", detail }),
     url: newsHref({ kind, postId: post_id, catalogId: catalog_id, username, at, timeZone: time_zone }),
-    tag: `${kind}-${kind === "comment" || kind === "reply" ? at : ""}${post_id ?? catalog_id ?? username ?? ""}`,
+    tag: `${kind}-${kind === "comment" || kind === "reply" || kind === "report" || kind === "taken_down" ? at : ""}${post_id ?? catalog_id ?? username ?? ""}`,
   };
 }
 
@@ -111,7 +111,7 @@ export async function POST(request: Request) {
     return new Response(null, { status: 204 });
   }
   const message = compose(job);
-  const urgent = job.kind === "call" || job.kind === "slip";
+  const urgent = job.kind === "call" || job.kind === "slip" || (job.kind === "report" && job.detail === "urgent");
   await Promise.all([
     ...phones,
     ...job.devices.map(async (device) => {

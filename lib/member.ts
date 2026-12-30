@@ -38,6 +38,8 @@ const load = cache(async () => {
     )
     .eq("user_id", who.userId)
     .maybeSingle();
+  // This account was closed while they were here.
+  if (error?.code === "PT403") redirect("/login?link=closed");
   if (error) throw new Error(error.message);
   return { ...who, settings: settings as Settings | null };
 });

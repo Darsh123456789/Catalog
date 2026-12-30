@@ -43,6 +43,8 @@ export function explain(error: { code?: string; message: string }) {
   switch (error.code) {
     case "invalid_credentials":
       return "Those don't match. Check for typos and try again.";
+    case "user_banned":
+      return "This account is closed.";
     case "email_not_confirmed":
       return "Confirm your email first. The link is in your inbox.";
     case "user_already_exists":
