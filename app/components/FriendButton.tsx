@@ -25,9 +25,11 @@ export function FriendButton({
     });
   };
 
-  const button = (label: string, action: () => void, main = false) => (
+  const button = (label: string, action: () => void, main = false, first = false) => (
     <button
       type="button"
+      // The button that was pressed is gone, so a screen reader starts at the safe answer.
+      autoFocus={first}
       disabled={pending}
       onClick={action}
       aria-label={`${label}: ${name}`}
@@ -55,7 +57,7 @@ export function FriendButton({
         {confirming && (friendship === "friends" || friendship === "added") ? (
           <>
             {button("Remove", run(() => endConnection(personId)))}
-            {button("Keep", () => setConfirming(false))}
+            {button("Keep", () => setConfirming(false), false, true)}
           </>
         ) : null}
         {friendship === "blocked" ? button("Unblock", run(() => setBlocked(personId, false))) : null}

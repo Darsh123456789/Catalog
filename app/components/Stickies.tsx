@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Avatar } from "@/app/components/Avatar";
 import { Icon } from "@/app/components/Icon";
 import { PostTimestamp } from "@/app/components/PostTimestamp";
@@ -45,7 +45,7 @@ export function StickyRow({ piles, me }: { piles: StickyPile[]; me: Profile }) {
   const tile = "relative block h-[104px] w-[78px] shrink-0 overflow-hidden text-left transition-transform duration-200 ease-out active:scale-[0.96]";
   return (
     <section aria-label="Stickies" className="mx-auto max-w-2xl">
-      <ul className="flex gap-2 overflow-x-auto overscroll-x-contain px-3 pb-3 pt-3 [scrollbar-width:none] md:px-0">
+      <ul className="flex gap-3 overflow-x-auto overscroll-x-contain px-3 pb-3 pt-3 [scrollbar-width:none] md:px-0">
         <li>
           <Link href="/sticky" className={`${tile} border border-dashed border-muted hover:bg-wash`}>
             <span className="absolute inset-x-0 top-5 grid place-items-center">
@@ -106,6 +106,8 @@ export function StickyRow({ piles, me }: { piles: StickyPile[]; me: Profile }) {
 }
 
 const SECONDS = 6;
+/** Letters a second, for words that take longer than that to read. */
+const PACE = 16;
 
 /** One person's pile, full screen. Tap the sides to move, hold to stay. */
 function Viewer({
@@ -137,7 +139,8 @@ function Viewer({
   const paused = held || writing || panel !== null;
   const pressed = useRef(0);
 
-  useEffect(() => {
+  // Before the page is painted, and undone before it's gone, so closing goes back to the tile you tapped.
+  useLayoutEffect(() => {
     const box = dialog.current;
     box?.showModal();
     return () => box?.close();
@@ -154,6 +157,7 @@ function Viewer({
   );
 
   const id = note?.id;
+  const lasts = Math.max(SECONDS, (note?.body?.length ?? 0) / PACE);
   const seen = note?.seen;
   useEffect(() => {
     if (!id || own || seen) return;
@@ -179,7 +183,7 @@ function Viewer({
     const step = (now: number) => {
       const clip = video.current;
       if (clip) spent.current = clip.duration ? clip.currentTime / clip.duration : 0;
-      else spent.current += (now - before) / 1000 / SECONDS;
+      else spent.current += (now - before) / 1000 / lasts;
       before = now;
       bar.current?.style.setProperty("transform", `scaleX(${Math.min(1, spent.current)})`);
       if (spent.current >= 0.995) return go(1);
@@ -187,7 +191,7 @@ function Viewer({
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [paused, id, go]);
+  }, [paused, id, go, lasts]);
 
   if (!note) return null;
   const { person } = pile;
@@ -215,7 +219,7 @@ function Viewer({
       className="viewer"
     >
       <div className="mx-auto flex h-full max-w-[520px] flex-col text-white">
-        <div className="px-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+        <div className="px-3 pt-[calc(0.75rem+var(--above-page))]">
           <div aria-hidden="true" className="flex gap-1">
             {pile.notes.map((item, i) => (
               <span key={item.id} className="h-[3px] flex-1 overflow-hidden bg-white/30">
@@ -283,6 +287,12 @@ function Viewer({
             ) : null}
           </div>
         </div>
+        {/* Tapping the sides needs eyes. These are for everyone else. */}
+        {([["Previous sticky", -1], ["Next sticky", 1]] as const).map(([label, step]) => (
+          <button key={label} type="button" onClick={() => go(step)} className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:left-3 focus-visible:top-20 focus-visible:z-10 focus-visible:bg-[#101513] focus-visible:px-3 focus-visible:py-2 focus-visible:outline-white">
+            {label}
+          </button>
+        ))}
 
         <div className="px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2.5">
           {notice ? (

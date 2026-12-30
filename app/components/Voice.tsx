@@ -33,11 +33,11 @@ export function VoiceRecorder({
     let timer: ReturnType<typeof setInterval> | undefined;
     const type = typeof MediaRecorder === "undefined" ? undefined : TYPES.find((t) => MediaRecorder.isTypeSupported(t));
     async function begin() {
-      if (!type) return finish.current.onCancel("This browser can't record voice notes.");
+      if (!type) return finish.current.onCancel("This device can't record voice notes.");
       try {
         mic = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch {
-        return finish.current.onCancel("Allow the microphone in your browser's settings to record.");
+        return finish.current.onCancel("Allow Catalogs to use the microphone in your settings, then try again.");
       }
       if (stopped) return mic.getTracks().forEach((track) => track.stop());
       const record = new MediaRecorder(mic, { mimeType: type, audioBitsPerSecond: 48_000 });

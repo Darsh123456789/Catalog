@@ -213,7 +213,7 @@ export function Composer({
   }
 
   const chip =
-    "h-8 shrink-0 max-w-56 truncate rounded-t-[7px] border px-[11px] text-[13px] transition-colors duration-200";
+    "block max-w-56 truncate rounded-t-[7px] border px-[11px] text-[13px] leading-[30px] transition-colors duration-200";
   const chipTone = (on: boolean) =>
     on ? "border-tab bg-tab text-on-tab" : "border-muted hover:bg-wash";
 
@@ -441,19 +441,21 @@ export function Composer({
               type="button"
               aria-pressed={catalogId === catalog.id}
               onClick={() => setCatalogId(catalogId === catalog.id ? "" : catalog.id)}
-              className={`${chip} ${chipTone(catalogId === catalog.id)}`}
+              className="grid h-11 shrink-0 items-center"
             >
-              {catalog.title}
-              {isSealed(catalog) ? " (sealed)" : catalog.user_id !== userId ? " (shared)" : ""}
+              <span className={`${chip} ${chipTone(catalogId === catalog.id)}`}>
+                {catalog.title}
+                {isSealed(catalog) ? " (sealed)" : catalog.user_id !== userId ? " (shared)" : ""}
+              </span>
             </button>
           ))}
           <button
             type="button"
             aria-pressed={catalogId === NEW}
             onClick={() => setCatalogId(catalogId === NEW ? "" : NEW)}
-            className={`${chip} ${chipTone(catalogId === NEW)}`}
+            className="grid h-11 shrink-0 items-center"
           >
-            New catalog
+            <span className={`${chip} ${chipTone(catalogId === NEW)}`}>New catalog</span>
           </button>
         </div>
         {catalogId === NEW ? (

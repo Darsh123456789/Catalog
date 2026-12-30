@@ -2,7 +2,7 @@
 
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import Link from "next/link";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { BoothFace } from "@/app/components/BoothList";
 import { BoothMenu } from "@/app/components/BoothMenu";
 import { Icon } from "@/app/components/Icon";
@@ -23,7 +23,9 @@ import type { Profile } from "@/types/database";
 import { createClient } from "@/utils/supabase/client";
 
 const GAP = 5 * 60_000;
-const dayOf = (iso: string) => new Date(iso).toDateString();
+/** The server doesn't know your time zone. Until the page is yours, days are counted the way it counts them. */
+const dayOf = (iso: string, here: boolean) => (here ? new Date(iso).toDateString() : new Date(iso).toISOString().slice(0, 10));
+const never = () => () => {};
 
 /** Newer copies replace older ones. Anything still sending stays until the server has it. */
 function merge(current: Slip[], next: Slip[]) {
@@ -69,8 +71,11 @@ export function Conversation({
   table: Table;
 }) {
   const supabase = useMemo(() => createClient(), []);
+  const here = useSyncExternalStore(never, () => true, () => false);
   const frame = useVisibleHeight();
   const [slips, setSlips] = useState(first);
+  // Whatever comes after these is new, and rises into place.
+  const [opened] = useState(() => Date.parse(first.at(-1)?.createdAt ?? "") || 0);
   const [more, setMore] = useState(first.length === SLIP_PAGE);
   const [seen, setSeen] = useState<Record<string, string>>(() =>
     Object.fromEntries(booth.people.map((person) => [person.id, person.read_at])),
@@ -291,7 +296,8 @@ export function Conversation({
     }
     setTimeout(() => {
       const row = document.getElementById(`slip-${slip.id}`);
-      row?.scrollIntoView({ block: "center", behavior: "smooth" });
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      row?.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
       row?.animate([{ background: "var(--track)" }, { background: "transparent" }], { duration: 1600, easing: "ease-out" });
     }, 60);
   }
@@ -326,7 +332,7 @@ export function Conversation({
       className="booth-frame fixed inset-x-0 top-[var(--above,0px)] z-30 flex h-[var(--visible,100dvh)] flex-col bg-paper md:static md:-mb-16 md:h-dvh"
     >
       <header className="flex h-[58px] shrink-0 items-center gap-2 border-b border-line pr-1.5 md:h-[66px] md:pl-3">
-        <Link href="/booth" aria-label="All booths" className="grid h-11 w-9 shrink-0 place-items-center hover:bg-wash lg:hidden">
+        <Link href="/booth" aria-label="All booths" className="-mr-2 grid size-11 shrink-0 place-items-center hover:bg-wash lg:hidden">
           <Icon name="left" />
         </Link>
         <BoothFace booth={booth} />
@@ -383,12 +389,12 @@ export function Conversation({
               const joined = (a?: Slip, b?: Slip) =>
                 Boolean(
                   a && b && a.userId === b.userId && !a.event && !b.event &&
-                    Date.parse(b.createdAt) - Date.parse(a.createdAt) < GAP && dayOf(a.createdAt) === dayOf(b.createdAt),
+                    Date.parse(b.createdAt) - Date.parse(a.createdAt) < GAP && dayOf(a.createdAt, here) === dayOf(b.createdAt, here),
                 );
               const quoted = slip.replyTo ? slips.find((other) => other.id === slip.replyTo) : undefined;
               return (
                 <Fragment key={slip.id}>
-                  {!before || dayOf(before.createdAt) !== dayOf(slip.createdAt) ? (
+                  {!before || dayOf(before.createdAt, here) !== dayOf(slip.createdAt, here) ? (
                     <li className="flex items-center gap-3 px-3 py-3 text-[12.5px] text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line" suppressHydrationWarning>
                       <PostTimestamp iso={slip.createdAt} style="day" />
                     </li>
@@ -396,11 +402,13 @@ export function Conversation({
                   <SlipRow
                     slip={slip}
                     mine={slip.userId === me.id}
+                    fresh={Date.parse(slip.createdAt) > opened}
                     author={people.get(slip.userId)}
                     named={booth.is_group && slip.userId !== me.id && !joined(before, slip)}
                     last={!joined(slip, after)}
                     quoted={quoted}
                     quotedBy={quoted && nameOf(quoted.userId)}
+                    onQuote={() => quoted && void jump(quoted)}
                     onMenu={() => {
                       setChosen(slip);
                       setCanEdit(Date.now() - Date.parse(slip.createdAt) < 3_600_000);

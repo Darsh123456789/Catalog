@@ -21,7 +21,7 @@ export default function BoothPage() {
         </Link>
       </header>
       <PushAsk />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading as="rows" />}>
         <Booths />
       </Suspense>
     </Narrow>

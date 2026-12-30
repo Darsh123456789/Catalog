@@ -6,9 +6,9 @@ import { Wordmark } from "@/app/components/Wordmark";
 /** Pages anyone can read without an account. App stores and new people both need them. */
 export default function InfoLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto min-h-dvh max-w-2xl pb-[calc(4rem+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] md:px-6">
+    <div className="mx-auto min-h-dvh max-w-2xl pb-[calc(4rem+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] [:root[data-app]_&]:pt-0 md:px-6">
       <header className="flex h-[46px] items-end border-b border-line pl-2.5 md:mt-6">
-        <Link href="/" aria-label="Catalogs, go to the front page" className="-mb-px flex items-center gap-2">
+        <Link href="/" aria-label="Catalogs, go to the front page" className="-mb-px flex h-11 items-end gap-2">
           <Logo className="size-[26px]" />
           <Wordmark />
         </Link>

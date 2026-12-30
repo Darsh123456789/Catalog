@@ -28,7 +28,7 @@ const sentences: Record<NotificationKind, (news: News) => string> = {
   page: ({ who }) => `${who} filled one of your Missing Pages`,
   issue: () => "Your monthly issue is here",
   resolved: ({ who }) => `${who} settled a prediction you voted on`,
-  opened: ({ catalog }) => `${catalog} is open. Go look!`,
+  opened: ({ catalog }) => `${catalog} is open. Go and see`,
 };
 
 /** One sentence, the same on the Notifications page and on a phone. */

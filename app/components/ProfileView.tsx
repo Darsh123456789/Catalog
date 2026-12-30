@@ -141,12 +141,12 @@ export async function ProfileView({ username, show }: { username?: string; show?
           {person.bio ? (
             <p className="read mt-2 whitespace-pre-line break-words">{person.bio}</p>
           ) : isMe ? (
-            <Link href="/settings#profile" className="mt-2 block text-muted hover:underline">
+            <Link href="/settings#profile" className="flex min-h-11 w-fit items-center text-muted hover:underline">
               Add a line about yourself
             </Link>
           ) : null}
           {person.link ? (
-            <a href={person.link} target="_blank" rel="noreferrer noopener nofollow ugc" className="mt-1.5 flex w-fit max-w-full items-center gap-1.5 hover:underline">
+            <a href={person.link} target="_blank" rel="noreferrer noopener nofollow ugc" className="flex min-h-11 w-fit max-w-full items-center gap-1.5 hover:underline">
               <Icon name="link" className="size-4" />
               <span className="truncate">{person.link.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "")}</span>
             </a>

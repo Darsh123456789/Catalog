@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { Tab } from "@/app/components/Tab";
 
 /** Moves the sheet with a finger, or hands it back to its own transition. */
@@ -29,6 +29,12 @@ export function Sheet({
     return () => dialog?.close();
   }, [sheet]);
 
+  // Going from one view to the next takes away the button that was pressed, and a screen
+  // reader would be left with nothing. This puts it at the start of the new view.
+  useEffect(() => {
+    if (sheet.current?.open && document.activeElement === document.body) sheet.current.focus();
+  });
+
   // Drag the tab down to put a sheet away, or tap it. Let go early and it springs back.
   function release(end: number | null) {
     const dialog = sheet.current;
@@ -43,13 +49,14 @@ export function Sheet({
   return (
     <dialog
       ref={sheet}
+      tabIndex={-1}
       aria-label={label}
       onClose={onClose}
       onClick={(event) => {
         const target = event.target as Element;
         if (target === event.currentTarget || target.closest("a")) event.currentTarget.close();
       }}
-      className="sheet"
+      className="sheet outline-none"
     >
       <div className="flex max-h-[85dvh] flex-col">
         <div
@@ -70,7 +77,17 @@ export function Sheet({
             {label}
           </Tab>
         </div>
-        <div className="flex min-h-0 flex-col bg-paper pb-[env(safe-area-inset-bottom)]">{children}</div>
+        <div className="flex min-h-0 flex-col bg-paper pb-[env(safe-area-inset-bottom)]">
+          {children}
+          {/* Dragging and tapping outside don't work with a screen reader. Phones have no Escape key either. */}
+          <button
+            type="button"
+            onClick={() => sheet.current?.close()}
+            className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:right-2 focus-visible:top-0 focus-visible:h-8 focus-visible:bg-paper focus-visible:px-3 focus-visible:-outline-offset-2"
+          >
+            Close
+          </button>
+        </div>
       </div>
     </dialog>
   );

@@ -18,14 +18,14 @@ function Head({ post }: { post: FeedPost }) {
   return (
     <div className="flex h-[50px] items-end justify-between gap-2 pr-1 lg:h-[54px]">
       <div className="flex h-12 min-w-0 items-center gap-[9px] pl-3 lg:h-[52px]">
-        <Link href={`/u/${post.author.username}`} className="flex min-w-0 items-center gap-[9px] hover:underline">
+        <Link href={`/u/${post.author.username}`} className="flex min-h-11 min-w-0 items-center gap-[9px] hover:underline">
           <Avatar person={post.author} />
           <span className="truncate font-medium">{name}</span>
         </Link>
         {post.people.length ? <With people={post.people} /> : null}
         <Link
           href={`/post/${post.id}`}
-          className="flex shrink-0 items-center gap-1 text-[12.5px] text-muted hover:underline lg:text-[13.5px]"
+          className="flex min-h-11 min-w-11 shrink-0 items-center gap-1 text-[12.5px] text-muted hover:underline lg:text-[13.5px]"
         >
           <PostTimestamp iso={post.createdAt} />
           {post.audience ? (
@@ -93,9 +93,10 @@ export function PostCard({ post, whole = false, beside = false }: { post: FeedPo
           alt={post.caption?.slice(0, 120) || `Photo by ${displayName(post.author)}`}
         />
       </div>
-      <div className="flex items-start pl-3 pr-1">
-        <p className="read min-w-0 flex-1 whitespace-pre-line break-words pr-2 pt-3 md:text-base">{post.caption}</p>
-        {actions}
+      {/* The buttons float, so a longer caption carries on underneath them. */}
+      <div className={`flow-root pl-3 pr-1 ${whole ? "pb-3 lg:pb-0" : ""}`}>
+        <div className="float-right ml-2">{actions}</div>
+        <p className="read whitespace-pre-line break-words pr-2 pt-3 md:text-base">{post.caption}</p>
       </div>
       {post.poll ? (
         <div className="px-3">

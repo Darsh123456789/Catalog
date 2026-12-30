@@ -48,7 +48,7 @@ export function FriendshipPages({ pages }: { pages: Catalog[] }) {
         <h2 id="friendship-pages" className="subtitle">
           Friendship pages
         </h2>
-        <Link href="/friendship/new" className="link">
+        <Link href="/friendship/new" className="link relative before:absolute before:-inset-3 before:content-['']">
           Start one
         </Link>
       </div>

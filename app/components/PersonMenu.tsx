@@ -84,7 +84,7 @@ export function PersonMenu({
               </>
             ) : null}
             <CopyLink path={`/u/${encodeURIComponent(person.username)}`} />
-            {friendship === "friends" ? <Row onClick={() => setView("remove")}>Remove friend</Row> : null}
+            {friendship === "friends" ? <Row onClick={() => setView("remove")}>Remove from your regulars</Row> : null}
             {friendship === "received" || friendship === "requested" ? (
               <Row disabled={pending} onClick={run(() => endConnection(person.id))}>
                 Stop getting their cards

@@ -22,7 +22,7 @@ export default function ConversationPage({ params, searchParams }: PageProps<"/b
           <Side params={params} />
         </Suspense>
       </aside>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading as="rows" />}>
         <Talk params={params} searchParams={searchParams} />
       </Suspense>
     </div>

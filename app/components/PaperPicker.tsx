@@ -8,7 +8,7 @@ import type { Paper, Words } from "@/types/database";
 export function PaperPicker({ words, change }: { words: Words; change: (words: Words) => void }) {
   const papers = [null, ...(Object.keys(PAPERS) as Paper[])];
   const set = (next: Partial<Words>) => change({ ...words, ...next });
-  const chip = (on: boolean) => `h-10 shrink-0 px-3 text-[15px] ${on ? "bg-tab text-on-tab" : "bg-track hover:bg-line"}`;
+  const chip = (on: boolean) => `h-11 shrink-0 px-3 text-[15px] ${on ? "bg-tab text-on-tab" : "bg-track hover:bg-line"}`;
   const align = words.align ?? (words.paper ? "center" : "left");
   return (
     <div className="flex flex-col gap-1.5 border-b border-line py-2">

@@ -51,7 +51,7 @@ export function Shelf({ items }: { items: ShelfItem[] }) {
             </button>
             <Link
               href={`/catalog/${item.id}`}
-              className="absolute bottom-0 left-0 flex min-h-8 items-center gap-2 bg-paper pl-3 pr-2.5 text-[12.5px] hover:underline lg:text-[13.5px]"
+              className="absolute bottom-0 left-0 flex min-h-8 before:absolute before:inset-x-0 before:-top-3 before:bottom-0 before:content-[''] items-center gap-2 bg-paper pl-3 pr-2.5 text-[12.5px] hover:underline lg:text-[13.5px]"
             >
               {sealed ? (
                 <span>

@@ -23,7 +23,7 @@ export default function SettingsPage() {
   return (
     <Narrow>
       <PageTitle>Settings</PageTitle>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading as="form" />}>
         <SettingsView />
       </Suspense>
     </Narrow>
@@ -146,10 +146,10 @@ async function SettingsView() {
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-3 md:px-2">
         <SignOutButton action={signOut} />
-        <nav aria-label="About Catalogs" className="flex gap-5 text-muted">
-          <Link href="/rules" className="py-2 hover:text-ink hover:underline">Rules</Link>
-          <Link href="/privacy" className="py-2 hover:text-ink hover:underline">Privacy</Link>
-          <Link href="/support" className="py-2 hover:text-ink hover:underline">Support</Link>
+        <nav aria-label="About Catalogs" className="flex gap-3 text-muted">
+          <Link href="/rules" className="flex min-h-11 min-w-11 items-center hover:text-ink hover:underline">Rules</Link>
+          <Link href="/privacy" className="flex min-h-11 min-w-11 items-center hover:text-ink hover:underline">Privacy</Link>
+          <Link href="/support" className="flex min-h-11 min-w-11 items-center hover:text-ink hover:underline">Support</Link>
         </nav>
       </div>
     </div>

@@ -39,7 +39,7 @@ export async function Rail() {
             <li key={catalog.id}>
               <Link href={`/catalog/${catalog.id}`} className="group block">
                 <span className="flex h-8 items-end" style={{ paddingLeft: `${(i % 3) * 22 + 2}%` }}>
-                  <span data-accent={catalog.color ?? undefined}>
+                  <span data-accent={catalog.color ?? undefined} className="min-w-0">
                     <Tab>{catalog.title}</Tab>
                   </span>
                 </span>

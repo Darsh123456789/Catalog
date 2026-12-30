@@ -36,7 +36,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <header className="site-header flex h-[46px] items-end border-b border-line pl-2.5 pr-1.5 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:border-b-0 md:border-r md:px-0 md:pt-[18px] lg:border-r-0 lg:pl-5">
-        <Link href="/" aria-label="Catalogs, go to the Drawer" className="-mb-px flex md:mb-0 md:self-center lg:self-start">
+        <Link href="/" aria-label="Catalogs, go to the Drawer" className="-mb-px flex h-11 items-end md:mb-0 md:h-auto md:self-center lg:self-start">
           <span className="flex items-center gap-2 md:flex-col lg:flex-row">
             <Logo className="size-[26px] md:size-9 lg:size-[30px]" />
             <Wordmark />

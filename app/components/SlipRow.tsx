@@ -19,17 +19,21 @@ export type Someone = Pick<Profile, "id" | "username" | "full_name" | "avatar_ur
 export function SlipRow({
   slip,
   mine,
+  fresh,
   author,
   named,
   last,
   quoted,
   quotedBy,
+  onQuote,
   onMenu,
   onReactions,
   onRetry,
 }: {
   slip: Slip;
   mine: boolean;
+  /** Came while you were looking. */
+  fresh: boolean;
   author: Someone | undefined;
   /** In a group, the first of a run says whose it is. */
   named: boolean;
@@ -37,6 +41,7 @@ export function SlipRow({
   last: boolean;
   quoted?: Slip;
   quotedBy?: string;
+  onQuote: () => void;
   onMenu: () => void;
   onReactions: () => void;
   onRetry: () => void;
@@ -59,7 +64,7 @@ export function SlipRow({
   const picture = slip.photo && !slip.takenBack;
   const kinds = ranked(slip.reactions.map((reaction) => reaction.kind));
   return (
-    <li id={`slip-${slip.id}`} className={`flex items-end gap-2 px-3 ${last ? "pb-3" : "pb-1"} ${mine ? "flex-row-reverse" : ""}`}>
+    <li id={`slip-${slip.id}`} className={`${fresh ? "slip-in" : ""} flex items-end gap-2 px-3 ${last ? "pb-3" : "pb-1"} ${mine ? "flex-row-reverse" : ""}`}>
       {mine ? null : last && author ? (
         <Link href={`/u/${author.username}`} aria-label={displayName(author)} className="shrink-0">
           <Avatar person={author} />
@@ -93,13 +98,14 @@ export function SlipRow({
           }}
         >
           {quoted ? (
-            <a
-              href={`#slip-${quoted.id}`}
-              className={`mb-1.5 block border-l-2 pl-2 text-[12.5px] ${mine ? "border-on-tab/60" : "border-muted text-muted"}`}
+            <button
+              type="button"
+              onClick={onQuote}
+              className={`mb-1.5 block w-full border-l-2 pl-2 text-left text-[12.5px] ${mine ? "border-on-tab/60" : "border-muted text-muted"}`}
             >
-              <span className="font-medium">{quotedBy}</span>
+              <span className="block font-medium">{quotedBy}</span>
               <span className="line-clamp-2 break-words">{gist(quoted)}</span>
-            </a>
+            </button>
           ) : null}
           {slip.takenBack ? "Took this back" : null}
           {picture && slip.photo!.video ? (
@@ -148,7 +154,7 @@ export function SlipRow({
           ) : null}
         </div>
         {kinds.length ? (
-          <button type="button" onClick={onReactions} aria-label={`${slip.reactions.length} reactions. See who`} className="relative z-[1] -mt-1.5 flex h-7 items-center gap-0.5 border border-line bg-paper px-1.5 text-[12px] tabular-nums hover:bg-wash">
+          <button type="button" onClick={onReactions} aria-label={`${slip.reactions.length} ${slip.reactions.length === 1 ? "reaction" : "reactions"}. See who`} className="relative z-[1] -mt-1.5 flex h-7 before:absolute before:-inset-x-2 before:-inset-y-2 before:content-[''] items-center gap-0.5 border border-line bg-paper px-1.5 text-[12px] tabular-nums hover:bg-wash">
             {kinds.slice(0, 4).map(([kind]) => (
               <ReactionIcon key={kind} kind={kind} className="size-[18px]" />
             ))}
@@ -171,7 +177,7 @@ export function SlipRow({
           type="button"
           aria-label="Slip options"
           onClick={onMenu}
-          className="grid h-9 w-8 shrink-0 place-items-center self-center text-muted hover:bg-wash hover:text-ink"
+          className="-mx-1.5 grid size-11 shrink-0 place-items-center self-center text-muted hover:bg-wash hover:text-ink"
         >
           <Icon name="more" className="size-[18px]" />
         </button>

@@ -15,7 +15,7 @@ export default function FriendsPage({ searchParams }: PageProps<"/friends">) {
   return (
     <Narrow>
       <PageTitle note="You've added each other, so you see each other's cards.">Your regulars</PageTitle>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading as="rows" />}>
         <FriendsView searchParams={searchParams} />
       </Suspense>
     </Narrow>

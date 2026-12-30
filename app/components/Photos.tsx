@@ -15,7 +15,8 @@ export function Photos({ photos, alt, wide = false }: { photos: Photo[]; alt: st
 
   function go(step: number) {
     const el = strip.current;
-    el?.scrollTo({ left: (index + step) * el.clientWidth, behavior: "smooth" });
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el?.scrollTo({ left: (index + step) * el.clientWidth, behavior: still ? "auto" : "smooth" });
   }
 
   return (

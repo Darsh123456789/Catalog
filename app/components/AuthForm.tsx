@@ -85,7 +85,7 @@ export function AuthForm({ mode }: { mode: keyof typeof forms }) {
         {pending ? "One moment…" : forms[mode].button}
       </button>
       {mode === "login" ? (
-        <Link href="/forgot" className="self-start text-muted hover:text-ink hover:underline">
+        <Link href="/forgot" className="-my-2 flex min-h-11 items-center self-start text-muted hover:text-ink hover:underline">
           Forgot your password?
         </Link>
       ) : mode === "signup" ? (

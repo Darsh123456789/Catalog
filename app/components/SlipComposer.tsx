@@ -71,7 +71,7 @@ export function SlipComposer({
 
   const extra = "flex items-center gap-2.5 border-b border-line px-3 py-2";
   const dropButton = (label: string, drop: () => void) => (
-    <button type="button" aria-label={label} onClick={drop} className="ml-auto grid size-9 shrink-0 place-items-center hover:bg-wash">
+    <button type="button" aria-label={label} onClick={drop} className="ml-auto grid size-11 shrink-0 place-items-center hover:bg-wash">
       <Icon name="close" className="size-4" />
     </button>
   );

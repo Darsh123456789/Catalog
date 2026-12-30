@@ -39,8 +39,8 @@ export function SidePanel({ label, waiting, children }: { label: string; waiting
           if (target === event.currentTarget || target.closest("a")) event.currentTarget.close();
         }}
       >
-        <div className="flex h-full flex-col gap-8 overflow-y-auto px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-[calc(1.1rem+env(safe-area-inset-top))]">
-          <button type="button" aria-label="Close" onClick={() => panel.current?.close()} className="absolute right-3 top-[calc(0.6rem+env(safe-area-inset-top))] z-10 grid size-11 place-items-center bg-paper hover:bg-wash">
+        <div className="flex h-full flex-col gap-8 overflow-y-auto px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-[calc(1.1rem+var(--above-page))]">
+          <button type="button" aria-label="Close" onClick={() => panel.current?.close()} className="absolute right-3 top-[calc(0.6rem+var(--above-page))] z-10 grid size-11 place-items-center bg-paper hover:bg-wash">
             <Icon name="close" className="size-5" />
           </button>
           {children}

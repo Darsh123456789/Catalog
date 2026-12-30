@@ -80,6 +80,12 @@ async function CatalogView({
           </Tab>
         </h1>
         <div className="px-3">
+        {/* The tab cuts a long name short. A screen reader already has all of it from the heading. */}
+        {catalog.title.length > 22 ? (
+          <p aria-hidden="true" className="subtitle mt-3 break-words">
+            {catalog.title}
+          </p>
+        ) : null}
         {catalog.description ? (
           <p className="mt-3 whitespace-pre-line break-words">{catalog.description}</p>
         ) : null}

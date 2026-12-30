@@ -23,7 +23,7 @@ export default function NotificationsPage({ searchParams }: PageProps<"/notifica
     <Narrow>
       <PageTitle>Notifications</PageTitle>
       <PushAsk />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading as="rows" />}>
         <Notifications searchParams={searchParams} />
       </Suspense>
     </Narrow>
@@ -102,9 +102,9 @@ async function Notifications({ searchParams }: Pick<PageProps<"/notifications">,
                   </span>
                 )}
                 {actor ? (
-                  <span className={`absolute -bottom-1 -right-1.5 grid size-6 place-items-center rounded-full border-2 border-paper [--tab:transparent] ${look.tone}`}>
+                  <span className={`absolute -bottom-1 -right-1.5 grid size-6 place-items-center rounded-full border-2 border-paper ${look.tone}`}>
                     {look.group === "reactions" && reaction ? (
-                      <ReactionIcon kind={reaction} className="size-3.5" />
+                      <ReactionIcon kind={reaction} className="size-3.5 [--tab:transparent]" />
                     ) : (
                       <Icon name={look.icon} className="size-3" />
                     )}

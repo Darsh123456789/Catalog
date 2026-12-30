@@ -96,7 +96,7 @@ export function ReportButton({ kind, id, small = false }: { kind: ReportKind; id
         type="button"
         aria-label={small ? "Report" : undefined}
         title={small ? "Report" : undefined}
-        className={small ? "grid size-8 place-items-center hover:text-alert" : "min-h-7 hover:underline"}
+        className={small ? "grid size-8 pointer-coarse:size-11 place-items-center hover:text-alert" : "-my-1 min-h-11 min-w-11 hover:underline"}
         onClick={() => {
           setOpen(true);
           sheet.current?.showModal();

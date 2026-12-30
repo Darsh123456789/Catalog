@@ -15,7 +15,7 @@ const names = { filter: "Filters", adjust: "Adjust", zoom: "Zoom", shape: "Shape
 type Name = keyof typeof names;
 
 const WHY: Record<string, string> = {
-  NotAllowedError: "Catalogs can't use your camera. Allow it in your browser's settings for this site, then try again.",
+  NotAllowedError: "Catalogs can't use your camera. Allow it in your settings, then try again.",
   NotFoundError: "There's no camera on this device.",
   NotReadableError: "Something else is using your camera. Close it and try again.",
 };
@@ -170,7 +170,7 @@ export function Shoot({
 
   function film() {
     if (!stream.current || recorder.current) return;
-    if (typeof MediaRecorder === "undefined") return setProblem("This browser can't film. Updating it usually helps.");
+    if (typeof MediaRecorder === "undefined") return setProblem("This device can't film. Updating it usually helps.");
     buzz("open");
     setProblem(undefined);
     setTool(null);
@@ -290,13 +290,13 @@ export function Shoot({
         ) : null}
       </div>
 
-      <button type="button" aria-label="Close the camera" onClick={() => (clips.length && !leaving ? setLeaving(true) : onClose())} className="absolute left-0 top-0 z-20 mt-[env(safe-area-inset-top)] grid size-12 place-items-center bg-black/40 hover:bg-black/60">
+      <button type="button" aria-label="Close the camera" onClick={() => (clips.length && !leaving ? setLeaving(true) : onClose())} className="absolute left-0 top-0 z-20 mt-[var(--above-page)] grid size-12 place-items-center bg-black/40 hover:bg-black/60">
         <Icon name="close" />
       </button>
       {busy ? null : <Tools tools={tools} chosen={tool} onPick={(id) => setTool(id as Name)} below={176} />}
 
       {mode === "video" && (recording || clips.length) ? (
-        <div className="pointer-events-none absolute inset-x-14 top-[env(safe-area-inset-top)] flex h-12 flex-col items-center justify-center gap-1.5">
+        <div className="pointer-events-none absolute inset-x-14 top-[var(--above-page)] flex h-12 flex-col items-center justify-center gap-1.5">
           <span role="timer" className="bg-black/45 px-2 text-[13px] tabular-nums">
             {clock(filmed + elapsed)} of {clock(MAX_VIDEO_SECONDS)}
           </span>
@@ -380,7 +380,7 @@ export function Shoot({
                     setMode(id);
                     setProblem(undefined);
                   }}
-                  className={`h-9 px-3 disabled:opacity-40 ${mode === id ? "bg-tab font-medium text-on-tab" : "text-white"}`}
+                  className={`h-11 px-3 disabled:opacity-40 ${mode === id ? "bg-tab font-medium text-on-tab" : "text-white"}`}
                 >
                   {id === "photo" ? "Photo" : "Video"}
                 </button>

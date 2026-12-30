@@ -129,7 +129,7 @@ export function CallStage({
         </button>
       </header>
 
-      <div className="absolute right-3 top-[calc(4.75rem+env(safe-area-inset-top))] flex w-[104px] flex-col gap-2 md:w-52">
+      <div className="absolute right-3 top-[calc(4.75rem+var(--above-page))] flex w-[104px] flex-col gap-2 md:w-52">
         {theirScreen && theirCamera ? <Live stream={theirCamera} label={name} className="w-full bg-black" /> : null}
         {myCamera ? (
           <Live stream={myCamera} label="You" className={`stage-me w-full bg-black ${mirrored ? "-scale-x-100" : ""}`} />

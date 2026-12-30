@@ -41,7 +41,7 @@ export function PhotoStrip({ onDone }: { onDone: (strip: ReadyPhoto) => void }) 
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 } } });
       } catch {
-        return setProblem("Allow the camera in your browser's settings to take a strip.");
+        return setProblem("Allow Catalogs to use the camera in your settings, then try again.");
       }
       if (!alive.current || !video.current) return stream.getTracks().forEach((track) => track.stop());
       video.current.srcObject = stream;

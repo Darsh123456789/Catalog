@@ -104,6 +104,9 @@
     font-family: var(--font-sans);
     font-size: 14px;
     line-height: 1.38;
+    /* A phone on its side has its notch at one end. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
   }
   @media (min-width: 64rem) {
     body {
@@ -188,17 +191,17 @@
   }
   /* A call stays on top of every page. */
   .phone {
-    @apply fixed inset-x-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-40 mx-auto max-w-md bg-[#1b2420] text-white md:inset-x-0;
+    @apply fixed inset-x-2 top-[calc(0.5rem+var(--above-page))] z-40 mx-auto max-w-md bg-[#1b2420] text-white md:inset-x-0;
     box-shadow: 0 6px 24px rgb(0 0 0 / 0.28);
     animation: phone-in 0.3s var(--ease-drawer);
   }
   :root[data-onphone] body {
-    padding-top: calc(5.25rem + env(safe-area-inset-top));
+    padding-top: calc(5.25rem + var(--above-page));
   }
   /* The full-screen conversation on a phone doesn't move with the page. */
   @media (max-width: 47.99rem) {
     :root[data-onphone] .booth-frame {
-      padding-top: calc(5.25rem + env(safe-area-inset-top));
+      padding-top: calc(5.25rem + var(--above-page));
     }
   }
   @media (min-width: 48rem) {
@@ -220,7 +223,7 @@
   }
   .stage-top {
     @apply absolute inset-x-0 top-0 flex items-center gap-3 px-3 pb-8;
-    padding-top: calc(0.75rem + env(safe-area-inset-top));
+    padding-top: calc(0.75rem + var(--above-page));
     background: linear-gradient(rgb(0 0 0 / 0.6), transparent);
   }
   .stage-bottom {
@@ -242,6 +245,9 @@
       clip-path: inset(0);
     }
   }
+  .loading {
+    animation: fade-in 0.2s 0.15s ease-out backwards;
+  }
   .read {
     zoom: var(--read, 1);
   }
@@ -256,6 +262,15 @@
   }
   .book {
     font-family: "Newsreader Variable", serif;
+  }
+  .slip-in {
+    animation: slip-in 0.2s var(--ease-drawer);
+  }
+  @keyframes slip-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
   }
   /* What a booth's table is covered with. */
   .table-lines {
@@ -308,6 +323,7 @@
   }
   .side[open] {
     transform: none;
+    transition-duration: 0.28s;
   }
   .side::backdrop {
     background: #1b2420;
@@ -365,9 +381,9 @@
     max-height: 85dvh;
     transform: translateY(100%);
     transition:
-      transform 0.42s var(--ease-drawer),
-      overlay 0.42s allow-discrete,
-      display 0.42s allow-discrete;
+      transform 0.22s var(--ease-drawer),
+      overlay 0.22s allow-discrete,
+      display 0.22s allow-discrete;
   }
   .sheet[open] {
     transform: none;
@@ -376,9 +392,9 @@
     background: #1b2420;
     opacity: 0;
     transition:
-      opacity 0.42s var(--ease-drawer),
-      overlay 0.42s allow-discrete,
-      display 0.42s allow-discrete;
+      opacity 0.22s var(--ease-drawer),
+      overlay 0.22s allow-discrete,
+      display 0.22s allow-discrete;
   }
   .sheet[open]::backdrop {
     opacity: 0.45;
@@ -395,6 +411,7 @@
   /* A sticky, up close. */
   .viewer {
     @apply m-0 h-dvh max-h-none w-full max-w-none bg-[#101513] p-0 text-white;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
   .viewer[open] {
     animation: pop-in 0.22s var(--ease-drawer);
@@ -523,12 +540,49 @@
   user-select: none;
   -webkit-user-select: none;
 }
+/* Holding a finger down picks up what people wrote, and not the app around it. In a chat it opens the menu. */
+:root[data-app] body {
+  user-select: none;
+  -webkit-user-select: none;
+}
+:root[data-app] :is(input, textarea, .info, .read:not([role="log"] *)) {
+  user-select: text;
+  -webkit-user-select: text;
+}
 @media (max-width: 47.99rem) {
   :root[data-app] .site-nav {
     visibility: hidden;
   }
   :root[data-app]:not([data-onphone]) .booth-frame {
     padding-top: var(--above-page);
+  }
+}
+
+/* A finger has no hover, so whatever lights up under a mouse lights up while it's pressed.
+   It comes on at once and fades out when you let go. */
+@media (hover: none) {
+  :is(.hover\:bg-wash, .hover\:bg-track, .hover\:bg-line, .hover\:underline, .hover\:opacity-85):not([class*="transition"]) {
+    transition:
+      background-color 0.2s ease-out,
+      opacity 0.2s ease-out;
+  }
+  :is(.hover\:bg-wash, .hover\:bg-track, .hover\:bg-line, .hover\:underline, .hover\:opacity-85, .btn, .site-header a):active:not(:disabled) {
+    transition-duration: 0s;
+  }
+  :is(.hover\:bg-wash, .hover\:bg-track):active:not(:disabled) {
+    background-color: var(--track);
+  }
+  :is(.hover\:bg-line, .btn-quiet):active:not(:disabled) {
+    background-color: var(--rule);
+  }
+  :is(.btn-main, .hover\:bg-tab-deep):active:not(:disabled) {
+    background-color: var(--tab-deep);
+  }
+  .hover\:bg-black\/60:active:not(:disabled) {
+    background-color: rgb(0 0 0 / 0.6);
+  }
+  :is(.hover\:underline, .hover\:opacity-85, .btn-ink, .site-header a):active:not(:disabled) {
+    opacity: 0.65;
   }
 }
 
@@ -671,6 +725,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   *,
+  ::before,
+  ::after,
   ::backdrop,
   ::view-transition-group(*),
   ::view-transition-old(*),

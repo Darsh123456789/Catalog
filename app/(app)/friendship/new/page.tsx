@@ -16,7 +16,7 @@ export default function NewFriendshipPage({ searchParams }: PageProps<"/friendsh
       <PageTitle note="A private page you keep together. Anyone on it can invite their own friends, so people get to meet.">
         Start a friendship page
       </PageTitle>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading as="form" />}>
         <Start searchParams={searchParams} />
       </Suspense>
     </Narrow>

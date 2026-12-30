@@ -10,7 +10,7 @@ export async function MyPasses() {
     <section className="mt-6 px-3">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="subtitle">Pass the Camera</h2>
-        <Link href="/pass/new" className="link">
+        <Link href="/pass/new" className="link relative before:absolute before:-inset-3 before:content-['']">
           Start one
         </Link>
       </div>

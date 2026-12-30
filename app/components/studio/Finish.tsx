@@ -304,7 +304,7 @@ export function Finish({
   const timing = isVideo ? { now, length } : undefined;
   return (
     <div className="flex h-full flex-col">
-      <div className="relative min-h-0 flex-1 pt-[env(safe-area-inset-top)]">
+      <div className="relative min-h-0 flex-1 pt-[var(--above-page)]">
         <div
           ref={stage}
           className="grid size-full touch-none place-items-center overflow-hidden"
@@ -320,7 +320,7 @@ export function Finish({
         </div>
         <div ref={holder} aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 size-px overflow-hidden opacity-0" />
         {failed ? <p className="absolute inset-0 grid place-items-center px-8 text-center">This browser can&apos;t open that one. Try another.</p> : null}
-        <button type="button" onClick={onBack} disabled={busy} className="absolute left-0 top-0 z-20 mt-[env(safe-area-inset-top)] flex h-12 items-center gap-1.5 bg-black/40 pl-2.5 pr-3.5 hover:bg-black/60 disabled:opacity-40">
+        <button type="button" onClick={onBack} disabled={busy} className="absolute left-0 top-0 z-20 mt-[var(--above-page)] flex h-12 items-center gap-1.5 bg-black/40 pl-2.5 pr-3.5 hover:bg-black/60 disabled:opacity-40">
           <Icon name="left" className="size-5" />
           {back}
         </button>

@@ -39,7 +39,7 @@ function LikeNote({ note, open }: { note: Note; open: boolean }) {
         });
       }}
       title={liked ? "Unlike" : "Like"}
-      className={`-ml-2 flex h-8 min-w-8 items-center justify-center gap-1 px-1.5 tabular-nums hover:text-ink ${liked ? "text-ink" : ""}`}
+      className={`-ml-2 flex h-8 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 items-center justify-center gap-1 px-1.5 tabular-nums hover:text-ink ${liked ? "text-ink" : ""}`}
     >
       {/* Keyed, so it dips again on every like. */}
       <span key={String(liked)} className={liked ? "like-in" : ""}>
@@ -82,16 +82,16 @@ function NoteItem({ note, post, onReply }: { note: Note; post: FeedPost; onReply
             />
           </a>
         ) : null}
-        <div className="flex text-[12.5px] text-muted">
+        <div className="flex text-[12.5px] pointer-coarse:-my-1 text-muted">
           <LikeNote note={note} open={likes} />
           {onReply && !post.repliesOff && post.canWrite ? (
-            <button type="button" aria-label={`Reply to ${nameOf(note)}`} title="Reply" className="grid size-8 place-items-center hover:text-ink" onClick={() => onReply(note)}>
+            <button type="button" aria-label={`Reply to ${nameOf(note)}`} title="Reply" className="grid size-8 pointer-coarse:size-11 place-items-center hover:text-ink" onClick={() => onReply(note)}>
               <Icon name="reply" className="size-[15px]" />
             </button>
           ) : null}
           {note.canDelete ? (
             <form action={deleteNote.bind(null, note.id)}>
-              <button type="submit" aria-label="Delete this note" title="Delete" className="grid size-8 place-items-center hover:text-alert">
+              <button type="submit" aria-label="Delete this note" title="Delete" className="grid size-8 pointer-coarse:size-11 place-items-center hover:text-alert">
                 <Icon name="trash" className="size-[15px]" />
               </button>
             </form>
@@ -176,7 +176,7 @@ function NoteForm({
         <p className="flex items-center gap-2 pt-1 text-muted">
           <Icon name="reply" className="size-4" />
           <span className="min-w-0 flex-1 truncate">Replying to {nameOf(replyTo)}</span>
-          <button type="button" aria-label="Don't reply to this" onClick={onDone} className="grid size-9 place-items-center hover:bg-wash">
+          <button type="button" aria-label="Don't reply to this" onClick={onDone} className="grid size-11 place-items-center hover:bg-wash">
             <Icon name="close" className="size-4" />
           </button>
         </p>
@@ -189,7 +189,7 @@ function NoteForm({
             type="button"
             aria-label="Remove photo"
             onClick={drop}
-            className="absolute right-0 top-0 grid size-8 place-items-center bg-paper hover:bg-wash"
+            className="absolute right-0 top-0 grid size-11 place-items-center bg-paper hover:bg-wash"
           >
             <Icon name="close" className="size-4" />
           </button>
@@ -325,7 +325,7 @@ export function NotesButton({ post }: { post: FeedPost }) {
           if (talk?.checkVisibility()) talk.focus();
           else sheet.current?.showModal();
         }}
-        className="flex h-11 shrink-0 items-center gap-[5px] px-[7px] tabular-nums hover:bg-wash"
+        className="flex h-11 min-w-11 shrink-0 justify-center items-center gap-[5px] px-[7px] tabular-nums hover:bg-wash"
       >
         <Icon name="note" className="size-[22px]" />
         {notes.length || ""}

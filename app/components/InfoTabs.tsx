@@ -13,7 +13,7 @@ const pages = [
 export function InfoTabs() {
   const at = usePathname();
   return pages.map(({ href, label }) => (
-    <Link key={href} href={href} aria-current={at === href ? "page" : undefined} className="flex">
+    <Link key={href} href={href} aria-current={at === href ? "page" : undefined} className="flex h-11 items-end">
       <Tab size="md" tone={at === href ? "tab" : "quiet"}>
         {label}
       </Tab>

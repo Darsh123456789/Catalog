@@ -16,7 +16,7 @@ export function Pills({
           href={href}
           scroll={false}
           aria-current={on ? "page" : undefined}
-          className={`flex h-10 shrink-0 items-center gap-1.5 px-3.5 transition-colors duration-200 ${
+          className={`flex h-11 shrink-0 items-center gap-1.5 px-3.5 transition-colors duration-200 ${
             on ? "bg-tab font-medium text-on-tab" : "bg-track hover:bg-line"
           }`}
         >

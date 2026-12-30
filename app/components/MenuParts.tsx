@@ -14,7 +14,7 @@ export function MenuButton({ label, onClick, ref }: { label: string; onClick: ()
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="grid h-11 w-9 shrink-0 place-items-center hover:bg-wash"
+      className="grid size-11 shrink-0 place-items-center hover:bg-wash"
     >
       <Icon name="more" className="size-5" />
     </button>
@@ -60,7 +60,7 @@ export function CopyLink({ path }: { path: string }) {
       }}
     >
       <span role="status">
-        {copied === undefined ? "Copy link" : copied ? "Link copied" : "Your browser blocked copying"}
+        {copied === undefined ? "Copy link" : copied ? "Link copied" : "That didn't copy. Try again"}
       </span>
     </Row>
   );

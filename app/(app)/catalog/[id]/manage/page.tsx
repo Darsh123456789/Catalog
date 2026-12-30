@@ -19,7 +19,7 @@ export default function ManagePage({ params }: PageProps<"/catalog/[id]/manage">
   return (
     <Narrow>
       <PageTitle>Edit catalog</PageTitle>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading as="form" />}>
         <Manage params={params} />
       </Suspense>
     </Narrow>

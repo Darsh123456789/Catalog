@@ -19,7 +19,7 @@ export function AuthCard({
           <Tab size="md">{title}</Tab>
         </h1>
         {other ? (
-          <Link href={other.href} className="flex transition-opacity duration-200 hover:opacity-70">
+          <Link href={other.href} className="flex h-11 items-end transition-opacity duration-200 hover:opacity-70">
             <Tab size="md" tone="quiet">
               {other.label}
             </Tab>

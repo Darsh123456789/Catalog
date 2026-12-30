@@ -11,7 +11,7 @@ export default function NewCatalogPage() {
   return (
     <Narrow>
       <PageTitle>New catalog</PageTitle>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading as="form" />}>
         <FormLoader />
       </Suspense>
     </Narrow>

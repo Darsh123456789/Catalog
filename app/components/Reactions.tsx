@@ -202,7 +202,7 @@ export function ReactButton({
         onClick={() => {
           if (performance.now() > ignoreUntil.current) react(mine ? null : "nod");
         }}
-        className="grid h-11 w-[37px] shrink-0 touch-manipulation select-none place-items-center [-webkit-touch-callout:none] hover:bg-wash"
+        className="grid size-11 shrink-0 touch-manipulation select-none place-items-center [-webkit-touch-callout:none] hover:bg-wash"
       >
         <span
           className="origin-[50%_85%] transition-transform duration-[180ms] ease-out"
@@ -240,7 +240,7 @@ export function ReactionCount({ reactions, words = false }: { reactions: Reactio
         type="button"
         aria-label={`${plural(reactions.length)}. See who`}
         onClick={() => sheet.current?.showModal()}
-        className="flex h-11 shrink-0 items-center gap-1 pl-0.5 pr-2 tabular-nums hover:bg-wash"
+        className="flex h-11 min-w-11 shrink-0 items-center gap-1 pl-0.5 pr-2 tabular-nums hover:bg-wash"
       >
         {top.length ? (
           <span className="flex -space-x-1.5">

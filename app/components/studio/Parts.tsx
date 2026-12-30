@@ -41,7 +41,7 @@ export function Tools({ tools, chosen, onPick, below = 0 }: { tools: Tool[]; cho
   return (
     <div
       ref={area}
-      className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+3.25rem)] z-20"
+      className="pointer-events-none absolute inset-x-0 top-[calc(var(--above-page)+3.25rem)] z-20"
       style={{ bottom: below }}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || !open) return;
@@ -99,7 +99,7 @@ export function Strip({ label, onDone, children }: { label: string; onDone: () =
         <Tab size="md" tone="paper">
           {label}
         </Tab>
-        <button type="button" onClick={onDone} className="h-9 bg-paper px-3.5 font-medium hover:bg-wash">
+        <button type="button" onClick={onDone} className="h-11 bg-paper px-3.5 font-medium hover:bg-wash">
           Done
         </button>
       </div>
@@ -161,7 +161,7 @@ export function Chips<T extends string>({
           type="button"
           aria-pressed={value === id}
           onClick={() => onPick(id)}
-          className={`h-10 shrink-0 px-3 ${value === id ? "bg-tab font-medium text-on-tab" : "bg-track hover:bg-line"}`}
+          className={`h-11 shrink-0 px-3 ${value === id ? "bg-tab font-medium text-on-tab" : "bg-track hover:bg-line"}`}
         >
           {name}
         </button>
@@ -175,7 +175,7 @@ export function Inks({ label, value, onPick }: { label: string; value: string; o
   return (
     <div role="group" aria-label={label} className="-mx-3 flex shrink-0 gap-0.5 overflow-x-auto px-2 [scrollbar-width:none]">
       {INKS.map((color, i) => (
-        <button key={color} type="button" aria-label={names[i]} aria-pressed={value === color} onClick={() => onPick(color)} className="grid size-10 shrink-0 place-items-center">
+        <button key={color} type="button" aria-label={names[i]} aria-pressed={value === color} onClick={() => onPick(color)} className="grid size-11 shrink-0 place-items-center">
           <span
             className={`size-7 rounded-full ${value === color ? "outline-2 outline-offset-2 outline-ink" : "border border-muted"}`}
             style={{ backgroundColor: color }}

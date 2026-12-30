@@ -255,7 +255,7 @@ export function Switch({
   const [, start] = useTransition();
   return (
     <>
-      <label className="flex cursor-pointer items-start justify-between gap-4">
+      <label className="flex min-h-11 cursor-pointer items-start justify-between gap-4">
         <span>
           <span className="block font-medium">{label}</span>
           {children ? <span className="block text-muted">{children}</span> : null}

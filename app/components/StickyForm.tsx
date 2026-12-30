@@ -90,13 +90,13 @@ export function StickyForm({ userId }: { userId: string }) {
             }`}
           />
         </div>
-        <div className="mt-3 flex items-center gap-3">
-          <button type="button" className="btn btn-quiet" onClick={() => setCamera(true)}>
+        <div className="mt-3 flex flex-wrap items-center gap-x-1 gap-y-2">
+          <button type="button" className="btn btn-quiet whitespace-nowrap" onClick={() => setCamera(true)}>
             <Icon name="camera" className="size-5" />
             {media ? "Change it" : "Photo or video"}
           </button>
           {media ? null : (
-            <fieldset className="ml-auto flex">
+            <fieldset className="-mr-2 ml-auto flex">
               <legend className="sr-only">Paper color</legend>
               {(Object.keys(PAPERS) as Paper[]).map((id) => (
                 <label key={id} className="grid size-11 cursor-pointer place-items-center has-focus-visible:outline-2 has-focus-visible:outline-ink">
