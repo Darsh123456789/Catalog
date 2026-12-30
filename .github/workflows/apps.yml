@@ -88,6 +88,7 @@ jobs:
           xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl launch booted com.catabooklog.catalogs
           sleep 15; xcrun simctl io booted screenshot 0-open.png
+          ~/.maestro/bin/maestro hierarchy > sees.log 2>&1 || true
           mkdir -p shots && cd shots && ~/.maestro/bin/maestro test ../try/flow.yaml > ../flow.log 2>&1 || true
           cd .. && xcrun simctl ui booted appearance dark; sleep 2; xcrun simctl io booted screenshot 8-dark.png
       - name: Share the result
