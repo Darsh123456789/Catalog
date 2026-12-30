@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Avatar } from "@/app/components/Avatar";
 import { Icon } from "@/app/components/Icon";
-import { ask, shell } from "@/lib/app";
+import { ask, hear, shell } from "@/lib/app";
 import { buzz } from "@/lib/haptics";
 import { CallStage } from "@/app/components/CallStage";
 import type { LensName } from "@/lib/lens";
@@ -205,22 +205,21 @@ export function Phone({ userId }: { userId: string }) {
   });
   useEffect(() => {
     // The app keeps these until someone is signed in to hear them.
-    const app = shell();
-    if (!app) return;
+    if (!shell()) return;
     const heard = [
-      app.addListener("CatalogsPhone", "call", pressed),
+      hear("CatalogsPhone", "call", pressed),
       // A tapped notification or link, or a shortcut on the app's icon.
-      app.addListener("CatalogsPhone", "open", ({ url }: { url: string }) => {
+      hear("CatalogsPhone", "open", ({ url }: { url: string }) => {
         if (/^\/(?!\/)/.test(url)) router.push(url);
       }),
-      app.addListener("CatalogsPhone", "token", (phone: Parameters<typeof savePhone>[0]) => {
+      hear("CatalogsPhone", "token", (phone: Parameters<typeof savePhone>[0]) => {
         void savePhone(phone).catch(() => {});
       }),
-      app.addListener("CatalogsShare", "arrived", () => {
+      hear("CatalogsShare", "arrived", () => {
         if (location.pathname !== "/create") router.push("/create");
       }),
     ];
-    return () => heard.forEach((one) => void one.remove());
+    return () => heard.forEach((stop) => stop());
   }, [router]);
   const state = call?.state;
   useEffect(() => {

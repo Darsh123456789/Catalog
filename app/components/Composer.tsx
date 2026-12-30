@@ -14,7 +14,7 @@ import { Sheet } from "@/app/components/Sheet";
 import { Tab } from "@/app/components/Tab";
 import { CATALOG_COLUMNS, isSealed } from "@/lib/catalog";
 import { errorText, MAX_PHOTOS, preparePhoto, publishPost, type ReadyPhoto } from "@/lib/photos";
-import { shell } from "@/lib/app";
+import { hear, shell } from "@/lib/app";
 import { lettered, PLAIN } from "@/lib/paper";
 import { displayName } from "@/lib/people";
 import { PAPERS } from "@/lib/stickies";
@@ -123,13 +123,12 @@ export function Composer({
     }
   });
   useEffect(() => {
-    const app = shell();
-    if (!app) return;
+    if (!shell()) return;
     const timer = setTimeout(() => void takeIn());
-    const heard = app.addListener("CatalogsShare", "arrived", () => void takeIn());
+    const stop = hear("CatalogsShare", "arrived", () => void takeIn());
     return () => {
       clearTimeout(timer);
-      void heard.remove();
+      stop();
     };
   }, []);
 

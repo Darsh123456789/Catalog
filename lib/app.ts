@@ -23,5 +23,16 @@ export async function ask(plugin: string, method: string, options: object = {}) 
   }
 }
 
+/**
+ * Hears about something from the phone, until the function this gives back is called. When an
+ * app doesn't have that part yet, the phone answers once with nothing, which isn't news.
+ */
+export function hear<Data>(plugin: string, event: string, heard: (data: Data) => void) {
+  const listener = shell()?.addListener(plugin, event, (data: Data | null | undefined) => {
+    if (data) heard(data);
+  });
+  return () => void listener?.remove();
+}
+
 /** The app says who it is in its user agent, so this works before anything has loaded. */
 export const appScript = `var a=navigator.userAgent;if(a.indexOf("CatalogsApp/")>0)d.dataset.app=/Android/.test(a)?"android":"ios";`;

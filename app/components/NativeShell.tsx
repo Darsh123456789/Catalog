@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { paths, type IconName } from "@/app/components/Icon";
-import { ask, shell } from "@/lib/app";
+import { ask, hear, shell } from "@/lib/app";
 
 const tabs: { id: string; title: string; icon: IconName; fills: boolean }[] = [
   { id: "/", title: "Drawer", icon: "drawer", fills: true },
@@ -48,8 +48,7 @@ function draw(name: IconName, ink: string, fill: string | null, scale: number) {
 export function NativeShell() {
   const router = useRouter();
   useEffect(() => {
-    const app = shell();
-    if (!app) return;
+    if (!shell()) return;
     const root = document.documentElement;
     const wide = matchMedia("(min-width: 48rem)");
     const link = (id: string) => document.querySelector<HTMLAnchorElement>(`.site-nav a[href="${id}"]`);
@@ -114,17 +113,17 @@ export function NativeShell() {
     addEventListener("keyboardWillHide", down);
 
     const heard = [
-      app.addListener("CatalogsBar", "tab", ({ id }: { id: string }) => {
+      hear("CatalogsBar", "tab", ({ id }: { id: string }) => {
         const to = link(id);
         if (to?.ariaCurrent === "page") scrollTo({ top: 0, behavior: "smooth" });
         to?.click();
       }),
-      app.addListener("CatalogsBar", "pull", () => {
+      hear("CatalogsBar", "pull", () => {
         router.refresh();
         setTimeout(() => void ask("CatalogsBar", "refreshed"), 900);
       }),
       // Android's back button and back swipe.
-      app.addListener("App", "backButton", ({ canGoBack }: { canGoBack: boolean }) => {
+      hear("App", "backButton", ({ canGoBack }: { canGoBack: boolean }) => {
         const open = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].at(-1);
         if (open) {
           if (open.dispatchEvent(new Event("cancel", { cancelable: true }))) open.close();
@@ -141,7 +140,7 @@ export function NativeShell() {
       wide.removeEventListener("change", soon);
       removeEventListener("keyboardWillShow", up);
       removeEventListener("keyboardWillHide", down);
-      for (const one of heard) void one.remove();
+      for (const stop of heard) stop();
     };
   }, [router]);
   return null;
