@@ -280,6 +280,10 @@
     width: min(var(--notes, 320px), calc(50vw - 340px));
     min-width: 240px;
   }
+  /* On a tall card, the place to write stays in view while the card goes by. */
+  .notes-beside > :has([data-talk]) {
+    @apply sticky bottom-0 bg-paper;
+  }
   .notes-edge {
     @apply absolute inset-y-0 -right-[7px] z-10 w-[13px] cursor-col-resize touch-none outline-none;
   }
