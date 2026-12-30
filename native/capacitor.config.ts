@@ -10,6 +10,8 @@ const config: CapacitorConfig = {
   webDir: "www",
   appendUserAgent: "CatalogsApp/1",
   backgroundColor: "#ffffff",
+  // Otherwise a test build writes names and shared words to the phone's log.
+  loggingBehavior: "none",
   server: { url, cleartext: url.startsWith("http:"), errorPath: "offline.html" },
   ios: { contentInset: "never", allowsLinkPreview: false, preferredContentMode: "mobile" },
   plugins: {

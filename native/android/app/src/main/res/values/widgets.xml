@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_accent">#cfdd8b</color>
+    <color name="widget_on_tab">#1b2420</color>
+    <color name="widget_pencil">#5e6862</color>
+    <color name="widget_rule">#dde3da</color>
+    <color name="widget_track">#ebefe7</color>
+
+    <string name="widget_latest">Latest card</string>
+    <string name="widget_latest_about">See the newest card from a friend.</string>
+    <string name="widget_streak">Streak</string>
+    <string name="widget_streak_about">Keep an eye on today\'s cards and your streak.</string>
+    <string name="widget_drawer">Drawer</string>
+    <string name="widget_drawer_about">See the three latest cards from your friends.</string>
+    <string name="widget_empty">Nothing new yet</string>
+    <string name="widget_out_cards">Log in to see your friends\' cards.</string>
+    <string name="widget_out_streak">Log in to see your streak.</string>
+    <string name="widget_new_card">A new card</string>
+    <string name="widget_yesterday">Yesterday</string>
+    <string name="widget_no_streak">No streak yet</string>
+    <string name="widget_days">%1$d-day streak</string>
+    <string name="widget_unit">day streak</string>
+    <string name="widget_today">%1$d of %2$d today</string>
+    <string name="widget_sample_words">Up before the sun</string>
+    <string name="widget_sample_words_2">The lake was colder than anyone admitted</string>
+    <string name="widget_sample_words_3">Thursday dinners are back</string>
+    <string name="widget_sample_today">2 of 3 today</string>
+</resources>

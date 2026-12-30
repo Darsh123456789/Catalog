@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Streak, one row high. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_card"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/paper"
+    android:orientation="vertical">
+    <LinearLayout
+        android:id="@+id/widget_tabs"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:gravity="bottom"
+        android:orientation="horizontal"
+        android:paddingStart="14dp">
+        <FrameLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp">
+            <ImageView
+                android:id="@+id/widget_tab_fill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:adjustViewBounds="true"
+                android:importantForAccessibility="no"
+                android:maxWidth="40dp"
+                android:src="@drawable/widget_tab_fill" />
+            <ImageView
+                android:id="@+id/widget_tab_line"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:adjustViewBounds="true"
+                android:importantForAccessibility="no"
+                android:maxWidth="40dp"
+                android:src="@drawable/widget_tab_line" />
+        </FrameLayout>
+        <FrameLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp">
+            <ImageView
+                android:id="@+id/widget_tab_fill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:adjustViewBounds="true"
+                android:importantForAccessibility="no"
+                android:maxWidth="40dp"
+                android:src="@drawable/widget_tab_fill" />
+            <ImageView
+                android:id="@+id/widget_tab_line"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:adjustViewBounds="true"
+                android:importantForAccessibility="no"
+                android:maxWidth="40dp"
+                android:src="@drawable/widget_tab_line" />
+        </FrameLayout>
+        <FrameLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp">
+            <ImageView
+                android:id="@+id/widget_tab_line"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:adjustViewBounds="true"
+                android:importantForAccessibility="no"
+                android:maxWidth="40dp"
+                android:src="@drawable/widget_tab_line" />
+        </FrameLayout>
+    </LinearLayout>
+    <FrameLayout
+        android:id="@+id/widget_line"
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:background="@color/widget_accent" />
+    <TextView
+        android:id="@+id/widget_words"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="8dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:includeFontPadding="false"
+        android:text="@string/widget_no_streak"
+        android:textColor="@color/ink"
+        android:textSize="14dp" />
+    <TextView
+        android:id="@+id/widget_today"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="8dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif"
+        android:includeFontPadding="false"
+        android:text="@string/widget_sample_today"
+        android:textColor="@color/widget_pencil"
+        android:textSize="13dp" />
+</LinearLayout>

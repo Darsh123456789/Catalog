@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_pencil">#9da8a0</color>
+    <color name="widget_rule">#2c3530</color>
+    <color name="widget_track">#28312c</color>
+</resources>

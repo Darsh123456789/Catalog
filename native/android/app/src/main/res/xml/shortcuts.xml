@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="card"
+        android:enabled="true"
+        android:icon="@mipmap/shortcut_card"
+        android:shortcutShortLabel="@string/shortcut_card">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://catabooklog.vercel.app/create"
+            android:targetPackage="com.catabooklog.catalogs"
+            android:targetClass="com.catabooklog.catalogs.ShortcutDoor" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="booth"
+        android:enabled="true"
+        android:icon="@mipmap/shortcut_booth"
+        android:shortcutShortLabel="@string/shortcut_booth">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://catabooklog.vercel.app/booth"
+            android:targetPackage="com.catabooklog.catalogs"
+            android:targetClass="com.catabooklog.catalogs.ShortcutDoor" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="regulars"
+        android:enabled="true"
+        android:icon="@mipmap/shortcut_regulars"
+        android:shortcutShortLabel="@string/shortcut_regulars">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://catabooklog.vercel.app/friends"
+            android:targetPackage="com.catabooklog.catalogs"
+            android:targetClass="com.catabooklog.catalogs.ShortcutDoor" />
+    </shortcut>
+</shortcuts>

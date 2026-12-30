@@ -141,6 +141,7 @@ class CatalogsViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(CatalogsBarPlugin())
         bridge?.registerPluginInstance(CatalogsPhonePlugin())
         bridge?.registerPluginInstance(CatalogsSharePlugin())
+        bridge?.registerPluginInstance(CatalogsWidgetsPlugin())
         webView?.allowsBackForwardNavigationGestures = true
         webView?.allowsLinkPreview = false
     }

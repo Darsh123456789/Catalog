@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From app/components/Icon.tsx. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="1.7" android:scaleY="1.7" android:translateX="33.6" android:translateY="33.6">
+        <path android:pathData="M4 20C4 13 14 13 14 20ZM9 13A3.700 3.700 0 1 0 9 5.600A3.700 3.700 0 1 0 9 13M15.500 6A3.700 3.700 0 0 1 15.500 12.600M17 20H21C21 16.500 19.500 14.800 17 14.300" android:strokeColor="#cfdd8b" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    </group>
+</vector>

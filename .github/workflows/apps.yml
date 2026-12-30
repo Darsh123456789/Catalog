@@ -72,7 +72,7 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci && CATALOGS_URL=http://localhost:3120 npx cap sync ios
       # Adds our files and the share extension to the Xcode project. Changes nothing the second time.
-      - run: gem install xcodeproj --no-document > /dev/null && ruby ios/add-to-project.rb && cp ios/App/App.xcodeproj/project.pbxproj project.log
+      - run: gem install xcodeproj --no-document > /dev/null && ruby ios/add-to-project.rb && ruby ios/add-widgets.rb && cp ios/App/App.xcodeproj/project.pbxproj project.log
       - name: Build
         run: |
           plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true,"NSAllowsArbitraryLoads":true}' ios/App/App/Info.plist

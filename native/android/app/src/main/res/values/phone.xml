@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The three kinds of notification, as people see them in their phone's settings. -->
+    <string name="channel_calls">Calls</string>
+    <string name="channel_booth">The Booth</string>
+    <string name="channel_rest">Everything else</string>
+
+    <string name="call_voice">Voice call</string>
+    <string name="call_video">Video call</string>
+    <string name="call_connecting">Connecting…</string>
+    <string name="call_answer">Answer</string>
+    <string name="call_answer_video">With video</string>
+    <string name="call_decline">Decline</string>
+    <string name="call_hang_up">Hang up</string>
+    <string name="call_mute">Mute</string>
+    <string name="call_unmute">Unmute</string>
+    <string name="call_unlock">Unlock</string>
+
+    <string name="shortcut_card">New card</string>
+    <string name="shortcut_booth">The Booth</string>
+    <string name="shortcut_regulars">Your regulars</string>
+
+    <string name="share_too_much">That was more than Catalogs can take at once, so some was left out.</string>
+    <string name="share_broken">Catalogs couldn\'t open some of that.</string>
+
+    <!-- The call screen is dark in both modes, like the call bar on the site. -->
+    <color name="call_ink">#1b2420</color>
+    <color name="call_seal">#34413b</color>
+    <color name="call_accent">#cfdd8b</color>
+    <color name="call_red">#c9372a</color>
+
+    <style name="CallTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/call_ink</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
