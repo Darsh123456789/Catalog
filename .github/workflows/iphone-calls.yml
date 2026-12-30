@@ -1,0 +1,153 @@
+# Tries the native iPhone calls (native/ios/AUDIO.md) on simulated phones. Two calls: phone to
+# phone, and phone to a browser. Each side hums its own note, and has to hear the other's.
+# There's no page, account or database in this test, only a small post box for setup messages.
+# Results go on the "test-calls" release. Nothing here needs a store account or a secret.
+name: iPhone calls
+on:
+  push:
+    branches: [helper/iphone-calls]
+    paths: ["native/ios/**", ".github/workflows/iphone-calls.yml"]
+permissions:
+  contents: write
+concurrency: { group: iphone-calls, cancel-in-progress: true }
+defaults:
+  run:
+    working-directory: native
+jobs:
+  calls:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: "**/package-lock.json" }
+      - run: npm ci && CATALOGS_URL=http://localhost:3120 npx cap sync ios
+      - name: Add the files, twice, and see that the second time changes nothing
+        run: |
+          gem install xcodeproj --no-document > /dev/null
+          for script in add-to-project add-widgets add-line; do ruby ios/$script.rb; done
+          cp ios/App/App.xcodeproj/project.pbxproj once
+          ruby ios/add-line.rb && diff once ios/App/App.xcodeproj/project.pbxproj
+          # The one line this needs in a file that isn't part of this branch.
+          grep -q CatalogsLinePlugin ios/App/App/CatalogsBar.swift || sed -i '' 's/.*registerPluginInstance(CatalogsPhonePlugin())/&\
+                  bridge?.registerPluginInstance(CatalogsLinePlugin())/' ios/App/App/CatalogsBar.swift
+      - name: Build
+        run: |
+          plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true,"NSAllowsArbitraryLoads":true}' ios/App/App/Info.plist
+          build() { xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath $1 CODE_SIGNING_ALLOWED=NO CATALOGS_CALLS=stay -configuration $2 > $1.log 2>&1 || { grep -E "error:" -A4 $1.log | head -80; exit 1; }; }
+          build debug Debug
+          # Without the test tools, the way people would get it.
+          build release Release
+          du -sk release/Build/Products/Release-iphonesimulator/App.app/Frameworks/WebRTC.framework
+      - name: Call each other
+        run: |
+          mkdir -p calls && cd calls
+          cat > post.js <<'JS'
+          // Holds setup messages until the other side asks, the way /api/line does.
+          const notes = {}, over = {};
+          require("http").createServer(async (q, r) => {
+            r.setHeader("access-control-allow-origin", "*"); r.setHeader("access-control-allow-headers", "*");
+            if (q.method !== "POST") return r.end(q.url === "/" ? "<title>x</title>" : "");
+            let body = ""; for await (const part of q) body += part;
+            const { do: what, id, key, event, payload, after = 0 } = JSON.parse(body), other = key === "a" ? "b" : "a";
+            const box = (side) => (notes[id + side] ??= []);
+            if (what === "say") box(other).push({ id: box(other).length + 1, event, payload });
+            if (what === "leave") over[id] = true;
+            r.setHeader("content-type", "application/json");
+            r.end(JSON.stringify(what === "hear" ? { over: Boolean(over[id]), notes: box(key).filter((note) => note.id > after) } : {}));
+          }).listen(3120);
+          JS
+          cat > browser.js <<'JS'
+          // A browser that's called, hums 880, and says what it hears. The lanes are the ones in lib/line.ts.
+          const { chromium } = require("playwright");
+          (async () => {
+            const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--disable-features=WebRtcHideLocalIpsWithMdns"] });
+            const page = await browser.newPage(); await page.goto("http://localhost:3120/");
+            const heard = await page.evaluate(async (id) => {
+              const post = (what) => fetch("/api/line", { method: "POST", body: JSON.stringify({ id, key: "b", ...what }) }).then((answer) => answer.json());
+              const say = (event, payload) => post({ do: "say", event, payload });
+              const sound = new AudioContext(), hum = sound.createOscillator(), out = sound.createMediaStreamDestination();
+              hum.frequency.value = 880; hum.connect(out); hum.start();
+              const pc = new RTCPeerConnection(), early = []; let after = 0, best = {};
+              pc.onicecandidate = ({ candidate }) => candidate && say("ice", candidate.toJSON());
+              for (let turn = 0; turn < 90; turn++) {
+                if (!pc.remoteDescription && turn % 2 === 0) await say("ready", {});
+                for (const note of (await post({ do: "hear", after })).notes) {
+                  after = note.id;
+                  if (note.event === "offer" && !pc.remoteDescription) {
+                    await pc.setRemoteDescription(note.payload);
+                    for (const lane of pc.getTransceivers()) lane.direction = "sendrecv";
+                    await pc.getTransceivers()[0].sender.replaceTrack(out.stream.getAudioTracks()[0]);
+                    await pc.setLocalDescription(await pc.createAnswer());
+                    await say("answer", pc.localDescription.toJSON());
+                    for (const candidate of early) await pc.addIceCandidate(candidate).catch(() => {});
+                  } else if (note.event === "ice") {
+                    if (pc.remoteDescription) await pc.addIceCandidate(note.payload).catch(() => {}); else early.push(note.payload);
+                  }
+                }
+                if (pc.connectionState === "connected") {
+                  const theirs = new MediaStream([pc.getReceivers()[0].track]), quiet = new Audio();
+                  quiet.muted = true; quiet.srcObject = theirs; quiet.play();
+                  const ear = sound.createAnalyser(); ear.fftSize = 8192; sound.createMediaStreamSource(theirs).connect(ear);
+                  await new Promise((done) => setTimeout(done, 8000));
+                  const parts = new Float32Array(ear.frequencyBinCount); ear.getFloatFrequencyData(parts);
+                  const top = parts.indexOf(Math.max(...parts));
+                  best = { note: Math.round(top * sound.sampleRate / 8192), decibels: Math.round(parts[top]), lanes: pc.getTransceivers().map((lane) => lane.currentDirection) };
+                  break;
+                }
+                await new Promise((done) => setTimeout(done, 700));
+              }
+              return { state: pc.connectionState, ...best };
+            }, process.argv[2]);
+            console.log(JSON.stringify(heard)); await browser.close();
+          })();
+          JS
+          npm init -y > /dev/null && npm i playwright > /dev/null && npx playwright install chromium > /dev/null
+          node post.js & 
+          one=$(xcrun simctl create One "iPhone 17 Pro"); two=$(xcrun simctl create Two "iPhone 17")
+          for phone in $one $two; do
+            xcrun simctl boot $phone; xcrun simctl bootstatus $phone > /dev/null
+            xcrun simctl install $phone ../debug/Build/Products/Debug-iphonesimulator/App.app
+            xcrun simctl privacy $phone grant microphone com.catabooklog.catalogs
+          done
+          # phone, call, key, makes the offer, note it hums
+          join() {
+            xcrun simctl terminate $1 com.catabooklog.catalogs 2> /dev/null || true
+            SIMCTL_CHILD_CATALOGS_SITE=http://localhost:3120 SIMCTL_CHILD_CATALOGS_CALL=$2 SIMCTL_CHILD_CATALOGS_KEY=$3 \
+              SIMCTL_CHILD_CATALOGS_CALLER=$4 SIMCTL_CHILD_CATALOGS_TONE=$5 xcrun simctl launch $1 com.catabooklog.catalogs
+          }
+          keep() { mv "$(xcrun simctl get_app_container $1 com.catabooklog.catalogs data)/Documents/line.jsonl" $2; }
+          join $two 11111111-1111-4111-8111-111111111111 b 0 660
+          join $one 11111111-1111-4111-8111-111111111111 a 1 440
+          sleep 40
+          xcrun simctl io $one screenshot one.png || true
+          keep $one phones-one.log || true; keep $two phones-two.log || true
+          join $one 22222222-2222-4222-8222-222222222222 a 1 440
+          node browser.js 22222222-2222-4222-8222-222222222222 > browser.log
+          sleep 3; keep $one browser-one.log || true
+          cat > verdict.js <<'JS'
+          const fs = require("fs");
+          const lines = (file) => { try { return fs.readFileSync(file, "utf8").trim().split("\n").map(JSON.parse); } catch { return []; } };
+          let fine = true;
+          const say = (what, good, got) => { fine &&= good; console.log(good ? "yes" : "NO ", what, JSON.stringify(got ?? null)); };
+          for (const [what, file, note] of [["phone one hears phone two", "phones-one.log", 660], ["phone two hears phone one", "phones-two.log", 440], ["the phone hears the browser", "browser-one.log", 880]]) {
+            // Clear, and steady: at least five of the seconds measured.
+            const good = lines(file).filter((line) => line.state === "connected" && line.note === note && line.share > 0.7);
+            say(what, good.length >= 5, good.at(-1) ?? lines(file).at(-1));
+          }
+          const [browser = {}] = lines("browser.log");
+          say("the browser hears the phone", Math.abs(browser.note - 440) < 12, browser);
+          process.exit(fine ? 0 : 1);
+          JS
+          node verdict.js | tee ../verdict.txt
+          test "${PIPESTATUS[0]}" = 0
+      - name: Share the result
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p out && cp -r verdict.txt *.log calls/*.log calls/*.png out/ 2> /dev/null || true
+          tar czf iphone-calls.tgz out
+          gh release view test-calls > /dev/null 2>&1 || gh release create test-calls --prerelease --title "Test calls" --notes "What happened when simulated iPhones called each other. Nothing here to install."
+          gh release upload test-calls iphone-calls.tgz --clobber
+          cat verdict.txt >> "$GITHUB_STEP_SUMMARY" || true
