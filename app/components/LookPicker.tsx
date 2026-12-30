@@ -35,7 +35,7 @@ export function LookPicker({ drawer }: { drawer: "cards" | "grid" }) {
       <Choice
         legend="Size of the words on cards, notes and slips"
         name="size"
-        options={[["regular", "Regular"], ["large", "Large"], ["largest", "Largest"]] as const}
+        options={[["auto", "Same as my phone"], ["regular", "Regular"], ["large", "Large"], ["largest", "Largest"]] as const}
         value={look.size}
         onChange={(size) => change({ size })}
       />
