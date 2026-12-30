@@ -10,7 +10,7 @@ import type { FormState } from "@/types/database";
 
 const refreshAll = () => revalidatePath("/", "layout");
 const CANT_INVITE =
-  "You can only invite friends, and adults can't share a catalog with someone under 18 unless they're friends with each other.";
+  "You can only invite your regulars, and adults can't share a catalog with someone under 18 unless they've added each other.";
 
 export async function createCatalog(_: FormState, form: FormData): Promise<FormState> {
   const { supabase, userId } = await requireMember();

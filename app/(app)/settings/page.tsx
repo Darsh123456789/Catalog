@@ -81,7 +81,7 @@ async function SettingsView() {
             </div>
             <div className="flex flex-col gap-4">
               <h3 className="font-medium">Put on my Notifications page</h3>
-              <Switch name="notify_posts" on={settings!.notify_posts} label="New cards from friends" />
+              <Switch name="notify_posts" on={settings!.notify_posts} label="New cards from regulars" />
               <Switch name="notify_likes" on={settings!.notify_likes} label="Reactions to your cards and notes" />
               <Switch name="notify_comments" on={settings!.notify_comments} label="Notes and replies" />
               <p className="text-muted">People adding you, invitations and catalog openings always show up.</p>

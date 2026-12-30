@@ -35,7 +35,7 @@ async function Booths() {
   return (
     <div className="px-3 pt-2">
       <p className="mb-4">
-        Where the regulars sit and talk. Slide in with one friend, or fill it with up to twelve. Pass
+        Where the regulars sit and talk. Slide in with one of them, or fill it with up to twelve. Pass
         slips, photo strips and voice notes, or give someone a call.
       </p>
       <Link href="/booth/new" className="btn btn-ink">

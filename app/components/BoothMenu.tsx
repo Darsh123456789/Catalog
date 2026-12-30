@@ -190,7 +190,7 @@ export function BoothMenu({
                 </button>
               </>
             ) : (
-              <p className="py-3">All your friends are already here.</p>
+              <p className="py-3">All your regulars are already here.</p>
             )}
           </div>
         ) : view === "name" ? (

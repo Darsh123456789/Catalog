@@ -108,12 +108,12 @@ export function PageGrid({ pages, canOpen }: { pages: Page[]; canOpen: boolean }
               className="min-h-12 border-t border-line px-3 text-left hover:bg-wash"
               onClick={() => run(() => sharePage(page.id, !page.shared))}
             >
-              {page.shared ? "Stop showing it to friends" : "Show it to my friends"}
+              {page.shared ? "Stop showing it to regulars" : "Show it to my regulars"}
             </button>
           </>
         ) : page ? (
           <p className="px-3 py-5">
-            {page.from} filled this one. Fill a page for any friend to open it, or wait for the end of
+            {page.from} filled this one. Fill a page for any regular to open it, or wait for the end of
             the month.
           </p>
         ) : null}

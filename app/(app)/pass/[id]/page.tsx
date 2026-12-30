@@ -68,7 +68,7 @@ async function PassView({ params }: { params: Promise<{ id: string }> }) {
         <section className="mx-auto mb-8 max-w-2xl px-3">
           <h2 className="subtitle">It&apos;s your turn</h2>
           <p className="mb-4">
-            {from ? displayName(from) : "A friend"} passed you the camera.{" "}
+            {from ? displayName(from) : "Someone"} passed you the camera.{" "}
             <TimeLeft until={pass.due_at} />
             {posts.length ? "" : " Add your photo to see what's here so far."}
           </p>

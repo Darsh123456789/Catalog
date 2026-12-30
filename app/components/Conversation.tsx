@@ -457,7 +457,7 @@ export function Conversation({
             onTyping={onTyping}
           />
         ) : (
-          <p className="px-3 py-4 text-muted">You two aren&apos;t friends right now, so this booth is closed.</p>
+          <p className="px-3 py-4 text-muted">You two aren&apos;t regulars right now, so this booth is closed.</p>
         )}
       </div>
 

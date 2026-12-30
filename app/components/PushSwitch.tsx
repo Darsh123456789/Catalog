@@ -109,7 +109,7 @@ export function PushAsk() {
       <p className="min-w-0 flex-1">
         {state === "install"
           ? "To get notifications on iPhone, tap Share, then Add to Home Screen, and open Catalogs from there."
-          : "Know when friends post, write or call."}
+          : "Know when your regulars post, write or call."}
       </p>
       {state === "off" ? (
         <button
@@ -139,7 +139,7 @@ export function HapticsSwitch() {
       <span>
         <span className="block font-medium">Vibration</span>
         <span className="block text-muted">
-          A small tap when you react, post, send or add a friend.
+          A small tap when you react, post, send or add someone.
           <span className="web-only"> Works on Android. Newer iPhones don&apos;t let websites vibrate.</span>
         </span>
       </span>

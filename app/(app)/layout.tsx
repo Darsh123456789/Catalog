@@ -100,7 +100,7 @@ async function Booths() {
 
 async function RequestDot() {
   const count = (await getFrame())?.requests ?? 0;
-  return <Dot count={count} label={count === 1 ? "friend request" : "friend requests"} />;
+  return <Dot count={count} label={count === 1 ? "request" : "requests"} />;
 }
 
 async function UnreadDot() {

@@ -495,7 +495,7 @@ export function Composer({
                 ) : (
                   <>
                     <Icon name="regulars" />
-                    <span className="flex-1">Put friends on this card</span>
+                    <span className="flex-1">Put regulars on this card</span>
                   </>
                 )}
                 <Icon name="right" className="size-5 text-muted" />
@@ -503,7 +503,7 @@ export function Composer({
               <Sheet label="On this card" sheet={withSheet}>
                 <div className="overflow-y-auto px-3 pb-4 pt-3">
                   <p className="mb-2 text-muted">
-                    They&apos;re asked first. Once they say yes, their name is on it and their friends see it too.
+                    They&apos;re asked first. Once they say yes, their name is on it and their regulars see it too.
                   </p>
                   <FriendChecks friends={friends} picked={together} onChange={(next) => setTogether(next.slice(0, 10))} />
                   <button type="button" className="btn btn-main mt-3" onClick={() => withSheet.current?.close()}>

@@ -182,7 +182,7 @@ export async function ProfileView({ username, show }: { username?: string; show?
           label="Parts of this profile"
           items={[
             { href: root, label: "Cards", on: section === "cards" },
-            { href: `${root}?show=together`, label: isMe ? "With friends" : "Together", on: section === "together" },
+            { href: `${root}?show=together`, label: isMe ? "With regulars" : "Together", on: section === "together" },
             { href: `${root}?show=catalogs`, label: "Catalogs", on: section === "catalogs", count: catalogs.invited.length },
           ].filter((item) => isMe || sees || item.on)}
         />
@@ -238,13 +238,13 @@ export async function ProfileView({ username, show }: { username?: string; show?
               </Link>
             </div>
           ) : null}
-          <section aria-label="Cards with friends" className="mt-6">
+          <section aria-label="Cards with regulars" className="mt-6">
             <h2 className="subtitle mb-2 px-3">{isMe ? "Cards you're on" : `Cards ${name.split(" ")[0]} is on`}</h2>
             {posts.length ? (
               <PostGrid posts={posts} across={person.grid} />
             ) : (
               <p className="px-3 text-muted">
-                {isMe ? "When a friend puts you on their card and you say yes, it shows up here." : "None yet."}
+                {isMe ? "When one of your regulars puts you on their card and you say yes, it shows up here." : "None yet."}
               </p>
             )}
           </section>

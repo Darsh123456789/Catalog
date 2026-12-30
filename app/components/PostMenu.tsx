@@ -76,7 +76,7 @@ export function PostMenu({ post }: { post: FeedPost }) {
           />
         ) : view === "block" ? (
           <Confirm
-            question={`Block ${name}? You'll stop being friends and won't see each other.`}
+            question={`Block ${name}? You'll stop being regulars and won't see each other.`}
             yes="Block"
             pending={pending}
             onYes={run(() => setBlocked(post.author.id, true), undefined, () => router.push("/"))}

@@ -78,12 +78,12 @@ async function Manage({ params }: { params: Promise<{ id: string }> }) {
         </section>
       ) : null}
       <section>
-        <h2 className="subtitle mb-3">Invite friends</h2>
+        <h2 className="subtitle mb-3">Invite regulars</h2>
         {outside.length ? (
           <ul className="flex flex-col gap-3">{outside.map((person) => row(person, "invite"))}</ul>
         ) : (
           <p className="text-muted">
-            {friends.length ? "All your friends are already here." : "Add some friends first."}
+            {friends.length ? "All your regulars are already here." : "Add some regulars first."}
           </p>
         )}
       </section>

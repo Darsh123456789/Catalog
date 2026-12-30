@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Missing Pages" };
 export default function MissingPages() {
   return (
     <Narrow>
-      <PageTitle note="Twelve pages about you, every month. Only your friends can fill them.">
+      <PageTitle note="Twelve pages about you, every month. Only your regulars can fill them.">
         Missing Pages
       </PageTitle>
       <Suspense fallback={<Loading />}>
@@ -47,12 +47,12 @@ async function Mine() {
     <>
       <p className="px-3 pb-4 md:px-0">
         {pages.length === 0
-          ? "Nobody has filled one yet. Fill a page for a friend and they might return the favor."
+          ? "Nobody has filled one yet. Fill a page for one of your regulars and they might return the favor."
           : sealed === 0
             ? "Every page so far is open."
             : ready > 0
               ? `You can open ${ready === 1 ? "one page" : `${Math.min(ready, sealed)} pages`}. Tap a sealed one.`
-              : "Fill a page for any friend to open one of yours. The rest open when the month ends."}
+              : "Fill a page for any regular to open one of yours. The rest open when the month ends."}
       </p>
       <PageGrid
         pages={pages.map((page) => ({
@@ -63,7 +63,7 @@ async function Mine() {
         canOpen={ready > 0}
       />
       <section className="px-3 pt-8 md:px-0">
-        <h2 className="subtitle">Fill one for a friend</h2>
+        <h2 className="subtitle">Fill one for a regular</h2>
         {friends.length ? (
           <ul>
             {friends.map((friend) => (
@@ -77,7 +77,7 @@ async function Mine() {
             ))}
           </ul>
         ) : (
-          <p className="mt-1 text-muted">Once you have friends here, you can fill their pages.</p>
+          <p className="mt-1 text-muted">Once you have some regulars, you can fill their pages.</p>
         )}
       </section>
     </>

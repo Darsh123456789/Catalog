@@ -431,7 +431,7 @@ export function DeleteAccount() {
       }}
     >
       <p>
-        Your cards, photos, notes, slips and friendships will be deleted for good, for you and for
+        Your cards, photos, notes, slips and list of regulars will be deleted for good, for you and for
         everyone who can see them. There&apos;s no way to get them back. If you want to keep a copy,
         use Download your things first.
       </p>

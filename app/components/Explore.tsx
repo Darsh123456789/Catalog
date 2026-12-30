@@ -38,7 +38,7 @@ export async function Explore() {
                   friendship="none"
                   note={
                     person.mutual_friends
-                      ? `${person.mutual_friends} mutual ${person.mutual_friends === 1 ? "friend" : "friends"}`
+                      ? `${person.mutual_friends} ${person.mutual_friends === 1 ? "regular" : "regulars"} in common`
                       : undefined
                   }
                 />
@@ -49,7 +49,7 @@ export async function Explore() {
               ) : null}
               {hidden > 0 ? (
                 <p className="px-3 pt-1 text-muted">
-                  {hidden} more {hidden === 1 ? "photo" : "photos"} for friends
+                  {hidden} more {hidden === 1 ? "photo" : "photos"} for regulars
                 </p>
               ) : null}
             </li>
