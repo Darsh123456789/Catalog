@@ -10,7 +10,7 @@ export default function PrivacyPage() {
       <h1 className="title">Privacy</h1>
       <p>
         Catalogs has no ads and no ad trackers, and doesn&apos;t sell your information. Last changed
-        December 30, 2026.
+        December 31, 2026.
       </p>
 
       <h2 className="subtitle">What it keeps</h2>
@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         <li>Who your regulars are, who you&apos;ve blocked, and what you&apos;ve reported.</li>
         <li>That a call happened and how long it took. Calls themselves aren&apos;t recorded.</li>
         <li>If you turn on notifications, an address for reaching your phone.</li>
-        <li>If you add a Catalogs widget to your Home Screen, a few of your friends&apos; newest cards, kept on your phone until you sign out.</li>
+        <li>If you add a Catalogs widget to your Home Screen, a few of your regulars&apos; newest cards, kept on your phone until you sign out.</li>
       </ul>
       <p>
         Your camera, microphone and photos are used only when you open something that needs them.
