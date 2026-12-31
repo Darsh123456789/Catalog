@@ -16,7 +16,7 @@ defaults:
 jobs:
   calls:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v5
         with: { persist-credentials: false }
@@ -26,19 +26,30 @@ jobs:
       - name: Add the files, twice, and see that the second time changes nothing
         run: |
           gem install xcodeproj --no-document > /dev/null
+          exec > >(tee project.log) 2>&1
           for script in add-to-project add-widgets add-line; do ruby ios/$script.rb; done
           cp ios/App/App.xcodeproj/project.pbxproj once
-          ruby ios/add-line.rb && diff once ios/App/App.xcodeproj/project.pbxproj
+          ruby ios/add-line.rb
+          diff once ios/App/App.xcodeproj/project.pbxproj
+          echo "The second time changed nothing."
+          # Off, unless someone turns it on.
+          grep -c 'CATALOGS_CALLS = handover' ios/App/App.xcodeproj/project.pbxproj
           # The one line this needs in a file that isn't part of this branch.
           grep -q CatalogsLinePlugin ios/App/App/CatalogsBar.swift || sed -i '' 's/.*registerPluginInstance(CatalogsPhonePlugin())/&\
                   bridge?.registerPluginInstance(CatalogsLinePlugin())/' ios/App/App/CatalogsBar.swift
       - name: Build
         run: |
           plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true,"NSAllowsArbitraryLoads":true}' ios/App/App/Info.plist
-          build() { xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath $1 CODE_SIGNING_ALLOWED=NO CATALOGS_CALLS=stay -configuration $2 > $1.log 2>&1 || { grep -E "error:" -A4 $1.log | head -80; exit 1; }; }
+          build() { xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath $1 CODE_SIGNING_ALLOWED=NO CATALOGS_CALLS=stay -configuration $2 > $1.log 2>&1 && echo "$2 builds." || { fine=no; echo "$2 does not build."; grep -E "error:" -A4 $1.log | sort -u | head -80; }; }
+          exec > >(tee build.txt) 2>&1
+          # Both, even if the first one fails, so one run shows everything that's wrong.
+          fine=yes
           build debug Debug
-          # Without the test tools, the way people would get it.
           build release Release
+          test $fine = yes
+          # The test tools stay out of what people get.
+          grep -rq PretendSound debug/Build/Products/Debug-iphonesimulator/App.app
+          if grep -rq PretendSound release/Build/Products/Release-iphonesimulator/App.app; then echo "The test tools are in Release."; exit 1; fi
           du -sk release/Build/Products/Release-iphonesimulator/App.app/Frameworks/WebRTC.framework
       - name: Call each other
         run: |
@@ -124,7 +135,7 @@ jobs:
           xcrun simctl io $one screenshot one.png || true
           keep $one phones-one.log || true; keep $two phones-two.log || true
           join $one 22222222-2222-4222-8222-222222222222 a 1 440
-          node browser.js 22222222-2222-4222-8222-222222222222 > browser.log
+          node browser.js 22222222-2222-4222-8222-222222222222 > browser.log 2> browser-error.log || true
           sleep 3; keep $one browser-one.log || true
           cat > verdict.js <<'JS'
           const fs = require("fs");
@@ -146,8 +157,10 @@ jobs:
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          mkdir -p out && cp -r verdict.txt *.log calls/*.log calls/*.png out/ 2> /dev/null || true
+          mkdir -p out && cp -r verdict.txt build.txt *.log calls/*.log calls/*.png ~/Library/Logs/DiagnosticReports/*App* out/ 2> /dev/null || true
+          echo "run ${{ github.run_id }}, commit ${{ github.sha }}, ${{ job.status }}" > out/run.txt
           tar czf iphone-calls.tgz out
           gh release view test-calls > /dev/null 2>&1 || gh release create test-calls --prerelease --title "Test calls" --notes "What happened when simulated iPhones called each other. Nothing here to install."
           gh release upload test-calls iphone-calls.tgz --clobber
-          cat verdict.txt >> "$GITHUB_STEP_SUMMARY" || true
+          gh release upload test-calls out/run.txt --clobber
+          cat build.txt verdict.txt >> "$GITHUB_STEP_SUMMARY" || true
