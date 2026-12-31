@@ -15,7 +15,9 @@ defaults:
     working-directory: native
 jobs:
   calls:
-    runs-on: macos-26
+    # Two kinds of Mac, as GitHub is sometimes out of one. Each runs the whole test.
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-26-intel] } }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@v5
@@ -158,9 +160,9 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           mkdir -p out && cp -r verdict.txt build.txt *.log calls/*.log calls/*.png ~/Library/Logs/DiagnosticReports/*App* out/ 2> /dev/null || true
-          echo "run ${{ github.run_id }}, commit ${{ github.sha }}, ${{ job.status }}" > out/run.txt
-          tar czf iphone-calls.tgz out
+          echo "run ${{ github.run_id }}, commit ${{ github.sha }}, ${{ job.status }}" | tee "run-${{ matrix.mac }}.txt" > out/run.txt
+          tar czf calls-${{ matrix.mac }}.tgz out
           gh release view test-calls > /dev/null 2>&1 || gh release create test-calls --prerelease --title "Test calls" --notes "What happened when simulated iPhones called each other. Nothing here to install."
-          gh release upload test-calls iphone-calls.tgz --clobber
-          gh release upload test-calls out/run.txt --clobber
+          gh release upload test-calls calls-${{ matrix.mac }}.tgz --clobber
+          gh release upload test-calls run-${{ matrix.mac }}.txt --clobber
           cat build.txt verdict.txt >> "$GITHUB_STEP_SUMMARY" || true
