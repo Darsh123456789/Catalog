@@ -334,7 +334,7 @@ export function Conversation({
       className="booth-frame fixed inset-x-0 top-[var(--above,0px)] z-30 flex h-[var(--visible,100dvh)] flex-col bg-paper md:static md:-mb-16 md:h-dvh"
     >
       <header className="flex h-[58px] shrink-0 items-center gap-2 border-b border-line pr-1.5 md:h-[66px] md:pl-3">
-        <BackLink className="-mr-2" />
+        <BackLink home="/booth" className="-mr-2" />
         <BoothFace booth={booth} />
         <div className="min-w-0 flex-1 leading-tight">
           <h1 className="truncate text-[17px] font-medium">
