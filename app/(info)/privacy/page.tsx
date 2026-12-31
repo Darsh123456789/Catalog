@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Contact } from "@/app/components/Contact";
+import { CONTACT } from "@/lib/contact";
 
 export const metadata: Metadata = { title: "Privacy" };
 
@@ -44,6 +45,7 @@ export default function PrivacyPage() {
       <ul>
         <li>Supabase stores accounts and everything you post, in the United States.</li>
         <li>Vercel runs the website.</li>
+        {CONTACT ? <li>Zoho keeps the messages you send to support.</li> : null}
         <li>Cloudflare helps connect calls.</li>
         <li>Apple, Google or your browser&apos;s maker delivers notifications.</li>
         <li>

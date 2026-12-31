@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Contact } from "@/app/components/Contact";
+import { CONTACT } from "@/lib/contact";
 
 export const metadata: Metadata = { title: "Support" };
 
@@ -30,6 +31,16 @@ export default function SupportPage() {
         Open the three dots on their profile to block or report them. They&apos;re never told. The{" "}
         <Link href="/rules" className="underline">Rules</Link> explain what isn&apos;t allowed.
       </p>
+
+      {CONTACT ? (
+        <>
+          <h2 className="subtitle">Someone shared a private photo of you</h2>
+          <p>
+            You can ask for it to be taken down, even without an account.{" "}
+            <Link href="/help/private-photo-shared" className="underline">What to do and what to send</Link>
+          </p>
+        </>
+      ) : null}
 
       <h2 className="subtitle">You want to leave</h2>
       <p>
