@@ -13,7 +13,13 @@ import { displayName } from "@/lib/people";
 /** One face, or two overlapping for a group. */
 export function BoothFace({ booth }: { booth: Pick<Booth, "people" | "is_group"> }) {
   const [first, second] = booth.people;
-  if (!first) return <span aria-hidden="true" className="size-[42px] shrink-0 rounded-full bg-track" />;
+  if (!first) {
+    return (
+      <span aria-hidden="true" className="grid size-[42px] shrink-0 place-items-center rounded-full bg-track">
+        <Icon name="booth" className="size-[22px] text-muted" />
+      </span>
+    );
+  }
   if (!booth.is_group || !second) return <Avatar person={first} size="md" />;
   return (
     <span className="relative block size-[42px] shrink-0">

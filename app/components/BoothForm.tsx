@@ -13,7 +13,7 @@ export function BoothForm({ friends, card }: { friends: Profile[]; card?: string
   if (!friends.length) {
     return (
       <div className="px-3 md:px-0">
-        <p className="mb-4">You need a friend on Catalogs first. Booths are only for friends.</p>
+        <p className="mb-4">Booths are for you and your regulars. Add someone first.</p>
         <Link href="/friends" className="btn btn-main">
           Find friends
         </Link>

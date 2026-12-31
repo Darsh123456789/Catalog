@@ -49,7 +49,7 @@ async function Reports({ searchParams }: Pick<PageProps<"/reports">, "searchPara
       {works === false ? (
         <p role="alert" className="mx-3 mb-4 bg-wash px-3 py-3 md:mx-0">
           Closing an account isn&apos;t switched on yet, so it wouldn&apos;t end their visit right away. Run
-          013_reports.sql again in Supabase.
+          the latest database script again in Supabase.
         </p>
       ) : null}
       {replies.length ? (

@@ -20,10 +20,10 @@ export function WelcomeForm({ name }: { name: string }) {
           it later.
         </span>
       </label>
-      <p className="rounded-lg bg-wash p-3 text-sm">
-        If you&apos;re 18 or older, other adults may see a few photos from your latest post in Explore
-        New Friends. You can turn that off in Settings. If you&apos;re under 18, only friends see your
-        posts.
+      <p className="bg-wash p-3 text-sm">
+        If you&apos;re 18 or older, other adults may see a few photos from your latest card in Explore
+        New Friends. You can turn that off in Settings. If you&apos;re under 18, only your regulars
+        see your cards.
       </p>
       {state.error ? (
         <p role="alert" className="text-alert">
